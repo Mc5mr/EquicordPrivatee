@@ -1,0 +1,20 @@
+name: Publish verified Mc5mr 133 controls and native stream pause
+on:
+  push:
+    branches: [codex/release-133]
+    paths: ['release-v133-data/manifest.json', '.github/workflows/publish-v133-verified.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the tested installer and embedded client
+        run: python3 release-v133-data/rebuild.py
+      - name: Publish command controls and native stream pause
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release-v133-data/publish.py
