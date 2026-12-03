@@ -1,0 +1,20 @@
+name: Publish Mc5mr 131 original plugin switch
+on:
+  push:
+    branches: [codex/release-131]
+    paths: ['release-v131-data/manifest.json', '.github/workflows/publish-v131-verified.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the tested installer and embedded client
+        run: python3 release-v131-data/rebuild.py
+      - name: Publish corrected plugin switch and update modern installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release-v131-data/publish.py
