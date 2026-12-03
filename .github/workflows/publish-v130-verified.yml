@@ -1,0 +1,20 @@
+name: Publish verified Mc5mr 130
+on:
+  push:
+    branches: [codex/release-130]
+    paths: ['release-v130-data/manifest.json', '.github/workflows/publish-v130-verified.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reassemble and verify the tested Windows installer and embedded client
+        run: python3 release-v130-data/rebuild.py
+      - name: Publish verified assets and update modern installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release-v130-data/publish.py

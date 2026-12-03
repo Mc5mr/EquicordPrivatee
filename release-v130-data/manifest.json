@@ -1,0 +1,400 @@
+{
+  "tag_name": "equicord-v25-130",
+  "sourceCommit": "adc62a3bd0ff2d35862268d563c4d4102a298c45",
+  "baseline": {
+    "url": "https://github.com/Mc5mr/EquicordPrivatee/releases/download/equicord-v25-129/Mc5mr-Equicord-Installer.exe",
+    "sha256": "4bb291b0555f5ad7c6e8c164ec5ed861d5ac52f229fa55f23f24c2696db35e20"
+  },
+  "patch": {
+    "sha256": "ec5ea2319c6df018a83fbf37de41973355a23ec66ae8c67f724f209bc7871b59",
+    "size": 4685163,
+    "parts": [
+      {
+        "name": "part-000.txt",
+        "size": 180000,
+        "sha256": "b382bfb7cab15ee478b8dd169196949c93a90dbc7828d82f0b9ad689d05888dd"
+      },
+      {
+        "name": "part-001.txt",
+        "size": 180000,
+        "sha256": "bb11c43821a395ef79430701afb8184ed6dfb0b17a5cd0b477e817ee864d4fca"
+      },
+      {
+        "name": "part-002.txt",
+        "size": 180000,
+        "sha256": "7d39e8d823907e25a902e6be4c315743761b80511669a6af3aab13751cd0bc11"
+      },
+      {
+        "name": "part-003.txt",
+        "size": 180000,
+        "sha256": "7f6a854e44351436edd76981005dc794c2542dd089a28424b045781eb5523367"
+      },
+      {
+        "name": "part-004.txt",
+        "size": 180000,
+        "sha256": "921766b847d224c21d37d88a197e72c9d4e206140777a225e49ac343d254efde"
+      },
+      {
+        "name": "part-005.txt",
+        "size": 180000,
+        "sha256": "e948eaabb443992828a7b66f98e985eda3d749f871ecc6c895f6231e0651662d"
+      },
+      {
+        "name": "part-006.txt",
+        "size": 180000,
+        "sha256": "b0cadd12c1e1d2eb5f9c3ed2b54cc18b37d21e7a6654e48f14699c6477fe88a4"
+      },
+      {
+        "name": "part-007.txt",
+        "size": 180000,
+        "sha256": "5de3925ac13f330cde20264fc0457ff6088b29f4eea679aa08f9967dc9c521d6"
+      },
+      {
+        "name": "part-008.txt",
+        "size": 180000,
+        "sha256": "ad298203b3fe8d21f2b112c71eed90cf9500d50f201eedcc5afabac4f8cf6b81"
+      },
+      {
+        "name": "part-009.txt",
+        "size": 180000,
+        "sha256": "51ec2bb74eb158c63fbcb5ad2f9f3df80afbdb80f0e7467ae095dd1c3656eeb2"
+      },
+      {
+        "name": "part-010.txt",
+        "size": 180000,
+        "sha256": "06797646d6ea859709b4ffe986cd641bae8848699e8153ca7ecb4e5cc4a1712d"
+      },
+      {
+        "name": "part-011.txt",
+        "size": 180000,
+        "sha256": "147dd67134222cfbb1b453dbcd4d151b7c6f8498628fb2ac9da9b89d3388ce01"
+      },
+      {
+        "name": "part-012.txt",
+        "size": 180000,
+        "sha256": "d7654217aa83c7947ca900bdd743a575857634f44dc47f008e443752d14892fb"
+      },
+      {
+        "name": "part-013.txt",
+        "size": 180000,
+        "sha256": "c460aa9700ec76c407f2321e9913043a1c94922c6f8c3dbf7db36d37ae36384f"
+      },
+      {
+        "name": "part-014.txt",
+        "size": 180000,
+        "sha256": "93e6602aefbe220f882788b2fcb691123d52095e393625aa114b9f0dd3b43309"
+      },
+      {
+        "name": "part-015.txt",
+        "size": 180000,
+        "sha256": "b9d0f0bf40a37c5818aeb33f94db4554cabe725d13269b2350ac3bf68c9403d1"
+      },
+      {
+        "name": "part-016.txt",
+        "size": 180000,
+        "sha256": "06a9eadf04a7d83375542ff5f9c5f342cffe962d00ddf910170b8f7f19d846e4"
+      },
+      {
+        "name": "part-017.txt",
+        "size": 180000,
+        "sha256": "0939386415770972688fe26fad87fa5ea2d890f9721bc72471060581522cd5cd"
+      },
+      {
+        "name": "part-018.txt",
+        "size": 180000,
+        "sha256": "bf97265c0a3f5487be8e559a0bc3fa98f7d3ccb4fbdff3542c3b64925d6aab16"
+      },
+      {
+        "name": "part-019.txt",
+        "size": 180000,
+        "sha256": "4cda88b8470268153cfbbe09b8b2ab6a023a07025b3d88f84c4fc6b657188e2e"
+      },
+      {
+        "name": "part-020.txt",
+        "size": 180000,
+        "sha256": "e9bc96080d46cbc77755ad3bc6af5c1d8af5ab2427d674c0f04a1b909776ca85"
+      },
+      {
+        "name": "part-021.txt",
+        "size": 180000,
+        "sha256": "38c30850eb66238394d97ec289d76ee576b3294851ed6a72a63de5887a6f9106"
+      },
+      {
+        "name": "part-022.txt",
+        "size": 180000,
+        "sha256": "ef00be166abd1ed01b3814efc282c4be57b63085ce1939cc4d155711f876fca6"
+      },
+      {
+        "name": "part-023.txt",
+        "size": 180000,
+        "sha256": "e3854a2da28c664a81351fcd4c43760e4f7a895b757697384db4fd6e7f8c0863"
+      },
+      {
+        "name": "part-024.txt",
+        "size": 180000,
+        "sha256": "6eef24a58b6540c5eec660e7b93265d0d4a126f7082aaa043851a00583606125"
+      },
+      {
+        "name": "part-025.txt",
+        "size": 180000,
+        "sha256": "92c54803662d18b15e250157ce37f8decfec81e9e437c44266e87c36ab7026a8"
+      },
+      {
+        "name": "part-026.txt",
+        "size": 5163,
+        "sha256": "a3a3ca08bca8f3293b125553c04389fde896befe623e1df43c27a0c2bcde109a"
+      }
+    ]
+  },
+  "archive": {
+    "offset": 7072000,
+    "size": 53249646,
+    "sha256": "8879aa86476e565979c7d12e4adea509fa63f42821fad5fdcb2d577b4b5b5b5c"
+  },
+  "assets": [
+    {
+      "name": "Mc5mr-Equicord-Installer.exe",
+      "size": 65063936,
+      "sha256": "3d3850a0e5a7bd7154839f27eea88322af3ba8021c0a923a4485517b5c636522"
+    },
+    {
+      "name": "Mc5mr-Equicord-Installer.exe.sha256",
+      "size": 65,
+      "sha256": "6d1251021fc409c27d4a57efa0d2e860a6c1c7d20477c0b2a0ccf932fc43071c"
+    },
+    {
+      "name": "desktop.asar",
+      "size": 53249646,
+      "sha256": "8879aa86476e565979c7d12e4adea509fa63f42821fad5fdcb2d577b4b5b5b5c"
+    },
+    {
+      "name": "desktop.sha256",
+      "size": 65,
+      "sha256": "e5b1dd7d6c000f9e4d581c1fb3e6a9bd5670932b9b0fd6512a704d8160f0fa11"
+    }
+  ],
+  "upstream": {
+    "base": "87dcb6a316a00616a99495f508b11b12b68c064a",
+    "upstream": "c767df9f14ae59fd5a29e037a5e57d27836d1ba6",
+    "version": "1.15.20.0",
+    "matchingFiles": 1801,
+    "updated": [
+      "packages/discord-types/package.json",
+      "packages/discord-types/src/stores/ApplicationStreamingSettingsStore.d.ts",
+      "packages/discord-types/src/stores/ClientThemesBackgroundStore.d.ts",
+      "packages/discord-types/src/stores/ExperimentStore.d.ts",
+      "packages/discord-types/src/stores/FavoriteStore.d.ts",
+      "packages/discord-types/src/stores/MediaEngineStore.d.ts",
+      "packages/discord-types/src/stores/SpatialAudioStore.d.ts",
+      "packages/discord-types/src/stores/UnsyncedUserSettingsStore.d.ts",
+      "packages/discord-types/src/stores/UserGuildSettingsStore.d.ts",
+      "packages/discord-types/src/stores/UserProfileStore.d.ts",
+      "packages/discord-types/src/stores/VoiceStateStore.d.ts",
+      "packages/discord-types/src/utils.d.ts",
+      "src/VencordNative.ts",
+      "src/api/Badges.ts",
+      "src/api/Notices.tsx",
+      "src/api/ProfileCollections.tsx",
+      "src/api/Settings.ts",
+      "src/components/LegacyHeading.css",
+      "src/components/LegacyHeading.tsx",
+      "src/components/List.css",
+      "src/components/List.tsx",
+      "src/components/index.ts",
+      "src/components/settings/DonateButton.tsx",
+      "src/components/settings/SpecialCard.css",
+      "src/components/settings/SpecialCard.tsx",
+      "src/components/settings/tabs/patchHelper/FullPatchInput.tsx",
+      "src/components/settings/tabs/patchHelper/PatchPreview.tsx",
+      "src/components/settings/tabs/patchHelper/ReplacementInput.tsx",
+      "src/components/settings/tabs/patchHelper/index.tsx",
+      "src/components/settings/tabs/patchHelper/styles.css",
+      "src/components/settings/tabs/vencord/index.tsx",
+      "src/debug/testPatch.ts",
+      "src/equicordplugins/_api/audioPlayer.ts",
+      "src/equicordplugins/_api/profileCollections.ts",
+      "src/equicordplugins/_api/profileSections.ts",
+      "src/equicordplugins/animalese/index.ts",
+      "src/equicordplugins/betterActivities/index.tsx",
+      "src/equicordplugins/betterAudioPlayer.desktop/index.tsx",
+      "src/equicordplugins/betterInvites/index.tsx",
+      "src/equicordplugins/betterPollDetails/README.md",
+      "src/equicordplugins/betterPollDetails/index.ts",
+      "src/equicordplugins/betterTimeMention/README.md",
+      "src/equicordplugins/betterTimeMention/index.ts",
+      "src/equicordplugins/channelBadges/index.tsx",
+      "src/equicordplugins/channelTabs/components/ChannelTabsContainer.tsx",
+      "src/equicordplugins/customFolderIcons/index.tsx",
+      "src/equicordplugins/customStatusTimeouts/index.tsx",
+      "src/equicordplugins/declutter/index.tsx",
+      "src/equicordplugins/dragFavoriteEmotes/index.tsx",
+      "src/equicordplugins/dragify/index.tsx",
+      "src/equicordplugins/duplicateCategory/README.md",
+      "src/equicordplugins/duplicateCategory/index.tsx",
+      "src/equicordplugins/duplicateCategory/styles.css",
+      "src/equicordplugins/equiTweaks/index.tsx",
+      "src/equicordplugins/equibopStreamFixes.equibop/index.tsx",
+      "src/equicordplugins/equicordHelper/index.tsx",
+      "src/equicordplugins/equissant/index.ts",
+      "src/equicordplugins/favoriteAnything/index.tsx",
+      "src/equicordplugins/fileUpload/index.tsx",
+      "src/equicordplugins/ghosted/index.tsx",
+      "src/equicordplugins/gifCollections/index.tsx",
+      "src/equicordplugins/githubRepos/components/ProfilePopoutComponent.tsx",
+      "src/equicordplugins/globalBadges/index.tsx",
+      "src/equicordplugins/globalBadges/settings.tsx",
+      "src/equicordplugins/globalBadges/utils.ts",
+      "src/equicordplugins/hideChatButtons/index.tsx",
+      "src/equicordplugins/hideServers/index.tsx",
+      "src/equicordplugins/iconViewer/index.tsx",
+      "src/equicordplugins/messageTranslate/index.tsx",
+      "src/equicordplugins/neverPausePreviews/index.tsx",
+      "src/equicordplugins/orbolayBridge/index.tsx",
+      "src/equicordplugins/pinIcon/index.tsx",
+      "src/equicordplugins/questify/README.md",
+      "src/equicordplugins/questify/components/questButton.tsx",
+      "src/equicordplugins/questify/components/questButtonSettings.tsx",
+      "src/equicordplugins/questify/components/questCombinationSelect.ts",
+      "src/equicordplugins/questify/components/questFeaturesSetting.tsx",
+      "src/equicordplugins/questify/components/questNotificationsSetting.tsx",
+      "src/equicordplugins/questify/components/questRelevancySetting.tsx",
+      "src/equicordplugins/questify/components/questTileContextMenu.tsx",
+      "src/equicordplugins/questify/components/questTilesSetting.tsx",
+      "src/equicordplugins/questify/components/reorderQuestsSetting.tsx",
+      "src/equicordplugins/questify/components/settingsModal.tsx",
+      "src/equicordplugins/questify/components/settingsSearch.tsx",
+      "src/equicordplugins/questify/components/shared.tsx",
+      "src/equicordplugins/questify/index.tsx",
+      "src/equicordplugins/questify/native.ts",
+      "src/equicordplugins/questify/settings.css",
+      "src/equicordplugins/questify/settings/access.ts",
+      "src/equicordplugins/questify/settings/automation.ts",
+      "src/equicordplugins/questify/settings/dangerous.ts",
+      "src/equicordplugins/questify/settings/def.ts",
+      "src/equicordplugins/questify/settings/fetching.ts",
+      "src/equicordplugins/questify/settings/ignoredQuests.ts",
+      "src/equicordplugins/questify/settings/notices.tsx",
+      "src/equicordplugins/questify/settings/rerender.ts",
+      "src/equicordplugins/questify/settings/restartTracking.ts",
+      "src/equicordplugins/questify/settings/search.ts",
+      "src/equicordplugins/questify/settings/store.ts",
+      "src/equicordplugins/questify/state.ts",
+      "src/equicordplugins/questify/styles.css",
+      "src/equicordplugins/questify/utils/completion.ts",
+      "src/equicordplugins/questify/utils/fetching.ts",
+      "src/equicordplugins/questify/utils/filtering.ts",
+      "src/equicordplugins/questify/utils/logging.ts",
+      "src/equicordplugins/questify/utils/questState.ts",
+      "src/equicordplugins/questify/utils/questTiles.ts",
+      "src/equicordplugins/questify/utils/ui.ts",
+      "src/equicordplugins/richPresence/README.md",
+      "src/equicordplugins/richPresence/SettingsPanel.tsx",
+      "src/equicordplugins/richPresence/index.tsx",
+      "src/equicordplugins/richPresence/services/plex.ts",
+      "src/equicordplugins/richPresence/settings.ts",
+      "src/equicordplugins/richPresence/types/index.ts",
+      "src/equicordplugins/rpcEditor/index.tsx",
+      "src/equicordplugins/songSpotlight.desktop/index.tsx",
+      "src/equicordplugins/songSpotlight.desktop/ui/common.tsx",
+      "src/equicordplugins/songSpotlight.desktop/ui/songs/CollapsedProfileSongs.tsx",
+      "src/equicordplugins/statusPresets/index.tsx",
+      "src/equicordplugins/steamStatusSync/index.tsx",
+      "src/equicordplugins/streaks/index.tsx",
+      "src/equicordplugins/streaks/settings.tsx",
+      "src/equicordplugins/streaks/stores/AuthorizationStore.tsx",
+      "src/equicordplugins/streaks/stores/StreaksStore.ts",
+      "src/equicordplugins/timezones/index.tsx",
+      "src/equicordplugins/toastNotifications/index.tsx",
+      "src/equicordplugins/voiceChannelLog/index.tsx",
+      "src/equicordplugins/whitelistedEmojis/index.tsx",
+      "src/globals.d.ts",
+      "src/main/csp/index.ts",
+      "src/main/patcher.ts",
+      "src/main/trayMenu.ts",
+      "src/main/updater/http.ts",
+      "src/plugins/_api/badges/BadgeDirectoryDetail.tsx",
+      "src/plugins/_api/badges/badgeDirectory.css",
+      "src/plugins/_api/badges/index.tsx",
+      "src/plugins/_api/notices.ts",
+      "src/plugins/_core/supportHelper.tsx",
+      "src/plugins/_core/vesktopPatches.vesktop.tsx",
+      "src/plugins/arRPC.web/index.tsx",
+      "src/plugins/betterYoutubeEmbeds.desktop/README.md",
+      "src/plugins/betterYoutubeEmbeds.desktop/index.tsx",
+      "src/plugins/betterYoutubeEmbeds.desktop/native.ts",
+      "src/plugins/betterYoutubeEmbeds.desktop/playerFilter.js",
+      "src/plugins/betterYoutubeEmbeds.desktop/recoverEmbed.js",
+      "src/plugins/callTimer/index.tsx",
+      "src/plugins/callTimer/styles.css",
+      "src/plugins/consoleShortcuts/index.ts",
+      "src/plugins/customIdle/index.ts",
+      "src/plugins/customRPC/RpcSettings.tsx",
+      "src/plugins/customRPC/index.tsx",
+      "src/plugins/customRPC/settings.css",
+      "src/plugins/directFileDownload.desktop/index.tsx",
+      "src/plugins/editUsers/README.md",
+      "src/plugins/editUsers/cosmetics.tsx",
+      "src/plugins/editUsers/data.ts",
+      "src/plugins/editUsers/images.ts",
+      "src/plugins/editUsers/index.tsx",
+      "src/plugins/editUsers/modal.tsx",
+      "src/plugins/editUsers/shop.ts",
+      "src/plugins/editUsers/styles.css",
+      "src/plugins/fakeNitro/index.tsx",
+      "src/plugins/fixYoutubeEmbeds.desktop/README.md",
+      "src/plugins/fixYoutubeEmbeds.desktop/index.tsx",
+      "src/plugins/fixYoutubeEmbeds.desktop/native.ts",
+      "src/plugins/fullSearchContext/index.tsx",
+      "src/plugins/gifProviderSwitcher/index.tsx",
+      "src/plugins/ircColors/index.ts",
+      "src/plugins/keepCurrentChannel/index.ts",
+      "src/plugins/mentionAvatars/index.tsx",
+      "src/plugins/musicRichPresence/index.tsx",
+      "src/plugins/musicRichPresence/lastfm.ts",
+      "src/plugins/musicRichPresence/native.ts",
+      "src/plugins/mutualGroupDMs/index.tsx",
+      "src/plugins/mutualGroupDMs/style.css",
+      "src/plugins/noMosaic/index.ts",
+      "src/plugins/permissionsViewer/index.tsx",
+      "src/plugins/permissionsViewer/utils.ts",
+      "src/plugins/relationshipNotifier/utils.ts",
+      "src/plugins/reviewDB/index.tsx",
+      "src/plugins/roleColorEverywhere/index.tsx",
+      "src/plugins/serverInfo/GuildInfoModal.tsx",
+      "src/plugins/serverInfo/index.tsx",
+      "src/plugins/shikiCodeblocks.desktop/index.tsx",
+      "src/plugins/showConnections/index.tsx",
+      "src/plugins/showHiddenChannels/components/HiddenChannelLockScreen.tsx",
+      "src/plugins/showHiddenChannels/index.tsx",
+      "src/plugins/showHiddenChannels/style.css",
+      "src/plugins/silentTyping/index.tsx",
+      "src/plugins/superReactionTweaks/index.ts",
+      "src/plugins/textReplace/index.tsx",
+      "src/plugins/typingIndicator/index.tsx",
+      "src/plugins/typingTweaks/index.tsx",
+      "src/plugins/unindent/index.ts",
+      "src/plugins/validUser/index.tsx",
+      "src/plugins/vcDoubleClick/index.ts",
+      "src/plugins/vcNarrator/index.tsx",
+      "src/plugins/viewIcons/index.tsx",
+      "src/plugins/webPWA.browser/index.tsx",
+      "src/plugins/webPWA.browser/styles.css",
+      "src/plugins/webScreenShare.browser/index.tsx",
+      "src/plugins/webScreenShare.browser/styles.css",
+      "src/plugins/webScreenShareFixes.web/index.ts",
+      "src/plugins/xsOverlay/index.tsx",
+      "src/plugins/youtubeAdblock.desktop/README.md",
+      "src/plugins/youtubeAdblock.desktop/adguard.js",
+      "src/plugins/youtubeAdblock.desktop/index.ts",
+      "src/plugins/youtubeAdblock.desktop/native.ts",
+      "src/utils/constants.ts",
+      "src/utils/misc.ts",
+      "src/utils/patches.ts",
+      "src/webpack/common/utils.ts",
+      "src/webpack/patchWebpack.ts",
+      "src/webpack/webpack.ts"
+    ],
+    "conflicts": []
+  },
+  "nativeFreezeSupported": false
+}
