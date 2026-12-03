@@ -1,27 +1,27 @@
 {
-  "tag_name": "equicord-v25-128",
+  "tag_name": "equicord-v25-129",
   "draft": false,
   "prerelease": false,
   "assets": [
     {
       "name": "Mc5mr-Equicord-Installer.exe",
-      "size": 64956416,
-      "sha256": "f580016e6c7a08af919a4c26d477647ff6bd9bd62fae17142c042628cd39577d"
+      "size": 64955904,
+      "sha256": "4bb291b0555f5ad7c6e8c164ec5ed861d5ac52f229fa55f23f24c2696db35e20"
     },
     {
       "name": "Mc5mr-Equicord-Installer.exe.sha256",
       "size": 65,
-      "sha256": "70f9ac06522c7e378160b8c8d25e0178f43af709e6e423de337a0410dc2808b4"
+      "sha256": "a37a9569f1b2f09d6d49e466b140bf2f0152d926b730907504e108f3a5cd9196"
     },
     {
       "name": "desktop.asar",
-      "size": 53142177,
-      "sha256": "637dc284f63d9d66ca6f3547de2b5620e1ffe0b58929978b9c23055b722c0baf"
+      "size": 53141335,
+      "sha256": "62ae6ac408cda186e31e91cf66a8eed700327b7bd702102e7cd53b51a7ef0012"
     },
     {
       "name": "desktop.sha256",
       "size": 65,
-      "sha256": "5a1a4ea8bc5262a5702c734fdd1f2fb5c62fd854e015d19cfc48dff5f87c5b00"
+      "sha256": "cc70f959e2126d0c53f5d3ddce081b8b916d8410fc6b2a58d368160890892f7e"
     }
   ]
 }
