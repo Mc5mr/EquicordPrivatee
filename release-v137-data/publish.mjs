@@ -74,34 +74,27 @@ console.log("PASS Reconstructed installer and embedded client match the successf
 if (process.argv.includes("--verify-only")) process.exit(0);
 
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
-const getRelease = () => JSON.parse(gh("api", "repos/" + repo + "/releases/tags/" + tag));
-const checkRemoteAssets = release => {
-    assert.equal(release.tag_name, tag);
-    assert.equal(release.prerelease, false);
-    assert.equal(release.assets.length, names.length);
-    for (const asset of manifest.assets) {
-        const remote = release.assets.find(item => item.name === asset.name);
-        assert.ok(remote, "Missing uploaded asset " + asset.name);
-        assert.equal(remote.size, asset.size);
-        assert.equal(remote.digest, "sha256:" + asset.sha256, "Uploaded checksum " + asset.name);
-    }
-};
-let existing;
-try { existing = getRelease(); } catch { /* gh create below still fails if lookup failed for a reason other than 404. */ }
-if (existing) {
-    // Never overwrite another publication or mutate its files.
-    checkRemoteAssets(existing);
-    assert.equal(existing.draft, false, "An existing draft needs explicit inspection before publishing");
-    console.log("PASS Existing published release already matches the verified distribution");
-} else {
-    const notes = join(input, "notes.md");
-    assert.match(process.env.GITHUB_SHA ?? "", /^[a-f0-9]{40}$/);
-    gh("release", "create", tag, ...names.map(name => join(output, name)), "--repo", repo,
-        "--target", process.env.GITHUB_SHA, "--title", "Mc5mr Equicord 137", "--notes-file", notes, "--draft");
-    checkRemoteAssets(getRelease());
-    gh("release", "edit", tag, "--repo", repo, "--draft=false", "--latest");
-    assert.equal(getRelease().draft, false);
+const reviewedReleaseId = 470673456;
+const getRelease = () => JSON.parse(gh("api", "repos/" + repo + "/releases/" + reviewedReleaseId));
+const release = getRelease();
+assert.equal(release.id, reviewedReleaseId);
+assert.equal(release.tag_name, tag);
+assert.equal(release.prerelease, false);
+assert.equal(release.assets.length, names.length);
+for (const asset of manifest.assets) {
+    const remote = release.assets.find(item => item.name === asset.name);
+    assert.ok(remote, "Missing uploaded asset " + asset.name);
+    assert.equal(remote.size, asset.size);
+    assert.equal(remote.digest, "sha256:" + asset.sha256, "Uploaded checksum " + asset.name);
 }
+if (release.draft) {
+    assert.equal(release.target_commitish, "f0035175da1387ab91f10edc4bbe09e17bfc9382");
+    const published = JSON.parse(gh("api", "repos/" + repo + "/releases/" + reviewedReleaseId,
+        "--method", "PATCH", "-F", "draft=false", "-f", "make_latest=true"));
+    assert.equal(published.draft, false);
+    assert.equal(published.tag_name, tag);
+}
+console.log("PASS Reviewed release assets match the tested distribution and release is published");
 for (const asset of manifest.assets) {
     const url = "https://github.com/" + repo + "/releases/download/" + tag + "/" + asset.name;
     const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
