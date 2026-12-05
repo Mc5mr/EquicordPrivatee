@@ -1,0 +1,8 @@
+Repository description:
+A local Discord draft history plugin for Vencord and Equicord, with unlimited revisions, compact storage, inactivity cleanup, version comparison, protected histories, and JSON backups.
+
+Suggested topics:
+discord discord-plugin vencord equicord userplugins draft-history autosave productivity local-storage backup
+
+Suggested release tag:
+0.3.0-beta
