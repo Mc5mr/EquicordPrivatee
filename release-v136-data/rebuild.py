@@ -50,6 +50,6 @@ for asset in manifest['assets']:
     content = (output / asset['name']).read_bytes()
     if len(content) != asset['size'] or sha256(content) != asset['sha256']:
         raise RuntimeError('Reassembled asset does not match the verified build: ' + asset['name'])
-feed = {'tag_name': 'equicord-v25-135', 'draft': False, 'prerelease': False, 'assets': manifest['assets']}
+feed = {'tag_name': manifest['tag_name'], 'draft': False, 'prerelease': False, 'assets': manifest['assets']}
 (output / 'modern.json').write_text(json.dumps(feed, indent=2) + '\n')
 print('PASS Reassembled installer and embedded client exactly match the tested private build', manifest['sourceCommit'])
