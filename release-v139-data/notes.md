@@ -1,0 +1,14 @@
+Mc5mr Equicord 139
+
+- Redesigned plugin management with a full-width themed search field, clear/Escape controls, Arabic headings, responsive counters and filters, and cleaner cards. Original plugin switches and bulk-disable confirmation remain.
+
+- Removed the duplicate upper Arabic microphone/screenshare controls. The lower Mc5mr voice dock remains, opening the same updated settings. Plugin author and settings author identify Mc5mr; original source copyrights and credit files remain.
+- Commands accept at most three requests in a rolling second per sender and per owner account. A fourth request starts a five-second cooldown with one Arabic notice. Outgoing replies are serialized with a 600ms local minimum interval and a bounded queue. Discord rate-limit responses stop queued sends; authentication/permission rejection stops output for manual review. These local settings are precautions, not a guaranteed Discord-safe rate.
+- Exact custom replies now take priority over commands whose name is a prefix of the reply name, including intentional exact overrides of built-in names. Unicode normalization, whitespace, trailing question marks and multiline response content are handled. Account changes, permission revocation and disabling commands cancel pending replies.
+- AFK permits up to five simultaneous local profiles for one account across different servers. A second profile in the same server is rejected. The original channel remains saved. Following the owner's report of password-reset prompts during return attempts, server disconnects/moves and Gateway/native voice failures stop the affected session without automated return, resume, re-identification or retry. Login/rate-limit holds remain encrypted and require manual review.
+- Added four independently implemented local plugins: Mc5mrZeroWidthSanitizer, Mc5mrDisableAnimations, Mc5mrClientDiagnostics and Mc5mrShareClientConfig. Only Illegalcord's public catalogue descriptions were consulted. No Illegalcord source or executable was fetched or inspected, and this release does not claim to include its whole catalogue. Shared configuration exports only names, enabled switches and favorites.
+
+Validation uses synthetic Gateway/HTTP/vault/RTC inputs and real React/Chromium UI fixtures, followed by TypeScript, development/production builds, packaged identities, installer reconstruction and public-download SHA256 checks. No real account is logged in by the tests. Acceptance of simultaneous sessions, real-account uptime, avoidance of account limits and password-reset prevention are not guaranteed.
+
+Fully close Discord, run Repair / Reinstall with this installer, restart Discord and open the AFK moon button. Review any password-reset or verification request directly in Discord before manually starting an account. Keep quiet mode enabled to suppress random and fake media activity.
+

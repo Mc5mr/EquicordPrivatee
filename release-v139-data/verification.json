@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "c18eb229c3bc2c9da76e32f2859faddae1a7d296",
+  "patchSHA256": "460828051ba15b1ce9c96b050137f24310787c07e28db272819b1bae71185e5e",
+  "patchSize": 2051036,
+  "assets": [
+    {
+      "name": "Mc5mr-Equicord-Installer.exe",
+      "size": 65217536,
+      "sha256": "6aa9d9eb99263232e332cf30779ac2b2c421d416a145a4544193b780e779851d"
+    },
+    {
+      "name": "Mc5mr-Equicord-Installer.exe.sha256",
+      "size": 65,
+      "sha256": "f4592769c1b79e68c2980050fbd0dcf86eb3692fd938c2e8431f1887d1dd3413"
+    },
+    {
+      "name": "desktop.asar",
+      "size": 53402855,
+      "sha256": "0de8bbc35fa44835d183633d46cbc4336e446c2f9064125fb5cadf0c7f627bd9"
+    },
+    {
+      "name": "desktop.sha256",
+      "size": 65,
+      "sha256": "a8add1795e197865d417d5d294b43a6b0a3666c49da516e8def9690ebf65aab6"
+    }
+  ],
+  "archive": {
+    "offset": 7072000,
+    "size": 53402855,
+    "sha256": "0de8bbc35fa44835d183633d46cbc4336e446c2f9064125fb5cadf0c7f627bd9"
+  }
+}
