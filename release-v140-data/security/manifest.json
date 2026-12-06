@@ -1,0 +1,21 @@
+{
+  "revision": 1,
+  "authorization": "User authorized security review and repairs before publishing",
+  "files": [
+    {
+      "path": "plugins/FloeP2PService.desktop/native.ts",
+      "beforeSHA256": "e4ee24077e2b2387bd9525700bcc73dff5586b36fa433b7f7cd074818d0835db",
+      "afterSHA256": "e1ae5d077faa71ba7089db5c53be36503a8107f3cbeafd69b5e2f8049b47a76c"
+    },
+    {
+      "path": "plugins/GhostSelfbot/native.ts",
+      "beforeSHA256": "cfae2a799c4b784a8a18634b3fce07e791a651b4d6a2c852270f121582d5911b",
+      "afterSHA256": "84103ec115be8b0fcb16826a18649f00673442853ca23d1d5e08eebddd5a4b51"
+    },
+    {
+      "path": "plugins/statusCycler/native.ts",
+      "beforeSHA256": "ac0dd51065a03197e4aaba384b15c638a7092739a776c004e8a7f08f00e7793d",
+      "afterSHA256": "78949c89905a3f65ef94384dbcb50017d20a87fbf45a4e8c6ee276369f8b806f"
+    }
+  ]
+}
