@@ -1,0 +1,69 @@
+{
+  "sourceCommit": "d5530c3868f5735680563543e2d1bee4caaec9cb",
+  "patchSHA256": "2390cad9905875b7eddf5c4ac8eb0ea9ec4e2dca4bb4e46baa97292f8fffdf02",
+  "patchSize": 3197076,
+  "assets": [
+    {
+      "name": "Mc5mr-Equicord-Installer.exe",
+      "size": 66958848,
+      "sha256": "90ba9e8d098019d8605caf326ff926b69c6fa1892ac203c7491505849ed0203c"
+    },
+    {
+      "name": "Mc5mr-Equicord-Installer.exe.sha256",
+      "size": 65,
+      "sha256": "2e1722cd68125db53065de647229a830841534e18b4caf372f3b7b127cf1b53a"
+    },
+    {
+      "name": "desktop.asar",
+      "size": 55144180,
+      "sha256": "802f82702000eaecbba281d1c0687507e5eb1ad3982fb3dd9cc3cda881745d46"
+    },
+    {
+      "name": "desktop.sha256",
+      "size": 65,
+      "sha256": "0b5c03fc25dd6e37893c85cee726bf01a08152d19e40e8501a5c1e0508576510"
+    }
+  ],
+  "archive": {
+    "offset": 7072000,
+    "size": 55144180,
+    "sha256": "802f82702000eaecbba281d1c0687507e5eb1ad3982fb3dd9cc3cda881745d46"
+  },
+  "importedPluginCount": 60,
+  "importedFolderCount": 61,
+  "securityRepairCount": 4,
+  "newlyAddedDisabledByDefault": [
+    "BadgeSelector",
+    "BoostCounts",
+    "ClientDiagnostics",
+    "ConsoleCleaner",
+    "CustomDNS",
+    "DiscordCleaner",
+    "DiscordHardened",
+    "DiscordLock",
+    "FakeMuteAndDeafen",
+    "FastGifPicker",
+    "FollowUser",
+    "Hisako's Optimizations",
+    "IGP",
+    "IllegalcordAnnouncements",
+    "LarpCord",
+    "NightcordPort",
+    "NitroSniper Nighty Ver",
+    "PluginStars",
+    "RamOptimizer",
+    "Securecord",
+    "SecurecordOpossum",
+    "SoundcloudRPC",
+    "StreamProofEnhanched",
+    "Surveillance",
+    "GhostClient",
+    "IllegalMessageLogger",
+    "OpenOptimizer",
+    "SendTrail",
+    "ServerCloner",
+    "ShareClientConfig",
+    "TypingFriends",
+    "WebRTCLeakPrevent"
+  ]
+}

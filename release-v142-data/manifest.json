@@ -1,0 +1,433 @@
+{
+  "tag_name": "equicord-v25-142",
+  "sourceCommit": "d5530c3868f5735680563543e2d1bee4caaec9cb",
+  "baseline": {
+    "url": "https://github.com/Mc5mr/EquicordPrivatee/releases/download/equicord-v25-141/Mc5mr-Equicord-Installer.exe",
+    "sha256": "ea07f4c24ec1c08fba010c975ed9156fb186a1ad4bc101cbb9a6c0a79e62691b"
+  },
+  "patch": {
+    "sha256": "2390cad9905875b7eddf5c4ac8eb0ea9ec4e2dca4bb4e46baa97292f8fffdf02",
+    "size": 3197076,
+    "parts": [
+      {
+        "name": "part-000.txt",
+        "size": 180000,
+        "sha256": "e69f9e74851a244ab78f93a2ae0d23a81c389a598fcb832f53ec19c9a7806d15"
+      },
+      {
+        "name": "part-001.txt",
+        "size": 180000,
+        "sha256": "f9beab68b9624ab3ec341e14e973c5af5480a465be3905cbbc62bd2c7eeca8cd"
+      },
+      {
+        "name": "part-002.txt",
+        "size": 180000,
+        "sha256": "501eba6119e4a497f895bd21ef32048018858f45f687f9a1bdeffe90a59a67b8"
+      },
+      {
+        "name": "part-003.txt",
+        "size": 180000,
+        "sha256": "dfb476a868a3f6d387cb0a369050402890c3a223c10884b7887315dd2d975784"
+      },
+      {
+        "name": "part-004.txt",
+        "size": 180000,
+        "sha256": "3d3483727b8e07dfcdaaf44cd47188668a8a2f81804d2e79095305e3a4fcb4d3"
+      },
+      {
+        "name": "part-005.txt",
+        "size": 180000,
+        "sha256": "2c4549e65a0026358e0aee50c07e70571183ffb2e3d776d67d315a16fdaf30e0"
+      },
+      {
+        "name": "part-006.txt",
+        "size": 180000,
+        "sha256": "6056aea9b531ddc675d29df150329641a7d23c2978847c12b2c7d86e2e8eeb22"
+      },
+      {
+        "name": "part-007.txt",
+        "size": 180000,
+        "sha256": "eba5822ba35481256b946c325fe7a28a958852212287dc5f927ff4e3b062ecda"
+      },
+      {
+        "name": "part-008.txt",
+        "size": 180000,
+        "sha256": "f1e7c088e6368763ae729260428724f2a6707c95d79ca0506cd35dbf8836f852"
+      },
+      {
+        "name": "part-009.txt",
+        "size": 180000,
+        "sha256": "c7b674ef19250249fe59c797c54e7e28f52f660829e62a0ca0edadc450bc8a71"
+      },
+      {
+        "name": "part-010.txt",
+        "size": 180000,
+        "sha256": "108f16608d167122f87e270074d0fd4365f6a0baf082123ff3a2b90e1854d70c"
+      },
+      {
+        "name": "part-011.txt",
+        "size": 180000,
+        "sha256": "25d9c7f59fbdb1f446b97324127da93136b06b7a200b1fe76623422657922a15"
+      },
+      {
+        "name": "part-012.txt",
+        "size": 180000,
+        "sha256": "1a638f9c4237216a803d49c798e3ff19c935794012ce64d22dab0b2e3fa9dfc6"
+      },
+      {
+        "name": "part-013.txt",
+        "size": 180000,
+        "sha256": "5c21d10258422b16ceb900cb35f9f1bb7ee94f6409f1fc5301a420a5ed8c6755"
+      },
+      {
+        "name": "part-014.txt",
+        "size": 180000,
+        "sha256": "e192f0e2a1689d13e1413cc16ca068dda124b367e0294c6b9c50f3656339e6a1"
+      },
+      {
+        "name": "part-015.txt",
+        "size": 180000,
+        "sha256": "47e0dd45d0348b44350ab024c35d02c5ff804f99cdcab2b9299c7cab42c4886c"
+      },
+      {
+        "name": "part-016.txt",
+        "size": 180000,
+        "sha256": "6d47ba00f1157cf049600fc2ac6d9d640ff9c3f1da81a2c9abd68e1d6d761538"
+      },
+      {
+        "name": "part-017.txt",
+        "size": 137076,
+        "sha256": "7515d4304c8bc52d157f34c10dbb54b201042fef2e45a42d3b565c6c20b78ce6"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "name": "Mc5mr-Equicord-Installer.exe",
+      "size": 66958848,
+      "sha256": "90ba9e8d098019d8605caf326ff926b69c6fa1892ac203c7491505849ed0203c"
+    },
+    {
+      "name": "Mc5mr-Equicord-Installer.exe.sha256",
+      "size": 65,
+      "sha256": "2e1722cd68125db53065de647229a830841534e18b4caf372f3b7b127cf1b53a"
+    },
+    {
+      "name": "desktop.asar",
+      "size": 55144180,
+      "sha256": "802f82702000eaecbba281d1c0687507e5eb1ad3982fb3dd9cc3cda881745d46"
+    },
+    {
+      "name": "desktop.sha256",
+      "size": 65,
+      "sha256": "0b5c03fc25dd6e37893c85cee726bf01a08152d19e40e8501a5c1e0508576510"
+    }
+  ],
+  "archive": {
+    "offset": 7072000,
+    "size": 55144180,
+    "sha256": "802f82702000eaecbba281d1c0687507e5eb1ad3982fb3dd9cc3cda881745d46"
+  },
+  "change": {
+    "removedPlugins": [
+      "MutualScanner"
+    ],
+    "retainedImportedSourceFiles": 115,
+    "newlyAddedDisabledByDefault": [
+      "BadgeSelector",
+      "BoostCounts",
+      "ClientDiagnostics",
+      "ConsoleCleaner",
+      "CustomDNS",
+      "DiscordCleaner",
+      "DiscordHardened",
+      "DiscordLock",
+      "FakeMuteAndDeafen",
+      "FastGifPicker",
+      "FollowUser",
+      "Hisako's Optimizations",
+      "IGP",
+      "IllegalcordAnnouncements",
+      "LarpCord",
+      "NightcordPort",
+      "NitroSniper Nighty Ver",
+      "PluginStars",
+      "RamOptimizer",
+      "Securecord",
+      "SecurecordOpossum",
+      "SoundcloudRPC",
+      "StreamProofEnhanched",
+      "Surveillance",
+      "GhostClient",
+      "IllegalMessageLogger",
+      "OpenOptimizer",
+      "SendTrail",
+      "ServerCloner",
+      "ShareClientConfig",
+      "TypingFriends",
+      "WebRTCLeakPrevent"
+    ],
+    "restoredPluginUi": "pre-139 (version 138)",
+    "authorName": "Mc5mr",
+    "authorId": "523157034141745153",
+    "existingCopyrightPreserved": true
+  },
+  "originalPluginImport": {
+    "sourceCommit": "433c5d4a88ab69a5912e45d2d58ed4ad498058df",
+    "authorChanges": [
+      {
+        "name": "AnonLi"
+      },
+      {
+        "name": "AutoModBypass"
+      },
+      {
+        "name": "BadgeSelector"
+      },
+      {
+        "name": "BoostCounts"
+      },
+      {
+        "name": "ClientDiagnostics"
+      },
+      {
+        "name": "ClientIcon"
+      },
+      {
+        "name": "ConsoleCleaner"
+      },
+      {
+        "name": "CustomDNS"
+      },
+      {
+        "name": "DiscordCleaner"
+      },
+      {
+        "name": "DiscordHardened"
+      },
+      {
+        "name": "DiscordLock"
+      },
+      {
+        "name": "FakeMuteAndDeafen"
+      },
+      {
+        "name": "FastGifPicker"
+      },
+      {
+        "name": "FloeP2PService"
+      },
+      {
+        "name": "FollowUser"
+      },
+      {
+        "name": "GhostSelfbot"
+      },
+      {
+        "name": "Hisako's Optimizations"
+      },
+      {
+        "name": "IGP"
+      },
+      {
+        "name": "IllegalcordAnnouncements"
+      },
+      {
+        "name": "IllegalcordDynamicIsland"
+      },
+      {
+        "name": "IllegalcordTutorial"
+      },
+      {
+        "name": "LarpCord"
+      },
+      {
+        "name": "MassMention"
+      },
+      {
+        "name": "NightcordPort"
+      },
+      {
+        "name": "NitroSniper Nighty Ver"
+      },
+      {
+        "name": "OpSec"
+      },
+      {
+        "name": "PluginStars"
+      },
+      {
+        "name": "PrivateSearchBrowser"
+      },
+      {
+        "name": "RamOptimizer"
+      },
+      {
+        "name": "SecureBookmarks"
+      },
+      {
+        "name": "SecureZipper"
+      },
+      {
+        "name": "Securecord"
+      },
+      {
+        "name": "SecurecordOpossum"
+      },
+      {
+        "name": "ServerBadges"
+      },
+      {
+        "name": "SilentDelete"
+      },
+      {
+        "name": "SilentEdit"
+      },
+      {
+        "name": "SoundPad"
+      },
+      {
+        "name": "SoundcloudRPC"
+      },
+      {
+        "name": "StreamProofEnhanched"
+      },
+      {
+        "name": "Surveillance"
+      },
+      {
+        "name": "ClanSwitcher"
+      },
+      {
+        "name": "ConfigEditor"
+      },
+      {
+        "name": "CrashHandlerEnhanced"
+      },
+      {
+        "name": "DontLimitMe"
+      },
+      {
+        "name": "GatewayLogger"
+      },
+      {
+        "name": "GhostClient"
+      },
+      {
+        "name": "IllegalMessageLogger"
+      },
+      {
+        "name": "IllegalcordEasterEgg"
+      },
+      {
+        "name": "LegalWarnings"
+      },
+      {
+        "name": "OpenOptimizer"
+      },
+      {
+        "name": "PresenceLab"
+      },
+      {
+        "name": "SendTrail"
+      },
+      {
+        "name": "ServerCloner"
+      },
+      {
+        "name": "ShareClientConfig"
+      },
+      {
+        "name": "StatusCycler"
+      },
+      {
+        "name": "TypingFriends"
+      },
+      {
+        "name": "GpuBinder"
+      },
+      {
+        "name": "VoiceServerInfo"
+      },
+      {
+        "name": "WebRTCLeakPrevent"
+      },
+      {
+        "name": "YMusicSync"
+      }
+    ],
+    "copiedFolderCount": 61,
+    "fileCount": 261,
+    "baselinePreservation": {
+      "files": 2865,
+      "unchanged": true
+    },
+    "hostReplacementCount": 0,
+    "compatibility": {
+      "status": "types-passed"
+    },
+    "manualImplementationFilesRead": true,
+    "newManualImplementationRead": false,
+    "securityRepairCount": 4,
+    "executionOfImportedPlugins": false,
+    "excludedOSINTToolkit": true
+  },
+  "publicationAudit": {
+    "status": "pattern-scan-passed",
+    "credentialPatternFindingCount": 0,
+    "forbiddenPathCount": 0,
+    "manualImportedSourceInspection": true,
+    "installer": {
+      "size": 66958848,
+      "sha256": "90ba9e8d098019d8605caf326ff926b69c6fa1892ac203c7491505849ed0203c"
+    }
+  },
+  "antivirus": {
+    "sources": {
+      "engine": "Microsoft Defender Antivirus",
+      "engineVersion": "1.1.26100.4",
+      "productVersion": "4.18.26100.4",
+      "signatureVersion": "1.463.649.0",
+      "signatureUpdated": "2026-12-07T04:31:09.0000000Z",
+      "status": "completed-no-detections",
+      "limitation": "This engine/signature set reported no detections for these exact bytes; this is not proof all software behavior or future downloads are safe.",
+      "scans": [
+        {
+          "type": "directory",
+          "sha256": null,
+          "startedAt": "2026-12-07T13:27:13.0899377Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections"
+        }
+      ]
+    },
+    "package": {
+      "engine": "Microsoft Defender Antivirus",
+      "engineVersion": "1.1.26100.4",
+      "productVersion": "4.18.26100.4",
+      "signatureVersion": "1.463.649.0",
+      "signatureUpdated": "2026-12-07T04:31:09.0000000Z",
+      "status": "completed-no-detections",
+      "limitation": "This engine/signature set reported no detections for these exact bytes; this is not proof all software behavior or future downloads are safe.",
+      "scans": [
+        {
+          "type": "directory",
+          "sha256": null,
+          "startedAt": "2026-12-07T13:30:31.4987855Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections"
+        },
+        {
+          "type": "file",
+          "sha256": "90ba9e8d098019d8605caf326ff926b69c6fa1892ac203c7491505849ed0203c",
+          "startedAt": "2026-12-07T13:30:33.9835381Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections"
+        }
+      ]
+    }
+  }
+}
