@@ -1,0 +1,418 @@
+diff --git a/plugins/FloeP2PService.desktop/native.ts b/plugins/FloeP2PService.desktop/native.ts
+index 8b786cb..b097760 100644
+--- a/plugins/FloeP2PService.desktop/native.ts
++++ b/plugins/FloeP2PService.desktop/native.ts
+@@ -24,7 +24,7 @@ const MAX_REDIRECTS = 3;
+ const GITHUB_API_LATEST_RELEASE_URL = "https://api.github.com/repos/jannskiee/floe/releases/latest";
+ const FLOE_REPO_DOWNLOAD_URL = "https://github.com/jannskiee/floe/releases/download";
+ const REQUEST_HEADERS = { "User-Agent": "Illegalcord-FloeP2PService" };
+-const WINDOWS_SCRIPT_INSTALL_COMMAND = "irm https://floe.one/install.ps1 | iex";
++const MAX_BINARY_DOWNLOAD_LENGTH = 256 * 1024 * 1024;
+ const logger = new Logger("FloeP2PServiceNative");
+ 
+ export interface NativeResult<T> {
+@@ -210,7 +210,7 @@ async function chooseAndStartSend(kind: "files" | "folder"): Promise<NativeResul
+     });
+ 
+     const paths = selected.filePaths.map(path => normalize(path));
+-    logger.info("Floe send picker closed.", { kind, cancelled: selected.canceled, paths });
++    /* Sensitive transfer paths, codes, environment and output are not logged. */
+     if (selected.canceled || paths.length === 0) return { success: false, cancelled: true };
+ 
+     const session = startFloeSession("send", ["send", ...paths], paths);
+@@ -226,7 +226,7 @@ async function chooseAndStartSend(kind: "files" | "folder"): Promise<NativeResul
+ function startFloeSession(kind: FloeSessionKind, args: string[], paths: string[], outputDir?: string): InternalSession {
+     const id = `${Date.now().toString(36)}-${nextSessionId++}`;
+     const command = getFloeCommand();
+-    logger.info("Starting Floe session.", { id, kind, command, args, paths, outputDir, path: process.env.PATH ?? process.env.Path ?? "" });
++    /* Sensitive transfer paths, codes, environment and output are not logged. */
+ 
+     const child = spawn(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+     const session: InternalSession = {
+@@ -254,7 +254,7 @@ function startFloeSession(kind: FloeSessionKind, args: string[], paths: string[]
+         session.updatedAt = Date.now();
+     });
+     child.on("close", code => {
+-        logger.info("Floe process closed.", { id, kind, code, status: session.status, output: session.output });
++        /* Sensitive transfer paths, codes, environment and output are not logged. */
+         session.exitCode = code;
+         session.updatedAt = Date.now();
+ 
+@@ -267,7 +267,7 @@ function startFloeSession(kind: FloeSessionKind, args: string[], paths: string[]
+ 
+         session.error = getFloeError(session.output, code);
+         setSessionStatus(session, "failed", session.error);
+-        logger.warn("Floe session failed.", { id, kind, code, error: session.error, output: session.output });
++        /* Sensitive transfer paths, codes, environment and output are not logged. */
+     });
+ 
+     return session;
+@@ -292,7 +292,7 @@ function waitForSessionReady(session: InternalSession): Promise<void> {
+ 
+ function appendOutput(session: InternalSession, stream: "stdout" | "stderr", chunk: Buffer | string): void {
+     const text = Buffer.isBuffer(chunk) ? chunk.toString("utf8") : chunk;
+-    logger.info(`Floe ${stream}.`, { id: session.id, kind: session.kind, text });
++    /* Sensitive transfer paths, codes, environment and output are not logged. */
+ 
+     session.output = (session.output + text).slice(-MAX_OUTPUT_LENGTH);
+     session.updatedAt = Date.now();
+@@ -420,16 +420,12 @@ async function installFloeWithFallbacks(operation: "install" | "update"): Promis
+     if (process.platform !== "win32") return { code: githubResult.code, output: failures.join("\n\n") };
+ 
+     const wingetCommand = operation === "install" ? "install" : "upgrade";
+-    const wingetResult = await runInstallerStep("Winget", () => runProcess("winget", [wingetCommand, "jannskiee.floe", "--accept-package-agreements", "--accept-source-agreements"]));
++    const wingetResult = await runInstallerStep("Winget", () => runProcess("winget", [wingetCommand, "--id", "jannskiee.floe", "--exact", "--source", "winget", "--accept-package-agreements", "--accept-source-agreements"]));
+     if (wingetResult.code === 0) return mergeInstallerOutput(failures, "Winget", wingetResult);
+ 
+     failures.push(formatInstallerFailure("Winget", wingetResult));
+-    const scriptResult = await runInstallerStep("Floe install script", () => runProcess("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", WINDOWS_SCRIPT_INSTALL_COMMAND]));
+-    if (scriptResult.code === 0) return mergeInstallerOutput(failures, "Floe install script", scriptResult);
+-
+-    failures.push(formatInstallerFailure("Floe install script", scriptResult));
+-
+-    return { code: scriptResult.code, output: failures.join("\n\n").slice(-MAX_OUTPUT_LENGTH) };
++    failures.push("Unverified remote-script fallback is disabled. Use a checksum-verified release or the official Winget package.");
++    return { code: wingetResult.code, output: failures.join("\n\n").slice(-MAX_OUTPUT_LENGTH) };
+ }
+ 
+ async function runInstallerStep(label: string, action: () => Promise<ProcessResult>): Promise<ProcessResult> {
+@@ -459,6 +455,7 @@ function formatInstallerFailure(label: string, result: ProcessResult): string {
+ }
+ 
+ function downloadText(url: string, redirects: number): Promise<string> {
++    assertFloeDownloadUrl(url);
+     return new Promise((resolve, reject) => {
+         const req = get(url, { headers: REQUEST_HEADERS }, res => {
+             const { location } = res.headers;
+@@ -483,12 +480,14 @@ function downloadText(url: string, redirects: number): Promise<string> {
+             res.on("end", () => resolve(body));
+         });
+ 
++        req.setTimeout(60_000, () => req.destroy(new Error("Floe download timed out.")));
+         req.on("error", reject);
+         req.end();
+     });
+ }
+ 
+ function downloadFile(url: string, filePath: string, redirects = 0): Promise<void> {
++    assertFloeDownloadUrl(url);
+     return new Promise((resolve, reject) => {
+         const chunks: Buffer[] = [];
+         let length = 0;
+@@ -507,12 +506,14 @@ function downloadFile(url: string, filePath: string, redirects = 0): Promise<voi
+             }
+ 
+             res.on("data", (chunk: Buffer) => {
+-                chunks.push(chunk);
+                 length += chunk.byteLength;
++                if (length > MAX_BINARY_DOWNLOAD_LENGTH) { req.destroy(new Error("Floe download is too large.")); return; }
++                chunks.push(chunk);
+             });
+             res.on("end", () => writeFile(filePath, Buffer.concat(chunks, length)).then(resolve, reject));
+         });
+ 
++        req.setTimeout(60_000, () => req.destroy(new Error("Floe download timed out.")));
+         req.on("error", reject);
+         req.end();
+     });
+@@ -520,7 +521,7 @@ function downloadFile(url: string, filePath: string, redirects = 0): Promise<voi
+ 
+ function runProcess(command: string, args: string[], cwd?: string): Promise<ProcessResult> {
+     return new Promise(resolve => {
+-        logger.info("Starting process.", { command, args, cwd });
++        /* Sensitive transfer paths, codes, environment and output are not logged. */
+         const child = spawn(command, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+         let output = "";
+         let settled = false;
+@@ -531,22 +532,22 @@ function runProcess(command: string, args: string[], cwd?: string): Promise<Proc
+             settled = true;
+             clearTimeout(timeout);
+             output = [output, extraOutput].filter(Boolean).join("\n").slice(-MAX_OUTPUT_LENGTH);
+-            logger.info("Process finished.", { command, args, code, output });
++            /* Sensitive transfer paths, codes, environment and output are not logged. */
+             resolve({ code, output: output.trim() });
+         };
+ 
+         const timeout = setTimeout(() => {
+-            logger.warn("Process timed out.", { command, args, timeoutMs: PROCESS_TIMEOUT_MS });
++            /* Sensitive transfer paths, codes, environment and output are not logged. */
+             child.kill();
+             finish(null, "Command timed out.");
+         }, PROCESS_TIMEOUT_MS);
+ 
+         child.stdout?.on("data", chunk => {
+-            logger.info("Process stdout.", { command, args, text: chunk.toString("utf8") });
++            /* Sensitive transfer paths, codes, environment and output are not logged. */
+             output = appendProcessOutput(output, chunk);
+         });
+         child.stderr?.on("data", chunk => {
+-            logger.warn("Process stderr.", { command, args, text: chunk.toString("utf8") });
++            /* Sensitive transfer paths, codes, environment and output are not logged. */
+             output = appendProcessOutput(output, chunk);
+         });
+         child.on("error", error => {
+@@ -599,7 +600,7 @@ function formatSpawnError(message: string): string {
+ 
+ async function getLatestVersion(): Promise<string> {
+     const release = JSON.parse(await downloadText(GITHUB_API_LATEST_RELEASE_URL, 0)) as GitHubRelease;
+-    if (typeof release.tag_name !== "string" || !/^v?\d+\.\d+\.\d+/.test(release.tag_name)) {
++    if (typeof release.tag_name !== "string" || !/^v?\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?$/.test(release.tag_name)) {
+         throw new Error("Could not determine latest version.");
+     }
+ 
+@@ -666,11 +667,11 @@ function getReleaseArch(): InstallTarget["arch"] | null {
+ 
+ async function verifyChecksum(archivePath: string, archiveName: string, checksumsUrl: string): Promise<void> {
+     const checksums = await downloadText(checksumsUrl, 0);
+-    const line = checksums.split(/\r?\n/).find(line => line.trim().endsWith(archiveName));
+-    if (!line) return;
++    const line = checksums.split(/\r?\n/).find(line => line.trim().split(/\s+/).slice(1).join(" ").replace(/^\*/, "") === archiveName);
++    if (!line) throw new Error("No checksum is published for this Floe archive.");
+ 
+     const expectedHash = line.trim().split(/\s+/)[0]?.toLowerCase();
+-    if (!expectedHash) return;
++    if (!expectedHash || !/^[a-f0-9]{64}$/.test(expectedHash)) throw new Error("The Floe checksum is invalid.");
+ 
+     const archiveData = await readFile(archivePath);
+     const actualHash = createHash("sha256").update(archiveData).digest("hex").toLowerCase();
+@@ -739,3 +740,8 @@ function isInside(root: string, target: string): boolean {
+     const normalizedRoot = normalize(root + sep);
+     return normalize(target).startsWith(normalizedRoot);
+ }
++
++function assertFloeDownloadUrl(raw: string): void {
++    const url = new URL(raw);
++    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || !["api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"].includes(url.hostname)) throw new Error("Floe download destination is not trusted.");
++}
+diff --git a/plugins/GhostSelfbot/native.ts b/plugins/GhostSelfbot/native.ts
+index 92b02e9..f2d14ae 100644
+--- a/plugins/GhostSelfbot/native.ts
++++ b/plugins/GhostSelfbot/native.ts
+@@ -6,7 +6,9 @@
+ 
+ import { Logger } from "@utils/Logger";
+ import { execFileSync, spawn } from "child_process";
+-import type { IpcMainInvokeEvent } from "electron";
++import { dialog, type IpcMainInvokeEvent } from "electron";
++import { createHash } from "crypto";
++import { isTrustedSender } from "@illegalcordplugins/DiscordHardened/nativeSecurity";
+ import { unzipSync } from "fflate";
+ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+ import { get as httpsGet } from "https";
+@@ -117,7 +119,7 @@ function assertAllowedDownloadUrl(downloadUrl: string): URL {
+     return url;
+ }
+ 
+-function downloadBuffer(downloadUrl: string, redirects = 0): Promise<Buffer> {
++function downloadBuffer(downloadUrl: string, redirects = 0, expectedDigest?: string): Promise<Buffer> {
+     const url = assertAllowedDownloadUrl(downloadUrl);
+ 
+     return new Promise((resolvePromise, reject) => {
+@@ -144,7 +146,7 @@ function downloadBuffer(downloadUrl: string, redirects = 0): Promise<Buffer> {
+                 }
+ 
+                 const nextUrl = new URL(location, url).toString();
+-                downloadBuffer(nextUrl, redirects + 1).then(resolvePromise, reject);
++                downloadBuffer(nextUrl, redirects + 1, expectedDigest).then(resolvePromise, reject);
+                 return;
+             }
+ 
+@@ -167,7 +169,13 @@ function downloadBuffer(downloadUrl: string, redirects = 0): Promise<Buffer> {
+                 chunks.push(chunk);
+             });
+ 
+-            response.on("end", () => resolvePromise(Buffer.concat(chunks)));
++            response.on("end", () => {
++                const bytes = Buffer.concat(chunks);
++                if (expectedDigest && createHash("sha256").update(bytes).digest("hex") !== expectedDigest) {
++                    reject(new Error("Ghost download failed SHA-256 verification.")); return;
++                }
++                resolvePromise(bytes);
++            });
+         });
+ 
+         request.setTimeout(60_000, () => request.destroy(new Error("Download timed out")));
+@@ -175,7 +183,7 @@ function downloadBuffer(downloadUrl: string, redirects = 0): Promise<Buffer> {
+     });
+ }
+ 
+-async function getLatestRelease(): Promise<{ tagName: string; sourceZipUrl: string; windowsZipUrl: string; }> {
++async function getLatestRelease(): Promise<{ tagName: string; sourceZipUrl: string; windowsZipUrl: string; windowsSHA256: string; }> {
+     const data = await downloadBuffer(GITHUB_RELEASE_API_URL);
+     const release = JSON.parse(data.toString("utf-8")) as unknown;
+ 
+@@ -184,6 +192,7 @@ async function getLatestRelease(): Promise<{ tagName: string; sourceZipUrl: stri
+     const tagName = getStringProperty(release, "tag_name") ?? "latest";
+     const sourceZipUrl = getStringProperty(release, "zipball_url");
+     let windowsZipUrl = GHOST_WINDOWS_ZIP_URL;
++    let windowsSHA256 = "";
+ 
+     const { assets } = release;
+     if (Array.isArray(assets)) {
+@@ -192,13 +201,15 @@ async function getLatestRelease(): Promise<{ tagName: string; sourceZipUrl: stri
+             if (getStringProperty(asset, "name") !== GHOST_WINDOWS_ASSET) continue;
+ 
+             windowsZipUrl = getStringProperty(asset, "browser_download_url") ?? windowsZipUrl;
++            const digest = getStringProperty(asset, "digest") ?? "";
++            if (/^sha256:[a-f0-9]{64}$/i.test(digest)) windowsSHA256 = digest.slice(7).toLowerCase();
+             break;
+         }
+     }
+ 
+     if (!sourceZipUrl) throw new Error("GitHub release source zip was not found");
+ 
+-    return { tagName, sourceZipUrl, windowsZipUrl };
++    return { tagName, sourceZipUrl, windowsZipUrl, windowsSHA256 };
+ }
+ 
+ function getZipEntries(zipData: Buffer): Record<string, Uint8Array> {
+@@ -268,6 +279,7 @@ export function getGhostRequirementsPath(): string {
+ }
+ 
+ export async function installGhostPayloads(_event: IpcMainInvokeEvent, force = false): Promise<GhostInstallResult> {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     const pluginDir = detectGhostPluginPath();
+     const ghostExePath = getGhostExePath();
+     const ghostSourcePath = getGhostSourcePath();
+@@ -302,8 +314,9 @@ export async function installGhostPayloads(_event: IpcMainInvokeEvent, force = f
+ 
+         if (needsExe) {
+             const ghostWindowsPath = join(pluginDir, GHOST_WINDOWS_DIR);
++            if (!release.windowsSHA256) throw new Error("Ghost release has no verifiable SHA-256 digest. Automatic installation stopped.");
++            const windowsZip = await downloadBuffer(release.windowsZipUrl, 0, release.windowsSHA256);
+             recreateDirectory(pluginDir, ghostWindowsPath);
+-            const windowsZip = await downloadBuffer(release.windowsZipUrl);
+             extractZip(windowsZip, ghostWindowsPath, false);
+             if (!existsSync(ghostExePath))
+                 throw new Error("Downloaded Windows build did not include Ghost.exe");
+@@ -336,6 +349,7 @@ export async function installGhostPayloads(_event: IpcMainInvokeEvent, force = f
+ }
+ 
+ export function checkPythonInstalled(_event: IpcMainInvokeEvent, pythonPath: string): boolean {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     try {
+         execFileSync(getSafePythonPath(pythonPath), ["--version"], { stdio: "ignore" });
+         return true;
+@@ -345,6 +359,7 @@ export function checkPythonInstalled(_event: IpcMainInvokeEvent, pythonPath: str
+ }
+ 
+ export function installRequirements(_event: IpcMainInvokeEvent, pythonPath: string): boolean {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     try {
+         const requirementsPath = getGhostRequirementsPath();
+ 
+@@ -371,8 +386,16 @@ export function installRequirements(_event: IpcMainInvokeEvent, pythonPath: stri
+     }
+ }
+ 
+-export function updateGhostConfig(_event: IpcMainInvokeEvent, token: string): boolean {
++export async function updateGhostConfig(_event: IpcMainInvokeEvent, token: string): Promise<boolean> {
+     try {
++        if (!isTrustedSender(_event) || typeof token !== "string" || token.length > 4096 || /[\r\n\0]/.test(token)) return false;
++        const consent = await dialog.showMessageBox({
++            type: "warning", title: "Share your Discord session with Ghost?",
++            message: "Ghost needs your Discord token in a local plaintext configuration file.",
++            detail: "Continue only if you trust the external Ghost application. This gives it access to your account. The token is not encrypted in Ghost's files.",
++            buttons: ["Cancel", "Allow this launch"], defaultId: 0, cancelId: 0, noLink: true
++        });
++        if (consent.response !== 1) return false;
+         const ghostConfigPath = getGhostConfigPath();
+         const ghostTokensPath = getGhostTokensPath();
+ 
+@@ -412,7 +435,8 @@ export function updateGhostConfig(_event: IpcMainInvokeEvent, token: string): bo
+     }
+ }
+ 
+-export function launchGhostExe(_event: IpcMainInvokeEvent, autoFillToken: boolean, token: string | null, nitroWebhookUrl: string, privnoteWebhookUrl: string, autoSetupWebhooks: boolean): void {
++export async function launchGhostExe(_event: IpcMainInvokeEvent, autoFillToken: boolean, token: string | null, nitroWebhookUrl: string, privnoteWebhookUrl: string, autoSetupWebhooks: boolean): Promise<void> {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     const ghostExePath = getGhostExePath();
+ 
+     if (!ghostExePath || !existsSync(ghostExePath)) {
+@@ -420,7 +444,7 @@ export function launchGhostExe(_event: IpcMainInvokeEvent, autoFillToken: boolea
+     }
+ 
+     if (autoFillToken && token) {
+-        updateGhostConfig(_event, token);
++        if (!await updateGhostConfig(_event, token)) throw new Error("Ghost token sharing was cancelled or could not be completed.");
+         logger.log("Token updated in Ghost config");
+     }
+ 
+@@ -454,7 +478,8 @@ export function launchGhostExe(_event: IpcMainInvokeEvent, autoFillToken: boolea
+     });
+ }
+ 
+-export function launchGhostSource(_event: IpcMainInvokeEvent, autoFillToken: boolean, autoInstallRequirements: boolean, pythonPath: string, token: string | null, nitroWebhookUrl: string, privnoteWebhookUrl: string, autoSetupWebhooks: boolean): void {
++export async function launchGhostSource(_event: IpcMainInvokeEvent, autoFillToken: boolean, autoInstallRequirements: boolean, pythonPath: string, token: string | null, nitroWebhookUrl: string, privnoteWebhookUrl: string, autoSetupWebhooks: boolean): Promise<void> {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     const ghostSourcePath = getGhostSourcePath();
+ 
+     if (!ghostSourcePath || !existsSync(ghostSourcePath)) {
+@@ -472,7 +497,7 @@ export function launchGhostSource(_event: IpcMainInvokeEvent, autoFillToken: boo
+     }
+ 
+     if (autoFillToken && token) {
+-        updateGhostConfig(_event, token);
++        if (!await updateGhostConfig(_event, token)) throw new Error("Ghost token sharing was cancelled or could not be completed.");
+         logger.log("Token updated in Ghost config");
+     }
+ 
+@@ -500,6 +525,7 @@ export function launchGhostSource(_event: IpcMainInvokeEvent, autoFillToken: boo
+ }
+ 
+ export function checkGhostSetup(_event: IpcMainInvokeEvent, pythonPath: string): GhostStatus {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     const ghostExePath = getGhostExePath();
+     const ghostSourcePath = getGhostSourcePath();
+     const requirementsPath = getGhostRequirementsPath();
+@@ -513,6 +539,7 @@ export function checkGhostSetup(_event: IpcMainInvokeEvent, pythonPath: string):
+ }
+ 
+ export function updateGhostWebhooks(_event: IpcMainInvokeEvent, nitroWebhookUrl: string, privnoteWebhookUrl: string): boolean {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     try {
+         const ghostConfigPath = getGhostConfigPath();
+ 
+@@ -546,6 +573,7 @@ export function updateGhostWebhooks(_event: IpcMainInvokeEvent, nitroWebhookUrl:
+ }
+ 
+ export function enableWebhookSetup(_event: IpcMainInvokeEvent): boolean {
++    if (!isTrustedSender(_event)) throw new Error("Open Ghost from the Discord client.");
+     try {
+         const cacheDir = join(process.env.APPDATA || "", "Ghost/data/cache");
+         const webhookFlagPath = join(cacheDir, "CREATE_WEBHOOKS");
+diff --git a/plugins/statusCycler/native.ts b/plugins/statusCycler/native.ts
+index 25a473a..3c7bba6 100644
+--- a/plugins/statusCycler/native.ts
++++ b/plugins/statusCycler/native.ts
+@@ -7,17 +7,17 @@
+ import { spawn } from "node:child_process";
+ import { platform } from "node:os";
+ 
+-import type { IpcMainInvokeEvent } from "electron";
++import { dialog, type IpcMainInvokeEvent } from "electron";
++import { isTrustedSender } from "@illegalcordplugins/DiscordHardened/nativeSecurity";
+ 
+ export type InstallSpicetifyResult = { success: true; } | { success: false; error: string; };
+ 
+ const WINDOWS_INSTALL_COMMAND = [
+     "$script = iwr -useb https://raw.githubusercontent.com/spicetify/cli/main/install.ps1",
+-    "$script = $script -replace '(?m)^\\$choice = .*Spicetify Marketplace.*$', ([char]36 + \"choice = 0; Write-Host 'Automatically selected Y for Spicetify Marketplace.'\")",
+     "iex $script",
+     "Read-Host 'Press Enter to close'"
+ ].join("; ");
+-const SHELL_INSTALL_COMMAND = "curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sed 's|read -r choice < /dev/tty|choice=Y|' | sh; printf '\\nPress Enter to close...'; read _";
++const SHELL_INSTALL_COMMAND = "curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh; printf '\\nPress Enter to close...'; read _";
+ 
+ function launchTerminal(command: string, args: string[]) {
+     return new Promise<boolean>(resolve => {
+@@ -48,6 +48,9 @@ function launchTerminal(command: string, args: string[]) {
+ }
+ 
+ export async function installSpicetify(_event: IpcMainInvokeEvent): Promise<InstallSpicetifyResult> {
++    if (!isTrustedSender(_event)) return { success: false, error: "Open this installer from the Discord client." };
++    const consent = await dialog.showMessageBox({ type: "warning", title: "Install Spicetify?", message: "This runs Spicetify's external installer in a terminal.", detail: "The installer can download and run additional software. Continue only if you trust Spicetify. Review its prompts before accepting optional components.", buttons: ["Cancel", "Continue"], defaultId: 0, cancelId: 0, noLink: true });
++    if (consent.response !== 1) return { success: false, error: "Installation cancelled." };
+     const operatingSystem = platform();
+ 
+     if (operatingSystem === "win32") {
