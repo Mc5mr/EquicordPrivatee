@@ -1,0 +1,1408 @@
+{
+  "version": 143,
+  "sourcePin": "433c5d4a88ab69a5912e45d2d58ed4ad498058df",
+  "method": "Static read of all selected plugin source files; no imported code execution. Activity counts are code signatures, not measured CPU or RAM.",
+  "pluginCount": 60,
+  "filesScanned": 207,
+  "rows": [
+    {
+      "name": "AnonLi",
+      "folder": "AnonLiDrop",
+      "files": 2,
+      "sourceBytes": 24570,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "fetch": 2
+      },
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "AutoModBypass",
+      "folder": "AutoModBypass",
+      "files": 1,
+      "sourceBytes": 11730,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "ClientIcon",
+      "folder": "ClientIcon.desktop",
+      "files": 4,
+      "sourceBytes": 28284,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "FloeP2PService",
+      "folder": "FloeP2PService.desktop",
+      "files": 2,
+      "sourceBytes": 45398,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setInterval": 1,
+        "setTimeout": 2
+      },
+      "timers": [
+        {
+          "kind": "setInterval",
+          "delay": "200",
+          "file": "FloeP2PService.desktop/native.ts",
+          "line": 278
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "READY_TIMEOUT_MS",
+          "file": "FloeP2PService.desktop/native.ts",
+          "line": 286
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "PROCESS_TIMEOUT_MS",
+          "file": "FloeP2PService.desktop/native.ts",
+          "line": 538
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "GhostSelfbot",
+      "folder": "GhostSelfbot",
+      "files": 2,
+      "sourceBytes": 31203,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "5000",
+          "file": "GhostSelfbot/index.ts",
+          "line": 298
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "() => request.destroy(new Error(\"Download timed out\"))",
+          "file": "GhostSelfbot/native.ts",
+          "line": 171
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "IllegalcordDynamicIsland",
+      "folder": "IllegalcordDynamicIsland",
+      "files": 2,
+      "sourceBytes": 41125,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 3,
+        "ResizeObserver": 1,
+        "subscribe": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "NOTIFICATION_DURATION",
+          "file": "IllegalcordDynamicIsland/index.tsx",
+          "line": 199
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "1000",
+          "file": "IllegalcordDynamicIsland/index.tsx",
+          "line": 454
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "SPOTIFY_IDLE_DURATION",
+          "file": "IllegalcordDynamicIsland/index.tsx",
+          "line": 494
+        }
+      ],
+      "observers": [
+        "ResizeObserver"
+      ]
+    },
+    {
+      "name": "IllegalcordTutorial",
+      "folder": "IllegalcordTutorial",
+      "files": 6,
+      "sourceBytes": 39123,
+      "required": true,
+      "enabledByDefault": true,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "1500",
+          "file": "IllegalcordTutorial/index.tsx",
+          "line": 54
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "MassMention",
+      "folder": "MassMention",
+      "files": 1,
+      "sourceBytes": 6352,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "ms",
+          "file": "MassMention/index.ts",
+          "line": 41
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "OpSec",
+      "folder": "OpSec-Illegalcord",
+      "files": 1,
+      "sourceBytes": 16592,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "PrivateSearchBrowser",
+      "folder": "PrivateSearchEngine.desktop",
+      "files": 2,
+      "sourceBytes": 72826,
+      "required": false,
+      "enabledByDefault": true,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "SecureBookmarks",
+      "folder": "SecureBookmarks",
+      "files": 4,
+      "sourceBytes": 26995,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "SecureZipper",
+      "folder": "SecureZipper",
+      "files": 2,
+      "sourceBytes": 14730,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "PROCESS_TIMEOUT_MS",
+          "file": "SecureZipper/native.ts",
+          "line": 192
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "ServerBadges",
+      "folder": "ServerBadges",
+      "files": 1,
+      "sourceBytes": 14492,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "addChangeListener": 5
+      },
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "SilentDelete",
+      "folder": "SilentDelete",
+      "files": 1,
+      "sourceBytes": 9602,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "SilentEdit",
+      "folder": "SilentEdit",
+      "files": 1,
+      "sourceBytes": 5641,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "ms",
+          "file": "SilentEdit/index.tsx",
+          "line": 51
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "SoundPad",
+      "folder": "SoundPad",
+      "files": 2,
+      "sourceBytes": 19425,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "subscribe": 1,
+        "addEventListener": 1
+      },
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "ClanSwitcher",
+      "folder": "clanSwitcher",
+      "files": 1,
+      "sourceBytes": 5288,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "fetch": 1,
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "getIntervalMs()",
+          "file": "clanSwitcher/index.ts",
+          "line": 115
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "ConfigEditor",
+      "folder": "configEditor.desktop",
+      "files": 8,
+      "sourceBytes": 33909,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "CrashHandlerEnhanced",
+      "folder": "crashHandlerEnhanched",
+      "files": 4,
+      "sourceBytes": 97568,
+      "required": true,
+      "enabledByDefault": true,
+      "calls": {
+        "setTimeout": 3,
+        "addEventListener": 2,
+        "addGlobalChangeListener": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "50",
+          "file": "crashHandlerEnhanched/index.tsx",
+          "line": 1385
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "1500",
+          "file": "crashHandlerEnhanched/index.tsx",
+          "line": 1729
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "0",
+          "file": "crashHandlerEnhanched/index.tsx",
+          "line": 2010
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "DontLimitMe",
+      "folder": "dontLimitMe",
+      "files": 1,
+      "sourceBytes": 675,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "GatewayLogger",
+      "folder": "gatewayLogger",
+      "files": 1,
+      "sourceBytes": 2162,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "250",
+          "file": "gatewayLogger/index.tsx",
+          "line": 67
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "IllegalcordEasterEgg",
+      "folder": "illegalcordEasterEgg",
+      "files": 1,
+      "sourceBytes": 3897,
+      "required": false,
+      "enabledByDefault": true,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "LegalWarnings",
+      "folder": "legalWarnings",
+      "files": 1,
+      "sourceBytes": 16606,
+      "required": true,
+      "enabledByDefault": true,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "PresenceLab",
+      "folder": "presenceLab",
+      "files": 5,
+      "sourceBytes": 66254,
+      "required": false,
+      "enabledByDefault": true,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "StatusCycler",
+      "folder": "statusCycler",
+      "files": 2,
+      "sourceBytes": 36270,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 3,
+        "fetch": 1,
+        "setInterval": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "remainingDelay",
+          "file": "statusCycler/index.tsx",
+          "line": 420
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "Math.max(100, (nextTime - position) * 1_000)",
+          "file": "statusCycler/index.tsx",
+          "line": 460
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "SPOTIFY_LYRICS_END_GRACE_MS",
+          "file": "statusCycler/index.tsx",
+          "line": 462
+        },
+        {
+          "kind": "setInterval",
+          "delay": "settings.store.rotationInterval * 1_000",
+          "file": "statusCycler/index.tsx",
+          "line": 606
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "GpuBinder",
+      "folder": "vencord-gpubinder-main",
+      "files": 2,
+      "sourceBytes": 17661,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "VoiceServerInfo",
+      "folder": "voiceServerInfo",
+      "files": 3,
+      "sourceBytes": 17672,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1,
+        "fetch": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "REQUEST_TIMEOUT_MS",
+          "file": "voiceServerInfo/index.tsx",
+          "line": 81
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "YMusicSync",
+      "folder": "yMusicSync.desktop",
+      "files": 30,
+      "sourceBytes": 121645,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 12,
+        "requestAnimationFrame": 2,
+        "fetch": 4,
+        "setInterval": 2,
+        "addChangeListener": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "0",
+          "file": "yMusicSync.desktop/components/Controls.tsx",
+          "line": 74
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "delay",
+          "file": "yMusicSync.desktop/components/TrackCover.tsx",
+          "line": 57
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "REDIRECTOR_TIMEOUT_MS",
+          "file": "yMusicSync.desktop/native/connection.ts",
+          "line": 64
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "delay",
+          "file": "yMusicSync.desktop/native/connection.ts",
+          "line": 244
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "COVER_FETCH_TIMEOUT_MS",
+          "file": "yMusicSync.desktop/native/covers.ts",
+          "line": 99
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "timeoutMs",
+          "file": "yMusicSync.desktop/native/events.ts",
+          "line": 76
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "STATION_RECONNECT_MS",
+          "file": "yMusicSync.desktop/native/station/index.ts",
+          "line": 136
+        },
+        {
+          "kind": "setInterval",
+          "delay": "STATION_PING_MS",
+          "file": "yMusicSync.desktop/native/station/index.ts",
+          "line": 183
+        },
+        {
+          "kind": "setInterval",
+          "delay": "DISCOVERY_INTERVAL_MS",
+          "file": "yMusicSync.desktop/native/station/index.ts",
+          "line": 357
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "delay",
+          "file": "yMusicSync.desktop/native/station/mdns.ts",
+          "line": 230
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "DISCOVERY_TIMEOUT_MS",
+          "file": "yMusicSync.desktop/native/station/mdns.ts",
+          "line": 235
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "TRACKS_FETCH_TIMEOUT_MS",
+          "file": "yMusicSync.desktop/native/tracks.ts",
+          "line": 48
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "HANDSHAKE_TIMEOUT_MS",
+          "file": "yMusicSync.desktop/native/ynisonSocket.ts",
+          "line": 58
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "remaining",
+          "file": "yMusicSync.desktop/store.ts",
+          "line": 361
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "BadgeSelector",
+      "folder": "BadgesSelector",
+      "files": 1,
+      "sourceBytes": 19885,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "BoostCounts",
+      "folder": "BoosterCount-main",
+      "files": 1,
+      "sourceBytes": 7994,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "fetch": 1
+      },
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "ClientDiagnostics",
+      "folder": "ClientDiagnostics",
+      "files": 5,
+      "sourceBytes": 111109,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "addEventListener": 1,
+        "setInterval": 1,
+        "setTimeout": 5,
+        "getAppMetrics": 1
+      },
+      "timers": [
+        {
+          "kind": "setInterval",
+          "delay": "LAG_NOTIFICATION_CHECK_MS",
+          "file": "ClientDiagnostics/index.tsx",
+          "line": 1295
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "remaining",
+          "file": "ClientDiagnostics/index.tsx",
+          "line": 1350
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "5000",
+          "file": "ClientDiagnostics/resourceMonitor.ts",
+          "line": 51
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "10_000",
+          "file": "ClientDiagnostics/resourceMonitor.ts",
+          "line": 108
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "5000",
+          "file": "ClientDiagnostics/resourceMonitor.ts",
+          "line": 121
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "5000",
+          "file": "ClientDiagnostics/resourceMonitor.ts",
+          "line": 130
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "ConsoleCleaner",
+      "folder": "ConsoleCleaner",
+      "files": 1,
+      "sourceBytes": 8554,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setInterval": 1
+      },
+      "timers": [
+        {
+          "kind": "setInterval",
+          "delay": "STATS_REFRESH_MS",
+          "file": "ConsoleCleaner/index.tsx",
+          "line": 182
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "CustomDNS",
+      "folder": "CustomDNS",
+      "files": 2,
+      "sourceBytes": 25589,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "START_DELAY_MS",
+          "file": "CustomDNS/index.tsx",
+          "line": 634
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "timeoutMs",
+          "file": "CustomDNS/native.ts",
+          "line": 49
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "DiscordCleaner",
+      "folder": "DiscordCleaner.desktop",
+      "files": 4,
+      "sourceBytes": 16707,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setInterval": 1,
+        "addGlobalChangeListener": 1
+      },
+      "timers": [
+        {
+          "kind": "setInterval",
+          "delay": "(instant ? 1 : frequency) * 60_000",
+          "file": "DiscordCleaner.desktop/native.ts",
+          "line": 218
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "DiscordHardened",
+      "folder": "DiscordHardened",
+      "files": 25,
+      "sourceBytes": 214781,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "addEventListener": 2,
+        "setTimeout": 3,
+        "sendCommand": 2,
+        "setInterval": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "settings.maximumPttSeconds * 1000",
+          "file": "DiscordHardened/microphonePrivacy.ts",
+          "line": 170
+        },
+        {
+          "kind": "setInterval",
+          "delay": "30_000",
+          "file": "DiscordHardened/nativeRequestLog.ts",
+          "line": 13
+        },
+        {
+          "kind": "setInterval",
+          "delay": "30_000",
+          "file": "DiscordHardened/requestCapture.ts",
+          "line": 29
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "1000",
+          "file": "DiscordHardened/RequestPanel.tsx",
+          "line": 82
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "minutes * 60_000",
+          "file": "DiscordHardened/session.ts",
+          "line": 81
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "DiscordLock",
+      "folder": "DiscordLock",
+      "files": 1,
+      "sourceBytes": 20238,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 4,
+        "addEventListener": 8,
+        "requestAnimationFrame": 1,
+        "MutationObserver": 1,
+        "subscribe": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "mins * 60_000",
+          "file": "DiscordLock/index.ts",
+          "line": 94
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "300",
+          "file": "DiscordLock/index.ts",
+          "line": 139
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "2800",
+          "file": "DiscordLock/index.ts",
+          "line": 455
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "140",
+          "file": "DiscordLock/index.ts",
+          "line": 506
+        }
+      ],
+      "observers": [
+        "MutationObserver"
+      ]
+    },
+    {
+      "name": "FakeMuteAndDeafen",
+      "folder": "FakeMuteAndDeafen",
+      "files": 2,
+      "sourceBytes": 15094,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "750",
+          "file": "FakeMuteAndDeafen/index.tsx",
+          "line": 88
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "restoreDelayMs",
+          "file": "FakeMuteAndDeafen/index.tsx",
+          "line": 93
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "FastGifPicker",
+      "folder": "FastGifPicker",
+      "files": 1,
+      "sourceBytes": 29190,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setInterval": 1,
+        "setTimeout": 4
+      },
+      "timers": [
+        {
+          "kind": "setInterval",
+          "delay": "STATS_REFRESH_MS",
+          "file": "FastGifPicker/index.tsx",
+          "line": 328
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "LOAD_SLOT_TIMEOUT_MS",
+          "file": "FastGifPicker/index.tsx",
+          "line": 461
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "RETRY_DELAY_MS",
+          "file": "FastGifPicker/index.tsx",
+          "line": 502
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "1000",
+          "file": "FastGifPicker/index.tsx",
+          "line": 647
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "BACKGROUND_PRELOAD_TIMEOUT_MS",
+          "file": "FastGifPicker/index.tsx",
+          "line": 775
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "FollowUser",
+      "folder": "FollowUser",
+      "files": 1,
+      "sourceBytes": 10077,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "Hisako's Optimizations",
+      "folder": "Hisako's Optimizations",
+      "files": 1,
+      "sourceBytes": 4550,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "IGP",
+      "folder": "IGP",
+      "files": 3,
+      "sourceBytes": 50535,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "fetch": 1
+      },
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "IllegalcordAnnouncements",
+      "folder": "IllegalcordAnnouncements",
+      "files": 1,
+      "sourceBytes": 6473,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "addEventListener": 1
+      },
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "LarpCord",
+      "folder": "LarpCord",
+      "files": 1,
+      "sourceBytes": 93841,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "NightcordPort",
+      "folder": "NightcordPort",
+      "files": 1,
+      "sourceBytes": 1804,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "NitroSniper Nighty Ver",
+      "folder": "NightyNitroSniper",
+      "files": 6,
+      "sourceBytes": 15635,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "fetch": 1
+      },
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "PluginStars",
+      "folder": "PluginStars",
+      "files": 1,
+      "sourceBytes": 1704,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "RamOptimizer",
+      "folder": "RamOptimizer.desktop",
+      "files": 2,
+      "sourceBytes": 15309,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1,
+        "addEventListener": 1,
+        "addChangeListener": 1,
+        "getAppMetrics": 1,
+        "sendCommand": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "Math.max(delayMs, lastCleanupAt + CLEANUP_COOLDOWN_MS - Date.now())",
+          "file": "RamOptimizer.desktop/index.ts",
+          "line": 49
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "Securecord",
+      "folder": "Securecord",
+      "files": 1,
+      "sourceBytes": 26345,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "settings.store.autoLockTimeout * SECURITY_CONSTANTS.MILLISECONDS_PER_MINUTE",
+          "file": "Securecord/index.tsx",
+          "line": 370
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "SecurecordOpossum",
+      "folder": "SecurecordOpossum",
+      "files": 1,
+      "sourceBytes": 36965,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "settings.store.autoLockTimeout * SECURITY_CONSTANTS.MILLISECONDS_PER_MINUTE",
+          "file": "SecurecordOpossum/index.tsx",
+          "line": 484
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "SoundcloudRPC",
+      "folder": "SoundcloudRPC.desktop",
+      "files": 1,
+      "sourceBytes": 4728,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "1000",
+          "file": "SoundcloudRPC.desktop/index.tsx",
+          "line": 72
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "StreamProofEnhanched",
+      "folder": "StreamProof",
+      "files": 1,
+      "sourceBytes": 20679,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "Surveillance",
+      "folder": "Surveillance",
+      "files": 4,
+      "sourceBytes": 91671,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "subscribe": 2,
+        "addChangeListener": 1,
+        "setTimeout": 3
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "3_000",
+          "file": "Surveillance/index.tsx",
+          "line": 1232
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "SAVE_DELAY",
+          "file": "Surveillance/store.ts",
+          "line": 75
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "LOAD_SAVE_DELAY",
+          "file": "Surveillance/store.ts",
+          "line": 84
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "IllegalMessageLogger",
+      "folder": "illegalMessageLogger",
+      "files": 9,
+      "sourceBytes": 71177,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 2,
+        "setInterval": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "settings.store.batchDelayMs",
+          "file": "illegalMessageLogger/engine.ts",
+          "line": 81
+        },
+        {
+          "kind": "setInterval",
+          "delay": "60_000",
+          "file": "illegalMessageLogger/engine.ts",
+          "line": 266
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "200",
+          "file": "illegalMessageLogger/index.tsx",
+          "line": 105
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "OpenOptimizer",
+      "folder": "openOptimizer",
+      "files": 1,
+      "sourceBytes": 513,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "SendTrail",
+      "folder": "sendTrail",
+      "files": 6,
+      "sourceBytes": 112300,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 3,
+        "requestAnimationFrame": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "delayMs",
+          "file": "sendTrail/SendTrailTab.tsx",
+          "line": 886
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "PURGE_STATUS_HIDE_DELAY_MS",
+          "file": "sendTrail/SendTrailTab.tsx",
+          "line": 908
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "PURGE_STATUS_TRANSITION_MS",
+          "file": "sendTrail/SendTrailTab.tsx",
+          "line": 945
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "ServerCloner",
+      "folder": "serverCloner",
+      "files": 20,
+      "sourceBytes": 103385,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 2,
+        "fetch": 4
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "5000",
+          "file": "serverCloner/components/VersionDisplay.tsx",
+          "line": 42
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "250",
+          "file": "serverCloner/utils/notifications.ts",
+          "line": 99
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "ShareClientConfig",
+      "folder": "shareClientConfig",
+      "files": 1,
+      "sourceBytes": 12542,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "fetch": 1,
+        "setTimeout": 1
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "10",
+          "file": "shareClientConfig/index.tsx",
+          "line": 260
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "TypingFriends",
+      "folder": "typingFriends",
+      "files": 1,
+      "sourceBytes": 12722,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "setTimeout": 2,
+        "subscribe": 2
+      },
+      "timers": [
+        {
+          "kind": "setTimeout",
+          "delay": "settings.store.typingTimeout",
+          "file": "typingFriends/index.tsx",
+          "line": 177
+        },
+        {
+          "kind": "setTimeout",
+          "delay": "settings.store.typingTimeout",
+          "file": "typingFriends/index.tsx",
+          "line": 198
+        }
+      ],
+      "observers": []
+    },
+    {
+      "name": "WebRTCLeakPrevent",
+      "folder": "webRtcLeakPrevent",
+      "files": 1,
+      "sourceBytes": 5452,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {},
+      "timers": [],
+      "observers": []
+    },
+    {
+      "name": "GhostClient",
+      "folder": "ghostClient",
+      "files": 7,
+      "sourceBytes": 43453,
+      "required": false,
+      "enabledByDefault": false,
+      "calls": {
+        "addChangeListener": 5,
+        "addEventListener": 1
+      },
+      "timers": [],
+      "observers": []
+    }
+  ],
+  "conclusion": "CrashHandlerEnhanced wraps callbacks across registered plugins and is a plausible extra CPU/allocation cost. No measured per-plugin RAM attribution is available. User requested its removal; all other imported source bytes are retained. RamOptimizer was found in the existing build and passed seven upstream isolated tests. It is selected once with conservative GC behavior and remains optional.",
+  "requiredPluginsIn142": [
+    {
+      "name": "NoTrack",
+      "description": "Disable Discord's tracking (analytics/'science'), metrics and Sentry crash reporting",
+      "dependencies": []
+    },
+    {
+      "name": "Settings",
+      "description": "Adds Settings UI and debug info",
+      "dependencies": []
+    },
+    {
+      "name": "BadgeAPI",
+      "description": "API to add badges to users",
+      "dependencies": []
+    },
+    {
+      "name": "ContextMenuAPI",
+      "description": "API for adding/removing items to/from context menus.",
+      "dependencies": []
+    },
+    {
+      "name": "NoticesAPI",
+      "description": "Fixes notices being automatically dismissed",
+      "dependencies": []
+    },
+    {
+      "name": "ConcatenatedComponentExtractor",
+      "description": "Extract components that have been concatenated by the bundler",
+      "dependencies": []
+    },
+    {
+      "name": "FixDiscordCss",
+      "description": "Fixes Discord's css lag",
+      "dependencies": []
+    },
+    {
+      "name": "SupportHelper",
+      "description": "Helps us provide support to you",
+      "dependencies": [
+        "UserSettingsAPI",
+        "CommandsAPI",
+        "MessageAccessoriesAPI"
+      ]
+    },
+    {
+      "name": "EquicordHelper",
+      "description": "Used to provide support and fix discord caused crashes.",
+      "dependencies": [
+        "MessageAccessoriesAPI"
+      ]
+    },
+    {
+      "name": "LegalWarnings",
+      "description": "Displays legal and responsible use warnings for Illegalcord plugins.",
+      "dependencies": []
+    },
+    {
+      "name": "LocalProfileCore",
+      "description": "Session-only appearance previews scoped to profile and account display props.",
+      "dependencies": []
+    },
+    {
+      "name": "CrashHandlerEnhanced",
+      "description": "Adds Illegalcord crash recovery, support guidance, and a copyable crash report.",
+      "dependencies": []
+    },
+    {
+      "name": "IllegalcordTutorial",
+      "description": "Shows a first-run guided tutorial for Illegalcord features.",
+      "dependencies": []
+    },
+    {
+      "name": "Mc5mrUpdates",
+      "description": "Account-free automatic updates for the Mc5mr edition, applied on the next full restart.",
+      "dependencies": []
+    },
+    {
+      "name": "ProdHallowStereo",
+      "description": "Install and restore Discord Audio Collective stereo from Discord settings on Windows.",
+      "dependencies": [
+        "NightcordUI",
+        "Settings"
+      ]
+    },
+    {
+      "name": "UserAreaTweaks",
+      "description": "Arrange voice tools above your account controls.",
+      "dependencies": [
+        "FakeVoiceCore"
+      ]
+    }
+  ],
+  "removedIn143": [
+    "CrashHandlerEnhanced"
+  ],
+  "additionalRequiredLibrariesReason": "Dependencies can remain enabled while a selected feature uses them; API libraries are separate from explicit required=true entries.",
+  "replayBufferCodeObservation": {
+    "source": "Mc5mr/EquicordPrivate private-pilot/replay-source/recorder.ts at cc63bd19529f7225ab1f27f2e69d971ad9a296aa",
+    "format": "Two Int16Array buffers at AudioContext sample rate; additional source chunks retained separately",
+    "exampleSampleRateHz": 48000,
+    "masterBufferCapacityBytes": {
+      "tenMinutes": 115200000,
+      "oneHour": 691200000
+    },
+    "limitation": "Calculated buffer capacity, not measured resident RAM or proof of the user's 2500 MB. Audio source history and export copies can add memory; replay settings were not changed."
+  }
+}
