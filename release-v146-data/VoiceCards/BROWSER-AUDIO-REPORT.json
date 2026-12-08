@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "results": [
+    {
+      "amount": 0,
+      "first": 0.4000000059604645,
+      "tail": 0,
+      "max": 0.4000000059604645,
+      "invalid": 0,
+      "memoryBytes": 16777216
+    },
+    {
+      "amount": 20,
+      "first": 0.381689190864563,
+      "tail": 14.726577292165326,
+      "max": 0.381689190864563,
+      "invalid": 0,
+      "memoryBytes": 16777216
+    }
+  ],
+  "scope": "Actual Chromium AudioWorklet and WebAssembly offline audio rendering. No physical microphone, virtual audio driver, or live Discord call was used."
+}
