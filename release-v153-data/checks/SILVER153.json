@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "loudCoreAdded": true,
+  "fixedMemoryBytes": 16777216,
+  "baselineTag": "equicord-v25-152",
+  "results": [
+    {
+      "amplitude": 0.05,
+      "maximumDifference": 0,
+      "totalDifference": 0
+    },
+    {
+      "amplitude": 0.98,
+      "maximumDifference": 0.0017511695623397827,
+      "totalDifference": 128.74803008344315
+    }
+  ],
+  "hardwareMatchVerified": false
+}

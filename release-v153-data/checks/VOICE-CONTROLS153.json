@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "repeatedCycles": 10,
+  "successfulRoomReturns": 12,
+  "earlyAckRace": true,
+  "serverRetryAfterPreserved": true,
+  "permissionsPreserved": true,
+  "consecutiveFailureStop": true,
+  "stopClearsTimers": true,
+  "realDiscord": false
+}

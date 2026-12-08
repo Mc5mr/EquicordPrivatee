@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "buttons": [
+    "FakeDM",
+    "SelfDestruct",
+    "StreamProof"
+  ],
+  "composerPlacement": true,
+  "duplicatePrevention": true,
+  "respectsDisable": true,
+  "replacedComposer": true,
+  "cleanup": true
+}

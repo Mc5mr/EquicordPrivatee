@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "gatewayResume": true,
+  "nativeVoiceRecovery": true,
+  "boundedRetries": true,
+  "manualStopCancels": true,
+  "rateAndAuthHoldsPreserved": true,
+  "voiceIsolationPreserved": true
+}

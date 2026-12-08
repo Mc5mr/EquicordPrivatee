@@ -1,0 +1,104 @@
+{
+  "status": "passed",
+  "results": [
+    {
+      "amount": 0,
+      "first": 0.4000000059604645,
+      "tail": 0,
+      "max": 0.4000000059604645,
+      "invalid": 0,
+      "memoryBytes": 16777216
+    },
+    {
+      "amount": 20,
+      "first": 0.381689190864563,
+      "tail": 14.726577292165326,
+      "max": 0.381689190864563,
+      "invalid": 0,
+      "memoryBytes": 16777216
+    },
+    {
+      "amount": 50,
+      "first": 0.25705134868621826,
+      "tail": 30.408312938788328,
+      "max": 0.25705134868621826,
+      "invalid": 0,
+      "memoryBytes": 16777216
+    },
+    {
+      "amount": 100,
+      "first": 0.05971120670437813,
+      "tail": 38.476205607161894,
+      "max": 0.05971120670437813,
+      "invalid": 0,
+      "memoryBytes": 16777216
+    }
+  ],
+  "cardResults": [
+    {
+      "id": "silver",
+      "rms": 0.03184048828079312,
+      "tail": 169.05161952222437,
+      "max": 0.07562484592199326,
+      "invalid": 0,
+      "differenceFromFlat": 0.00760373755221704
+    },
+    {
+      "id": "silver-soft",
+      "rms": 0.03275532368123145,
+      "tail": 108.67105705047275,
+      "max": 0.07676765322685242,
+      "invalid": 0,
+      "differenceFromFlat": 0.004805183500164096
+    },
+    {
+      "id": "studio",
+      "rms": 0.03476287780021445,
+      "tail": 0.24786554567204896,
+      "max": 0.08186691999435425,
+      "invalid": 0,
+      "differenceFromFlat": 0.013630015157142373
+    },
+    {
+      "id": "warm",
+      "rms": 0.037580819123199154,
+      "tail": 1.3189651333729993e-27,
+      "max": 0.08338889479637146,
+      "invalid": 0,
+      "differenceFromFlat": 0.0068356603569523
+    },
+    {
+      "id": "broadcast",
+      "rms": 0.03756192264027829,
+      "tail": 1.3071391802097663e-27,
+      "max": 0.08509718626737595,
+      "invalid": 0,
+      "differenceFromFlat": 0.0070696715169979
+    },
+    {
+      "id": "flat",
+      "rms": 0.03234620709096775,
+      "tail": 0,
+      "max": 0.07353999465703964,
+      "invalid": 0,
+      "differenceFromFlat": 0
+    }
+  ],
+  "outputGainResults": [
+    {
+      "level": 1,
+      "rms": 0.03805436029109326,
+      "max": 0.08651763945817947,
+      "invalid": 0
+    },
+    {
+      "level": 2,
+      "rms": 0.07610872058218653,
+      "max": 0.17303527891635895,
+      "invalid": 0
+    }
+  ],
+  "maximumOutputGain": 2,
+  "allSixCardsVerified": true,
+  "scope": "Actual Chromium AudioWorklet and WebAssembly offline audio rendering. No physical microphone, virtual audio driver, or live Discord call was used."
+}

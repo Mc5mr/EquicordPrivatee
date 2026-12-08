@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "explicitOfflineOnly": true,
+  "gracePeriodMs": 1000,
+  "noListeningClaim": true,
+  "noHiddenStatusClaim": true,
+  "noAudioRecording": true,
+  "liveDiscord": false
+}

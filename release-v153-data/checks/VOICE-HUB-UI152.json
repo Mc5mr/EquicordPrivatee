@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "statusSignals": true,
+  "sharedVoiceOnly": true,
+  "uncertainLabels": true,
+  "unknownPresenceExcluded": true,
+  "silentDeafenExcluded": true,
+  "soundSharingExcluded": true,
+  "headerAccess": true,
+  "roomContextMenu": true,
+  "searchAndFavorites": true,
+  "notes": true,
+  "selectedAlerts": true,
+  "privacy": true,
+  "joinPermissionRecheck": true,
+  "renderLimit": 48,
+  "accountIsolation": true,
+  "stopCleanup": true,
+  "realDiscord": false
+}
