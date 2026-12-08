@@ -61,7 +61,7 @@ assert.ok(manifest.mainStartup.files.find(file=>file.file==='dist/desktop/preloa
 assert.equal(manifest.spatialAudioSource.nativeAudioMode,'native-distance-volume-with-experimental-pan');
 assert.equal(manifest.spatialAudioSource.commit,expected.spatialCommit);
 assert.equal(manifest.spatialAudioSource.authors[0].name,'Mc5mr');
-assert.equal(manifest.spatialAudioSource.authors[0].id,'523157034141745154');
+assert.equal(manifest.spatialAudioSource.authors[0].id,'523157034141745153');
 assert.equal(manifest.spatialAudioSource.noVoiceEngineChange,true);
 assert.equal(manifest.voiceSignals.status,'passed');assert.equal(manifest.voiceSignals.noListeningClaim,true);assert.equal(manifest.voiceSignals.noHiddenStatusClaim,true);assert.equal(manifest.voiceHubUI.statusSignals,true);assert.equal(manifest.voiceSignals.explicitOfflineOnly,true);assert.equal(manifest.voiceSignals.rawSpeakingEvent,true);assert.equal(manifest.voiceSignals.zeroDurationRegression,true);assert.equal(manifest.voiceHubUI.inPage,true);assert.equal(manifest.voiceHubUI.noHeaderButton,true);assert.equal(manifest.voiceHubUI.fifthItemAfterQuests,true);assert.equal(manifest.spatialAudioRemoved,true);assert.ok(manifest.importRemoval.keepRemoved.includes('SpatialAudio'));assert.equal(manifest.voiceControls.status,'passed');assert.equal(manifest.silver153.status,'passed');assert.equal(manifest.voiceHub.parkedPanelCache,true);assert.equal(manifest.voiceHub.closedIdleNoTimers,true);
 assert.equal(manifest.importRemoval.importedPluginsRemaining,0);
