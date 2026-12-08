@@ -1,0 +1,32 @@
+{
+  "sourceRepository": "ALMASONYH/OctopusEAX",
+  "sourceCommit": "ba67b419905a15b87f532c35fab1707ad4d0124c",
+  "toolchain": "emscripten 4.0.23",
+  "wasmSHA256": "d46a4128d34bb5a9488a026936cc0290b5a38068fedbb5499871fcb38e7114d2",
+  "wasmBytes": 85344,
+  "wasmMemoryBytes": 16777216,
+  "memoryGrowthAllowed": false,
+  "imports": [
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "fd_close",
+      "kind": "function"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "fd_write",
+      "kind": "function"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "fd_seek",
+      "kind": "function"
+    }
+  ],
+  "roomsTested": 15,
+  "syntheticAudioSeconds": 30,
+  "testMilliseconds": 221.7414,
+  "runnerRealtimeRatio": 0.00739138,
+  "limitation": "Synthetic build-runner DSP measurements; Discord total RAM/CPU and live microphone routing require device testing.",
+  "externalExecutableIncluded": false
+}
