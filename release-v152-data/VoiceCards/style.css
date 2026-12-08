@@ -1,0 +1,28 @@
+.mc5mr-voice-backdrop{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#000a;-webkit-app-region:no-drag;pointer-events:auto}
+.mc5mr-voice-backdrop>div{max-width:850px;width:100%;max-height:calc(100vh - 48px);overflow:auto;border-radius:20px}
+.mc5mr-voice-panel{box-sizing:border-box;background:var(--modal-background,#191a22);color:var(--text-normal,#e8e8ee);border:1px solid var(--border-subtle,#343640);border-radius:20px;padding:24px;font:inherit;text-align:start}
+.mc5mr-voice-heading{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:20px}
+.mc5mr-voice-heading h2{font-size:23px;margin:8px 0}.mc5mr-voice-heading p{font-size:13px;color:var(--text-muted,#b4b5c3);margin:0}
+.mc5mr-voice-eyebrow{font-size:10px;letter-spacing:2px;color:#bcb5ed;font-weight:700}
+.mc5mr-voice-panel button,.mc5mr-voice-panel select{font:inherit;color:inherit;cursor:pointer}
+.mc5mr-voice-heading>button{border:0;background:transparent;font-size:26px;color:var(--text-muted,#bbb);padding:0 8px}
+.mc5mr-voice-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.mc5mr-voice-card{display:flex;flex-direction:column;gap:9px;align-items:start;text-align:start;min-height:114px;border-radius:12px;border:1px solid #343641;background:#22232c;padding:15px;transition:border-color .15s,background .15s}
+.mc5mr-voice-card>svg{color:var(--voice-card-color,#ccc)}.mc5mr-voice-card strong{font-size:15px}.mc5mr-voice-card>span{font-size:11px;line-height:1.5;color:#b6b7c5}
+.mc5mr-voice-card[aria-pressed=true]{border-color:var(--voice-card-color,#ccc);background:#30313f}
+.mc5mr-voice-routing,.mc5mr-voice-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.mc5mr-voice-panel label{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-muted,#bbb)}
+.mc5mr-voice-panel select{appearance:auto;width:100%;box-sizing:border-box;border:1px solid #3b3c49;border-radius:8px;background:#101117;padding:10px 12px;min-height:40px}
+.mc5mr-voice-controls{grid-template-columns:repeat(3,minmax(0,1fr))}.mc5mr-voice-panel output{font-variant-numeric:tabular-nums;color:#d5cef5}
+.mc5mr-voice-panel input[type=range]{width:100%;accent-color:#a99aee;cursor:pointer;margin:6px 0}
+.mc5mr-voice-help{color:var(--text-muted,#bbb);font-size:11px;line-height:1.8;margin:12px 0}
+.mc5mr-voice-secondary{background:#292a35;border:1px solid #414351;border-radius:8px;padding:8px 12px;font-size:12px!important}
+.mc5mr-voice-eq{border-top:1px solid #343640;padding:14px 0}.mc5mr-voice-eq summary{font-size:12px;cursor:pointer}.mc5mr-voice-eq>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:15px;direction:ltr}
+.mc5mr-voice-eq label{font-size:10px}.mc5mr-voice-status{font-size:12px;line-height:1.7;padding:12px 14px;border-radius:9px;background:#121319;color:#bdbfd0}
+.mc5mr-voice-status[data-status=error]{color:#f2b4ad}.mc5mr-voice-status[data-status=active]{color:#a4e2bd}
+.mc5mr-voice-footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:16px}.mc5mr-voice-footer>span{color:var(--text-muted,#aaa);font-size:10px;max-width:330px;line-height:1.7}
+.mc5mr-voice-start{background:#aa9be8;border:0;border-radius:9px;color:#17131f!important;font-weight:700!important;padding:12px 20px}
+.mc5mr-voice-credit{display:block;color:var(--text-muted,#999);font-size:9px;line-height:1.7;margin-top:18px}
+.mc5mr-voice-icon{border:0;background:transparent;color:var(--interactive-text-default,#b9bbce);padding:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-app-region:no-drag}.mc5mr-voice-icon[aria-pressed=true]{color:#bba8ff}
+.mc5mr-voice-panel :is(button,select,input):focus-visible,.mc5mr-voice-icon:focus-visible{outline:2px solid #bba8ff;outline-offset:3px}
+@media(max-width:600px){.mc5mr-voice-panel{padding:16px}.mc5mr-voice-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mc5mr-voice-routing,.mc5mr-voice-controls{grid-template-columns:1fr}.mc5mr-voice-eq>div{grid-template-columns:repeat(4,minmax(0,1fr))}}

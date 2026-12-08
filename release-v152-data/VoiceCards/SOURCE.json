@@ -1,0 +1,103 @@
+{
+  "repository": "ALMASONYH/OctopusEAX",
+  "commit": "ba67b419905a15b87f532c35fab1707ad4d0124c",
+  "license": "MIT for vendor DSP; GPL-3.0-or-later for Mc5mr integration",
+  "authors": [
+    {
+      "name": "Mc5mr",
+      "id": "523157034141745153"
+    },
+    {
+      "name": "Freemasonry / OctopusEAX"
+    }
+  ],
+  "originalExecutableIncluded": false,
+  "sourceApplicationIncluded": false,
+  "networkDSP": false,
+  "driverAutoInstall": false,
+  "noVoiceEngineChange": true,
+  "virtualAudioDeviceRequired": true,
+  "memoryBudgetBytes": 16777216,
+  "files": [
+    {
+      "file": "dsp.cpp",
+      "sha256": "0fea3a9f9679b973e4580e10d4e275f0650095d086163472bda97887352d1ce9"
+    },
+    {
+      "file": "index.tsx",
+      "sha256": "ab289286220f2138b845bde6a0f438657bcdeaaab4c757ebfdebc8249dba3002"
+    },
+    {
+      "file": "presets.ts",
+      "sha256": "00f743655b93d73aca565c890317a3a3be6fc35d501f68fccf8cc4f7ce21081c"
+    },
+    {
+      "file": "runtime.ts",
+      "sha256": "f080598072bcfb7ac965a24be491bc8757d8d971bb746e59b36bd59a6cd63694"
+    },
+    {
+      "file": "style.css",
+      "sha256": "9b1855516bd2aaa8777d62cfea9c099da882f51001f9270511add15c245f3ef6"
+    },
+    {
+      "file": "vendor/LICENSE",
+      "sha256": "4de4c86cc4bd1610f4aa3a298b54028b30804b18eef2f3677bbe0424bf17f334"
+    },
+    {
+      "file": "vendor/src/equalizer/biquad.hpp",
+      "sha256": "8a5eb220274e89f5af809ac185959cf2402c724d51da0636f9ec84fcccdcc470"
+    },
+    {
+      "file": "vendor/src/equalizer/eq_config.hpp",
+      "sha256": "f1bfd55d3073447e131477a716682665652f9c91dc8d1d09aaaa63b7bdcb5cdd"
+    },
+    {
+      "file": "vendor/src/equalizer/filter_design.hpp",
+      "sha256": "087f1aaaf3d880ec27402ce47d3b8c238704139c6c4a3cb5cb6a132b3eab5f8b"
+    },
+    {
+      "file": "vendor/src/equalizer/graphic_equalizer.hpp",
+      "sha256": "5b84b1fd6be10ac30f265d533dd751d89a922bec02c3e896f5fb565a342630c3"
+    },
+    {
+      "file": "vendor/src/mixing/amount_law.hpp",
+      "sha256": "fce6e3cf0b6499a8f598a99bb1395f405d73a28dcb484410a61b5f522f2a9fe4"
+    },
+    {
+      "file": "vendor/src/presets/card_presets.hpp",
+      "sha256": "9d1735af8285fd4e6a95735a9ec38ce550ee2d9dc89405fb4546863cd4af6617"
+    },
+    {
+      "file": "vendor/src/reverb/biquad.hpp",
+      "sha256": "fbb33c0b83e73b79be198da61a89ebd7ec227f3623f94ec7e17e1036aac72edf"
+    },
+    {
+      "file": "vendor/src/reverb/card_core.hpp",
+      "sha256": "73460dea60afc1cff4c7bc097595b796dae2c58fc7b53fb49d8d63586c759bae"
+    },
+    {
+      "file": "vendor/src/reverb/delay_bank.hpp",
+      "sha256": "1c7d4d0dc6e881bf260f007517052ff75fb2b10d1c5d73c6b46983b13a5eb540"
+    },
+    {
+      "file": "vendor/src/reverb/reverb_engine.hpp",
+      "sha256": "3f7663cb5f63c6fd75b008e049c7dddc920ced089bbe999737c479a322e46e81"
+    },
+    {
+      "file": "vendor/src/reverb/reverb_params.hpp",
+      "sha256": "ced44bb3079cd797b3e5c2ef0cb8a02d5d07ea3f948b15b8b1b60b4bd565cb44"
+    },
+    {
+      "file": "worklet.ts",
+      "sha256": "2def457dfcc8b0544abc71ae8373e0c9626687417f56d515fec00975b5d8f6a1"
+    }
+  ],
+  "changes": [
+    "Version 148: use React external-store subscriptions for the plugin-owned voice-card store in both the settings component and header button.",
+    "Version 149: real 0-100 echo amount in both UI and freshly compiled DSP; use the original OctopusEAX amount law through 100; test that 100 yields a stronger silver echo than 50.",
+    "Version 150: allow distinct virtual microphone sources; reject direct input/output feedback pairs; 0-200 percent output gain in the UI and DSP with final output limiting; verify all six cards and all selector choices."
+  ],
+  "maximumEchoAmount": 100,
+  "maximumOutputGain": 2,
+  "virtualMicrophones": true
+}
