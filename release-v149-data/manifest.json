@@ -1,0 +1,1175 @@
+{
+  "tag_name": "equicord-v25-149",
+  "sourceCommit": "ad5e56c81c8a59081c2ec8f370c76e7653b4f5c7",
+  "baseline": {
+    "url": "https://github.com/Mc5mr/EquicordPrivatee/releases/download/equicord-v25-148/Mc5mr-Equicord-Installer.exe",
+    "sha256": "a05771791bb31ded399b4d78df61ba45126704fae432a4027d4a7afc0d4d7394"
+  },
+  "patch": {
+    "sha256": "a0546df14a423e6f7827f14c0ec06ed39df6fb9fd896d0bda76595bae32e3ae0",
+    "size": 1598947,
+    "parts": [
+      {
+        "name": "part-000.txt",
+        "size": 180000,
+        "sha256": "14556f4701eb8c5b4a08ba47ae4adade028a0f2e9213d06ac77108659b003524"
+      },
+      {
+        "name": "part-001.txt",
+        "size": 180000,
+        "sha256": "d26f20391dda0a6772b975e31aa5eb5a3c564b114715bace89b268bead0fb7e5"
+      },
+      {
+        "name": "part-002.txt",
+        "size": 180000,
+        "sha256": "425e10a517308d3a6f38dadccc9380278a17acb53c0bfbce7877fdd7d6c07de0"
+      },
+      {
+        "name": "part-003.txt",
+        "size": 180000,
+        "sha256": "e5845889fd72d7ef5d7e6e2dac45c1d8458a253539348a17d1f648004e580a36"
+      },
+      {
+        "name": "part-004.txt",
+        "size": 180000,
+        "sha256": "56697c2b1f103f970c7b0502ac64465160f6d8dc5260ad52cd5ac6b593b78890"
+      },
+      {
+        "name": "part-005.txt",
+        "size": 180000,
+        "sha256": "c89816355d7e69cdec088da0892bf1903688cb2851812b22ec028c0e0c3dca77"
+      },
+      {
+        "name": "part-006.txt",
+        "size": 180000,
+        "sha256": "9c50154e60fb950e581ed4e2d56636609c79f5bfa09c70fb5735ba874af07be2"
+      },
+      {
+        "name": "part-007.txt",
+        "size": 180000,
+        "sha256": "2e0c151125a13202edc4f00c313a71d8eca49ee852f16944ad4b6dbd4ee6a026"
+      },
+      {
+        "name": "part-008.txt",
+        "size": 158947,
+        "sha256": "4105caf7c4f916fe9d723b2a0b93255e47ed330209ca1c4760d35eeb1f00ac3a"
+      }
+    ]
+  },
+  "archive": {
+    "offset": 7072000,
+    "size": 53560675,
+    "sha256": "0df01f46b25745e91d86f72e3ab98f2d062096a52353479ee0472fb7a7f658f6"
+  },
+  "assets": [
+    {
+      "name": "Mc5mr-Equicord-Installer.exe",
+      "size": 65375232,
+      "sha256": "2cc1d436c8d1d96fac9c168a9de09623b47f16956767baca607d831f06f32d68"
+    },
+    {
+      "name": "Mc5mr-Equicord-Installer.exe.sha256",
+      "size": 65,
+      "sha256": "6a5a2e588a28a813f76649d20134dc95897cb57f84e89ac183246c8100ebe1a7"
+    },
+    {
+      "name": "desktop.asar",
+      "size": 53560675,
+      "sha256": "0df01f46b25745e91d86f72e3ab98f2d062096a52353479ee0472fb7a7f658f6"
+    },
+    {
+      "name": "desktop.sha256",
+      "size": 65,
+      "sha256": "6c57a1e4facaee6ad56278d7b9d690e1f89dff18b739a33e85553ccd1f53ae4b"
+    }
+  ],
+  "upstream": {
+    "base": "87dcb6a316a00616a99495f508b11b12b68c064a",
+    "upstream": "d4c6a3be8a2b40db5ff4342148aaa5912efce903",
+    "version": "1.15.20.0",
+    "matchingFiles": 1799,
+    "updated": [
+      "packages/discord-types/enums/channel.ts",
+      "packages/discord-types/package.json",
+      "packages/discord-types/src/components.d.ts",
+      "packages/discord-types/src/components/Modal.d.ts",
+      "packages/discord-types/src/stores/ApplicationStreamingSettingsStore.d.ts",
+      "packages/discord-types/src/stores/ClientThemesBackgroundStore.d.ts",
+      "packages/discord-types/src/stores/ExperimentStore.d.ts",
+      "packages/discord-types/src/stores/FavoriteStore.d.ts",
+      "packages/discord-types/src/stores/MediaEngineStore.d.ts",
+      "packages/discord-types/src/stores/SpatialAudioStore.d.ts",
+      "packages/discord-types/src/stores/UnsyncedUserSettingsStore.d.ts",
+      "packages/discord-types/src/stores/UserGuildSettingsStore.d.ts",
+      "packages/discord-types/src/stores/UserProfileStore.d.ts",
+      "packages/discord-types/src/stores/VoiceStateStore.d.ts",
+      "packages/discord-types/src/utils.d.ts",
+      "src/VencordNative.ts",
+      "src/api/Badges.ts",
+      "src/api/Commands/index.ts",
+      "src/api/MessagePopover.tsx",
+      "src/api/Notices.tsx",
+      "src/api/Notifications/styles.css",
+      "src/api/PluginManager.ts",
+      "src/api/ProfileCollections.tsx",
+      "src/api/Settings.ts",
+      "src/components/ConfirmModal.tsx",
+      "src/components/ErrorBoundary.tsx",
+      "src/components/LegacyHeading.css",
+      "src/components/LegacyHeading.tsx",
+      "src/components/List.css",
+      "src/components/List.tsx",
+      "src/components/index.ts",
+      "src/components/settings/DonateButton.tsx",
+      "src/components/settings/SpecialCard.css",
+      "src/components/settings/SpecialCard.tsx",
+      "src/components/settings/tabs/patchHelper/FullPatchInput.tsx",
+      "src/components/settings/tabs/patchHelper/PatchPreview.tsx",
+      "src/components/settings/tabs/patchHelper/ReplacementInput.tsx",
+      "src/components/settings/tabs/patchHelper/index.tsx",
+      "src/components/settings/tabs/patchHelper/styles.css",
+      "src/components/settings/tabs/plugins/ContributorModal.tsx",
+      "src/components/settings/tabs/plugins/PluginModal.tsx",
+      "src/components/settings/tabs/plugins/UIElements.tsx",
+      "src/components/settings/tabs/plugins/styles.css",
+      "src/components/settings/tabs/styles.css",
+      "src/components/settings/tabs/sync/BackupAndRestoreTab.tsx",
+      "src/components/settings/tabs/sync/CloudTab.tsx",
+      "src/components/settings/tabs/updater/Components.tsx",
+      "src/components/settings/tabs/updater/index.tsx",
+      "src/components/settings/tabs/updater/runWithDispatch.tsx",
+      "src/components/settings/tabs/vencord/MacVibrancySettings.tsx",
+      "src/components/settings/tabs/vencord/NotificationSettings.tsx",
+      "src/components/settings/tabs/vencord/index.tsx",
+      "src/debug/testPatch.ts",
+      "src/equicordplugins/_api/audioPlayer.ts",
+      "src/equicordplugins/_api/profileCollections.ts",
+      "src/equicordplugins/_api/profileSections.ts",
+      "src/equicordplugins/animalese/index.ts",
+      "src/equicordplugins/betterActivities/index.tsx",
+      "src/equicordplugins/betterAudioPlayer.desktop/index.tsx",
+      "src/equicordplugins/betterInvites/index.tsx",
+      "src/equicordplugins/betterPollDetails/README.md",
+      "src/equicordplugins/betterPollDetails/index.ts",
+      "src/equicordplugins/betterTimeMention/README.md",
+      "src/equicordplugins/betterTimeMention/index.ts",
+      "src/equicordplugins/channelBadges/index.tsx",
+      "src/equicordplugins/channelTabs/components/BookmarkContainer.tsx",
+      "src/equicordplugins/channelTabs/components/ChannelTabsContainer.tsx",
+      "src/equicordplugins/channelTabs/style.css",
+      "src/equicordplugins/customFolderIcons/index.tsx",
+      "src/equicordplugins/customStatusTimeouts/index.tsx",
+      "src/equicordplugins/declutter/index.tsx",
+      "src/equicordplugins/dragFavoriteEmotes/index.tsx",
+      "src/equicordplugins/dragify/index.tsx",
+      "src/equicordplugins/duplicateCategory/README.md",
+      "src/equicordplugins/duplicateCategory/index.tsx",
+      "src/equicordplugins/duplicateCategory/styles.css",
+      "src/equicordplugins/equiTweaks/index.tsx",
+      "src/equicordplugins/equibopStreamFixes.equibop/index.tsx",
+      "src/equicordplugins/equicordHelper/index.tsx",
+      "src/equicordplugins/equicordToolbox/menu.tsx",
+      "src/equicordplugins/equicordToolbox/styles.css",
+      "src/equicordplugins/equissant/index.ts",
+      "src/equicordplugins/favoriteAnything/index.tsx",
+      "src/equicordplugins/favoriteAnything/types.ts",
+      "src/equicordplugins/fileUpload/index.tsx",
+      "src/equicordplugins/frequentQuickSwitcher/index.tsx",
+      "src/equicordplugins/friendTags/index.tsx",
+      "src/equicordplugins/ghosted/index.tsx",
+      "src/equicordplugins/gifCollections/index.tsx",
+      "src/equicordplugins/githubRepos/components/ProfilePopoutComponent.tsx",
+      "src/equicordplugins/globalBadges/index.tsx",
+      "src/equicordplugins/globalBadges/settings.tsx",
+      "src/equicordplugins/globalBadges/utils.ts",
+      "src/equicordplugins/hideChatButtons/index.tsx",
+      "src/equicordplugins/hideServers/index.tsx",
+      "src/equicordplugins/iconViewer/index.tsx",
+      "src/equicordplugins/messageTranslate/index.tsx",
+      "src/equicordplugins/musicControls/spotify/PlayerComponent.tsx",
+      "src/equicordplugins/musicControls/spotify/spotifyStyles.css",
+      "src/equicordplugins/neverPausePreviews/index.tsx",
+      "src/equicordplugins/openInMpv/index.tsx",
+      "src/equicordplugins/openInMpv/native.ts",
+      "src/equicordplugins/orbolayBridge/index.tsx",
+      "src/equicordplugins/pinIcon/index.tsx",
+      "src/equicordplugins/questify/README.md",
+      "src/equicordplugins/questify/components/questButton.tsx",
+      "src/equicordplugins/questify/components/questButtonSettings.tsx",
+      "src/equicordplugins/questify/components/questCombinationSelect.ts",
+      "src/equicordplugins/questify/components/questFeaturesSetting.tsx",
+      "src/equicordplugins/questify/components/questNotificationsSetting.tsx",
+      "src/equicordplugins/questify/components/questRelevancySetting.tsx",
+      "src/equicordplugins/questify/components/questTileContextMenu.tsx",
+      "src/equicordplugins/questify/components/questTilesSetting.tsx",
+      "src/equicordplugins/questify/components/reorderQuestsSetting.tsx",
+      "src/equicordplugins/questify/components/settingsModal.tsx",
+      "src/equicordplugins/questify/components/settingsSearch.tsx",
+      "src/equicordplugins/questify/components/shared.tsx",
+      "src/equicordplugins/questify/index.tsx",
+      "src/equicordplugins/questify/native.ts",
+      "src/equicordplugins/questify/settings.css",
+      "src/equicordplugins/questify/settings/access.ts",
+      "src/equicordplugins/questify/settings/automation.ts",
+      "src/equicordplugins/questify/settings/dangerous.ts",
+      "src/equicordplugins/questify/settings/def.ts",
+      "src/equicordplugins/questify/settings/fetching.ts",
+      "src/equicordplugins/questify/settings/ignoredQuests.ts",
+      "src/equicordplugins/questify/settings/notices.tsx",
+      "src/equicordplugins/questify/settings/rerender.ts",
+      "src/equicordplugins/questify/settings/restartTracking.ts",
+      "src/equicordplugins/questify/settings/search.ts",
+      "src/equicordplugins/questify/settings/store.ts",
+      "src/equicordplugins/questify/state.ts",
+      "src/equicordplugins/questify/styles.css",
+      "src/equicordplugins/questify/utils/completion.ts",
+      "src/equicordplugins/questify/utils/fetching.ts",
+      "src/equicordplugins/questify/utils/filtering.ts",
+      "src/equicordplugins/questify/utils/logging.ts",
+      "src/equicordplugins/questify/utils/questState.ts",
+      "src/equicordplugins/questify/utils/questTiles.ts",
+      "src/equicordplugins/questify/utils/ui.ts",
+      "src/equicordplugins/richPresence/README.md",
+      "src/equicordplugins/richPresence/SettingsPanel.tsx",
+      "src/equicordplugins/richPresence/index.tsx",
+      "src/equicordplugins/richPresence/services/plex.ts",
+      "src/equicordplugins/richPresence/settings.ts",
+      "src/equicordplugins/richPresence/types/index.ts",
+      "src/equicordplugins/rpcEditor/index.tsx",
+      "src/equicordplugins/songSpotlight.desktop/index.tsx",
+      "src/equicordplugins/songSpotlight.desktop/ui/common.tsx",
+      "src/equicordplugins/songSpotlight.desktop/ui/songs/CollapsedProfileSongs.tsx",
+      "src/equicordplugins/statusPresets/index.tsx",
+      "src/equicordplugins/steamStatusSync/index.tsx",
+      "src/equicordplugins/streaks/index.tsx",
+      "src/equicordplugins/streaks/settings.tsx",
+      "src/equicordplugins/streaks/stores/AuthorizationStore.tsx",
+      "src/equicordplugins/streaks/stores/StreaksStore.ts",
+      "src/equicordplugins/timezones/index.tsx",
+      "src/equicordplugins/toastNotifications/index.tsx",
+      "src/equicordplugins/voiceChannelLog/index.tsx",
+      "src/equicordplugins/whitelistedEmojis/index.tsx",
+      "src/globals.d.ts",
+      "src/main/csp/index.ts",
+      "src/main/patcher.ts",
+      "src/main/trayMenu.ts",
+      "src/main/updater/http.ts",
+      "src/plugins/_api/badges/BadgeDirectoryDetail.tsx",
+      "src/plugins/_api/badges/badgeDirectory.css",
+      "src/plugins/_api/badges/fixDiscordBadgePadding.css",
+      "src/plugins/_api/badges/index.tsx",
+      "src/plugins/_api/commands.ts",
+      "src/plugins/_api/messageEvents.ts",
+      "src/plugins/_api/messagePopover.ts",
+      "src/plugins/_api/notices.ts",
+      "src/plugins/_core/supportHelper.tsx",
+      "src/plugins/_core/vesktopPatches.vesktop.tsx",
+      "src/plugins/arRPC.web/index.tsx",
+      "src/plugins/betterFolders/FolderSideBar.tsx",
+      "src/plugins/betterRoleContext/index.tsx",
+      "src/plugins/betterSettings/fullHeightContext.css",
+      "src/plugins/betterSettings/index.tsx",
+      "src/plugins/betterYoutubeEmbeds.desktop/README.md",
+      "src/plugins/betterYoutubeEmbeds.desktop/index.tsx",
+      "src/plugins/betterYoutubeEmbeds.desktop/native.ts",
+      "src/plugins/betterYoutubeEmbeds.desktop/playerFilter.js",
+      "src/plugins/betterYoutubeEmbeds.desktop/recoverEmbed.js",
+      "src/plugins/callTimer/index.tsx",
+      "src/plugins/callTimer/styles.css",
+      "src/plugins/clientTheme/clientTheme.css",
+      "src/plugins/clientTheme/components/Settings.tsx",
+      "src/plugins/consoleShortcuts/index.ts",
+      "src/plugins/customIdle/index.ts",
+      "src/plugins/customRPC/RpcSettings.tsx",
+      "src/plugins/customRPC/index.tsx",
+      "src/plugins/customRPC/settings.css",
+      "src/plugins/decor/settings.tsx",
+      "src/plugins/decor/ui/modals/ChangeDecorationModal.tsx",
+      "src/plugins/decor/ui/modals/CreateDecorationModal.tsx",
+      "src/plugins/decor/ui/modals/GuidelinesModal.tsx",
+      "src/plugins/decor/ui/styles.css",
+      "src/plugins/directFileDownload.desktop/index.tsx",
+      "src/plugins/editUsers/README.md",
+      "src/plugins/editUsers/cosmetics.tsx",
+      "src/plugins/editUsers/data.ts",
+      "src/plugins/editUsers/images.ts",
+      "src/plugins/editUsers/index.tsx",
+      "src/plugins/editUsers/modal.tsx",
+      "src/plugins/editUsers/shop.ts",
+      "src/plugins/editUsers/styles.css",
+      "src/plugins/experiments/index.tsx",
+      "src/plugins/fakeNitro/index.tsx",
+      "src/plugins/fakeProfileThemes/index.tsx",
+      "src/plugins/fixYoutubeEmbeds.desktop/README.md",
+      "src/plugins/fixYoutubeEmbeds.desktop/index.tsx",
+      "src/plugins/fixYoutubeEmbeds.desktop/native.ts",
+      "src/plugins/fullSearchContext/index.tsx",
+      "src/plugins/gifPaste/index.ts",
+      "src/plugins/gifProviderSwitcher/index.tsx",
+      "src/plugins/ignoreActivities/index.tsx",
+      "src/plugins/imageZoom/index.tsx",
+      "src/plugins/ircColors/index.ts",
+      "src/plugins/keepCurrentChannel/index.ts",
+      "src/plugins/memberCount/MemberCount.tsx",
+      "src/plugins/mentionAvatars/index.tsx",
+      "src/plugins/messageLogger/HistoryModal.tsx",
+      "src/plugins/messageLogger/diffUtils.ts",
+      "src/plugins/messageLogger/index.tsx",
+      "src/plugins/musicRichPresence/index.tsx",
+      "src/plugins/musicRichPresence/lastfm.ts",
+      "src/plugins/musicRichPresence/native.ts",
+      "src/plugins/mutualGroupDMs/index.tsx",
+      "src/plugins/mutualGroupDMs/style.css",
+      "src/plugins/noMosaic/index.ts",
+      "src/plugins/noReplyMention/index.tsx",
+      "src/plugins/permissionFreeWill/index.ts",
+      "src/plugins/permissionsViewer/components/RolesAndUsersPermissions.tsx",
+      "src/plugins/permissionsViewer/index.tsx",
+      "src/plugins/permissionsViewer/utils.ts",
+      "src/plugins/previewMessage/index.tsx",
+      "src/plugins/relationshipNotifier/utils.ts",
+      "src/plugins/reviewDB/index.tsx",
+      "src/plugins/reviewDB/style.css",
+      "src/plugins/roleColorEverywhere/index.tsx",
+      "src/plugins/sendTimestamps/styles.css",
+      "src/plugins/serverInfo/GuildInfoModal.tsx",
+      "src/plugins/serverInfo/UserRow.tsx",
+      "src/plugins/serverInfo/styles.css",
+      "src/plugins/shikiCodeblocks.desktop/index.tsx",
+      "src/plugins/shikiCodeblocks.desktop/shiki.css",
+      "src/plugins/showConnections/index.tsx",
+      "src/plugins/showHiddenChannels/README.md",
+      "src/plugins/showHiddenChannels/components/HiddenChannelLockScreen.tsx",
+      "src/plugins/showHiddenChannels/index.tsx",
+      "src/plugins/showHiddenChannels/style.css",
+      "src/plugins/silentTyping/index.tsx",
+      "src/plugins/superReactionTweaks/index.ts",
+      "src/plugins/textReplace/index.tsx",
+      "src/plugins/translate/TranslateIcon.tsx",
+      "src/plugins/translate/TranslateModal.tsx",
+      "src/plugins/typingIndicator/index.tsx",
+      "src/plugins/typingTweaks/index.tsx",
+      "src/plugins/unindent/index.ts",
+      "src/plugins/userMessagesPronouns/utils.ts",
+      "src/plugins/userVoiceShow/components.tsx",
+      "src/plugins/userVoiceShow/style.css",
+      "src/plugins/usrbg/index.tsx",
+      "src/plugins/validUser/index.tsx",
+      "src/plugins/vcDoubleClick/index.ts",
+      "src/plugins/vcNarrator/VoiceSetting.tsx",
+      "src/plugins/vcNarrator/index.tsx",
+      "src/plugins/viewIcons/index.tsx",
+      "src/plugins/voiceMessages/index.tsx",
+      "src/plugins/volumeBooster/index.ts",
+      "src/plugins/webPWA.browser/index.tsx",
+      "src/plugins/webPWA.browser/styles.css",
+      "src/plugins/webScreenShare.browser/index.tsx",
+      "src/plugins/webScreenShare.browser/styles.css",
+      "src/plugins/webScreenShareFixes.web/index.ts",
+      "src/plugins/xsOverlay/index.tsx",
+      "src/plugins/youtubeAdblock.desktop/README.md",
+      "src/plugins/youtubeAdblock.desktop/adguard.js",
+      "src/plugins/youtubeAdblock.desktop/index.ts",
+      "src/plugins/youtubeAdblock.desktop/native.ts",
+      "src/utils/constants.ts",
+      "src/utils/discord.tsx",
+      "src/utils/margins.ts",
+      "src/utils/misc.ts",
+      "src/utils/patches.ts",
+      "src/utils/promptToRestart.tsx",
+      "src/utils/react.tsx",
+      "src/webpack/common/components.ts",
+      "src/webpack/common/modals.ts",
+      "src/webpack/common/utils.ts",
+      "src/webpack/patchWebpack.ts",
+      "src/webpack/webpack.ts"
+    ],
+    "conflicts": []
+  },
+  "nativeFreezeSupported": true,
+  "nativeFreezeMethod": "pause outgoing native video only",
+  "receiverFreezeVerified": false,
+  "community": {
+    "equicord": "d4c6a3be8a2b40db5ff4342148aaa5912efce903",
+    "vencord": "cc016948815d3eec824860949d1a53d7d428a807",
+    "vencordBase": "186c9659c10ca5e10b764e7e52a4b1e58693c6fb",
+    "vencordUpdates": [
+      "packages/discord-types/package.json",
+      "src/api/MessageEvents.ts",
+      "src/plugins/_api/messageEvents.ts",
+      "src/plugins/fakeNitro/index.tsx",
+      "src/plugins/musicRichPresence/lastfm.ts",
+      "src/plugins/musicRichPresence/native.ts",
+      "src/webpack/common/utils.ts"
+    ],
+    "arabic": "e0fce6b0e50304ff52ee9568333869273ba4766b",
+    "arabicPlugins": {
+      "betterMicrophone.desktop": "src\\plugins\\betterMicrophone.desktop",
+      "betterScreenshare.desktop": "src\\plugins\\betterScreenshare.desktop",
+      "fakeDeafen": "src\\plugins\\fakeDeafen",
+      "philsPluginLibrary": "src\\plugins\\philsPluginLibrary",
+      "arabicUi": "src\\plugins\\arabicUi"
+    },
+    "nativePatch": {
+      "tag": "416d539",
+      "sha256": "49e3c2a370dc70babd76870512b9b2a97b9a2cc4dd60d898758720c64bab1f85"
+    }
+  },
+  "distributionFormat": "forward-only-git-binary-patch",
+  "importRemoval": {
+    "version": 149,
+    "importedPluginsRemaining": 0,
+    "removedNames": [
+      "AnonLi",
+      "AutoModBypass",
+      "BadgeSelector",
+      "BoostCounts",
+      "ClientDiagnostics",
+      "ClientIcon",
+      "ConsoleCleaner",
+      "CustomDNS",
+      "DiscordCleaner",
+      "DiscordHardened",
+      "DiscordLock",
+      "FakeMuteAndDeafen",
+      "FastGifPicker",
+      "FloeP2PService",
+      "FollowUser",
+      "GhostSelfbot",
+      "Hisako's Optimizations",
+      "IGP",
+      "IllegalcordAnnouncements",
+      "IllegalcordDynamicIsland",
+      "IllegalcordTutorial",
+      "LarpCord",
+      "MassMention",
+      "NightcordPort",
+      "NitroSniper Nighty Ver",
+      "OpSec",
+      "PluginStars",
+      "PrivateSearchBrowser",
+      "RamOptimizer",
+      "SecureBookmarks",
+      "SecureZipper",
+      "Securecord",
+      "SecurecordOpossum",
+      "ServerBadges",
+      "SilentDelete",
+      "SilentEdit",
+      "SoundPad",
+      "SoundcloudRPC",
+      "StreamProofEnhanched",
+      "Surveillance",
+      "ClanSwitcher",
+      "ConfigEditor",
+      "DontLimitMe",
+      "GatewayLogger",
+      "GhostClient",
+      "IllegalMessageLogger",
+      "IllegalcordEasterEgg",
+      "LegalWarnings",
+      "OpenOptimizer",
+      "PresenceLab",
+      "SendTrail",
+      "ServerCloner",
+      "ShareClientConfig",
+      "StatusCycler",
+      "TypingFriends",
+      "GpuBinder",
+      "VoiceServerInfo",
+      "WebRTCLeakPrevent",
+      "YMusicSync"
+    ],
+    "removedFolders": [
+      "AnonLiDrop",
+      "AutoModBypass",
+      "BadgesSelector",
+      "BoosterCount-main",
+      "ClientDiagnostics",
+      "ClientIcon.desktop",
+      "ConsoleCleaner",
+      "CustomDNS",
+      "DiscordCleaner.desktop",
+      "DiscordHardened",
+      "DiscordLock",
+      "FakeMuteAndDeafen",
+      "FastGifPicker",
+      "FloeP2PService.desktop",
+      "FollowUser",
+      "GhostSelfbot",
+      "Hisako's Optimizations",
+      "IGP",
+      "IllegalcordAnnouncements",
+      "IllegalcordDynamicIsland",
+      "IllegalcordTutorial",
+      "LarpCord",
+      "MassMention",
+      "NightcordPort",
+      "NightyNitroSniper",
+      "OpSec-Illegalcord",
+      "PluginStars",
+      "PrivateSearchEngine.desktop",
+      "RamOptimizer.desktop",
+      "SecureBookmarks",
+      "SecureZipper",
+      "Securecord",
+      "SecurecordOpossum",
+      "ServerBadges",
+      "SilentDelete",
+      "SilentEdit",
+      "SoundPad",
+      "SoundcloudRPC.desktop",
+      "StreamProof",
+      "Surveillance",
+      "_kamidereCompat",
+      "clanSwitcher",
+      "configEditor.desktop",
+      "dontLimitMe",
+      "gatewayLogger",
+      "ghostClient",
+      "illegalMessageLogger",
+      "illegalcordEasterEgg",
+      "legalWarnings",
+      "openOptimizer",
+      "presenceLab",
+      "sendTrail",
+      "serverCloner",
+      "shareClientConfig",
+      "statusCycler",
+      "typingFriends",
+      "vencord-gpubinder-main",
+      "voiceServerInfo",
+      "webRtcLeakPrevent",
+      "yMusicSync.desktop",
+      "mc5mrStreamGuard.discordDesktop"
+    ],
+    "keepRemoved": [
+      "MutualScanner",
+      "CrashHandlerEnhanced",
+      "Mc5mrStreamGuard"
+    ],
+    "protectedNames": [
+      "Mc5mrCommands",
+      "Mc5mrShareFreeze",
+      "CustomStreamPreview",
+      "DmTypingPopup",
+      "MentionPopup",
+      "FollowList",
+      "NightcordUI",
+      "CrashHandler",
+      "SpatialAudio",
+      "Mc5mrVoiceCards"
+    ],
+    "protectedFiles": [
+      {
+        "path": "src/userplugins/mc5mrCommands.discordDesktop/index.tsx",
+        "sha256": "5b32f6667e66039abed0e111ef0219e15589d4a201e9c43962959d9bc43de3fb"
+      },
+      {
+        "path": "src/userplugins/mc5mrShareFreeze.discordDesktop/index.tsx",
+        "sha256": "07bd8c00b8f6aa1e2ac1295229cfccf6107092aa53e6817b05fb5cacc816ee60"
+      },
+      {
+        "path": "src/userplugins/CustomStreamPreview.discordDesktop/index.tsx",
+        "sha256": "39996a62d65acda402d6cf8d1ed40d348b517f6ec2e1cabebc196296b51b130a"
+      }
+    ],
+    "baselineSourceFiles": 2880,
+    "baselineRegistryNames": 663,
+    "settingsFilesModified": false,
+    "pluginImplementationsModified": false,
+    "source": "Pinned pre-import client assembly with existing community overlays and restored settings UI",
+    "status": "complete-import-removal-passed"
+  },
+  "spatialAudioSource": {
+    "repository": "onewhobridges/vc-spatial-audio",
+    "commit": "80939010b3568e1126a5143a6a0cfe87a6ef4bf1",
+    "license": "GPL-3.0-or-later (file SPDX headers)",
+    "authors": [
+      {
+        "name": "Mc5mr",
+        "id": "523157034141745153"
+      },
+      {
+        "name": "onewhobridges"
+      }
+    ],
+    "changes": [
+      "Added Mc5mr author alongside original author",
+      "Header button and settings access",
+      "VolumeBooster desktop predicate compatibility",
+      "Bounded live stream cleanup on voice moves; valid HTML volume restoration",
+      "Visible status when current audio engine exposes no compatible stream",
+      "Version 145: body portal prevents title bar stacking/clipping; scaled drag coordinates and pointer cancellation",
+      "Native desktop VOICE_PANNING fallback with reversible per-connection stereo gains; no engine switch",
+      "Version 147: rename renderer native.ts to nativePanning.ts so the reserved Electron main native entrypoint loader does not import renderer stores; gate builds on compiled and packaged startup imports.",
+      "Version 148: preserve native playback volume, fall back to normal playback when no WebAudio graph is created, detach obsolete WebAudio chains, and retain a 35 percent minimum distance gain."
+    ],
+    "noVoiceEngineChange": true,
+    "files": [
+      {
+        "file": "index.tsx",
+        "originalSHA256": "4dcf534f8b6db1f50574e79653f64593bcb88543c3a510c790c9d7b927eb761f",
+        "adaptedSHA256": "9c265643567e563db9df374221c95a667e12aeba6af71bc91defae9c7dc10325"
+      },
+      {
+        "file": "state.ts",
+        "originalSHA256": "d8f34dc1c6bb7287010688b50ad41e1c304337099dba3e8352b56269b06cafce",
+        "adaptedSHA256": "d08bdb801f7088a9168b4af5a40338e6853554f4dfcb4f5163bf2d34128876d1"
+      },
+      {
+        "file": "SpatialModal.tsx",
+        "originalSHA256": "bb828a4f9ad870762bd4c5d0446a354d0113616c05d9b95acd94cf1e72dfc6c9",
+        "adaptedSHA256": "5b3168dd392ac3180251c193ac436b0f1f8487c63968b6b10de1dcbb38fc0043"
+      },
+      {
+        "file": "style.css",
+        "originalSHA256": "2d31c7eb323d3de5073a1bf5c1f9695d2549c43015e2bb0abacc0922de89c3ad",
+        "adaptedSHA256": "29c19ac7b8b9892f41133d34bb7e4d1d0a02dff93f078ced853eb1a167e97bc7"
+      },
+      {
+        "file": "README.md",
+        "originalSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885",
+        "adaptedSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885"
+      },
+      {
+        "file": "nativePanning.ts",
+        "originalAuthor": "Mc5mr",
+        "adaptedSHA256": "e17dc83a94ae8cb54108f6789a3b16b270da37e6c9626c1c33047b155ab64e5a"
+      }
+    ],
+    "nativeAudioMode": "native-stereo-panning-and-distance-gain",
+    "realDeviceVerification": false
+  },
+  "pluginSearchInputFixed": true,
+  "spatialUIFixed": true,
+  "nativeSpatialPanning": true,
+  "automaticLocalBlurRemoved": true,
+  "echoAttachmentIncluded": false,
+  "voiceCardsSource": {
+    "repository": "ALMASONYH/OctopusEAX",
+    "commit": "ba67b419905a15b87f532c35fab1707ad4d0124c",
+    "license": "MIT for vendor DSP; GPL-3.0-or-later for Mc5mr integration",
+    "authors": [
+      {
+        "name": "Mc5mr",
+        "id": "523157034141745153"
+      },
+      {
+        "name": "Freemasonry / OctopusEAX"
+      }
+    ],
+    "originalExecutableIncluded": false,
+    "sourceApplicationIncluded": false,
+    "networkDSP": false,
+    "driverAutoInstall": false,
+    "noVoiceEngineChange": true,
+    "virtualAudioDeviceRequired": true,
+    "memoryBudgetBytes": 16777216,
+    "files": [
+      {
+        "file": "dsp.cpp",
+        "sha256": "122659954684758aa67ee61347b07182b282c40eeed00b593f3cbaa2841af16f"
+      },
+      {
+        "file": "index.tsx",
+        "sha256": "29819c8a50ab4e82c18201ca1906696831631d730c4b273ddd61501b1df472e7"
+      },
+      {
+        "file": "presets.ts",
+        "sha256": "10cfb432577402ffdbf4811a9fa03cc2ca52ff09b3190b583312b47331f8142e"
+      },
+      {
+        "file": "runtime.ts",
+        "sha256": "07523bdfcb7ed5f804e402e273fddfc623a80e4bb4d2b5e0bfcbc8806893f6a5"
+      },
+      {
+        "file": "style.css",
+        "sha256": "9b1855516bd2aaa8777d62cfea9c099da882f51001f9270511add15c245f3ef6"
+      },
+      {
+        "file": "vendor/LICENSE",
+        "sha256": "4de4c86cc4bd1610f4aa3a298b54028b30804b18eef2f3677bbe0424bf17f334"
+      },
+      {
+        "file": "vendor/src/equalizer/biquad.hpp",
+        "sha256": "8a5eb220274e89f5af809ac185959cf2402c724d51da0636f9ec84fcccdcc470"
+      },
+      {
+        "file": "vendor/src/equalizer/eq_config.hpp",
+        "sha256": "f1bfd55d3073447e131477a716682665652f9c91dc8d1d09aaaa63b7bdcb5cdd"
+      },
+      {
+        "file": "vendor/src/equalizer/filter_design.hpp",
+        "sha256": "087f1aaaf3d880ec27402ce47d3b8c238704139c6c4a3cb5cb6a132b3eab5f8b"
+      },
+      {
+        "file": "vendor/src/equalizer/graphic_equalizer.hpp",
+        "sha256": "5b84b1fd6be10ac30f265d533dd751d89a922bec02c3e896f5fb565a342630c3"
+      },
+      {
+        "file": "vendor/src/mixing/amount_law.hpp",
+        "sha256": "fce6e3cf0b6499a8f598a99bb1395f405d73a28dcb484410a61b5f522f2a9fe4"
+      },
+      {
+        "file": "vendor/src/presets/card_presets.hpp",
+        "sha256": "9d1735af8285fd4e6a95735a9ec38ce550ee2d9dc89405fb4546863cd4af6617"
+      },
+      {
+        "file": "vendor/src/reverb/biquad.hpp",
+        "sha256": "fbb33c0b83e73b79be198da61a89ebd7ec227f3623f94ec7e17e1036aac72edf"
+      },
+      {
+        "file": "vendor/src/reverb/card_core.hpp",
+        "sha256": "73460dea60afc1cff4c7bc097595b796dae2c58fc7b53fb49d8d63586c759bae"
+      },
+      {
+        "file": "vendor/src/reverb/delay_bank.hpp",
+        "sha256": "1c7d4d0dc6e881bf260f007517052ff75fb2b10d1c5d73c6b46983b13a5eb540"
+      },
+      {
+        "file": "vendor/src/reverb/reverb_engine.hpp",
+        "sha256": "3f7663cb5f63c6fd75b008e049c7dddc920ced089bbe999737c479a322e46e81"
+      },
+      {
+        "file": "vendor/src/reverb/reverb_params.hpp",
+        "sha256": "ced44bb3079cd797b3e5c2ef0cb8a02d5d07ea3f948b15b8b1b60b4bd565cb44"
+      },
+      {
+        "file": "worklet.ts",
+        "sha256": "d4a7476c656390786cb3bca2da5375f70564ff20d27c52b88883bcda78bf19fc"
+      }
+    ],
+    "changes": [
+      "Version 148: use React external-store subscriptions for the plugin-owned voice-card store in both the settings component and header button.",
+      "Version 149: real 0-100 echo amount in both UI and freshly compiled DSP; use the original OctopusEAX amount law through 100; test that 100 yields a stronger silver echo than 50."
+    ],
+    "maximumEchoAmount": 100
+  },
+  "voiceCardsDSP": {
+    "maximumEchoAmount": 100,
+    "silverLevels": [
+      {
+        "amount": 50,
+        "tailEnergy": 6.4617666822164725
+      },
+      {
+        "amount": 100,
+        "tailEnergy": 8.176193922085902
+      }
+    ],
+    "dspSourceSHA256": "122659954684758aa67ee61347b07182b282c40eeed00b593f3cbaa2841af16f",
+    "sourceRepository": "ALMASONYH/OctopusEAX",
+    "sourceCommit": "ba67b419905a15b87f532c35fab1707ad4d0124c",
+    "toolchain": "emscripten 4.0.23",
+    "wasmSHA256": "969824305222772200edfc917fbdb7219a128bb38d980edb0acdfe40c6a23904",
+    "wasmBytes": 80454,
+    "wasmMemoryBytes": 16777216,
+    "memoryGrowthAllowed": false,
+    "imports": [
+      {
+        "module": "wasi_snapshot_preview1",
+        "name": "fd_write",
+        "kind": "function"
+      },
+      {
+        "module": "wasi_snapshot_preview1",
+        "name": "fd_close",
+        "kind": "function"
+      },
+      {
+        "module": "wasi_snapshot_preview1",
+        "name": "fd_seek",
+        "kind": "function"
+      }
+    ],
+    "roomsTested": 15,
+    "syntheticAudioSeconds": 30,
+    "testMilliseconds": 798.704,
+    "runnerRealtimeRatio": 0.026623466666666665,
+    "limitation": "Synthetic build-runner DSP measurements; Discord total RAM/CPU and live microphone routing require device testing.",
+    "externalExecutableIncluded": false
+  },
+  "voiceCardsBrowserAudio": {
+    "status": "passed",
+    "results": [
+      {
+        "amount": 0,
+        "first": 0.4000000059604645,
+        "tail": 0,
+        "max": 0.4000000059604645,
+        "invalid": 0,
+        "memoryBytes": 16777216
+      },
+      {
+        "amount": 20,
+        "first": 0.381689190864563,
+        "tail": 14.726577292165326,
+        "max": 0.381689190864563,
+        "invalid": 0,
+        "memoryBytes": 16777216
+      },
+      {
+        "amount": 50,
+        "first": 0.25705134868621826,
+        "tail": 30.408312938788328,
+        "max": 0.25705134868621826,
+        "invalid": 0,
+        "memoryBytes": 16777216
+      },
+      {
+        "amount": 100,
+        "first": 0.05971120670437813,
+        "tail": 38.476205607161894,
+        "max": 0.05971120670437813,
+        "invalid": 0,
+        "memoryBytes": 16777216
+      }
+    ],
+    "scope": "Actual Chromium AudioWorklet and WebAssembly offline audio rendering. No physical microphone, virtual audio driver, or live Discord call was used."
+  },
+  "voiceCardsUI": {
+    "version": 149,
+    "status": "passed",
+    "settingsModal": true,
+    "headerButton": true,
+    "strictDiscordFluxContract": true,
+    "echoLevelEQControls": true,
+    "subscriptionCleanup": true
+  },
+  "maximumEchoAmount": 100,
+  "spatialAudioSilenceFix": true,
+  "mainStartup": {
+    "version": 147,
+    "status": "passed",
+    "scope": "Parse compiled main/preload entrypoints, reject unresolved renderer aliases, and compare packaged startup hashes. Does not log in or execute a Discord session.",
+    "reservedNativeCollisionRemoved": true,
+    "files": [
+      {
+        "file": "dist/desktop/patcher.js",
+        "sha256": "67f5a6460caf04926d15195045128bd9964ac3b9c73b259347d6e43c7857e35b",
+        "imports": [
+          "electron",
+          "path",
+          "fs",
+          "util",
+          "original-fs",
+          "module",
+          "events",
+          "crypto",
+          "stream",
+          "stream/promises",
+          "https",
+          "fs/promises",
+          "dgram",
+          "node:fs/promises",
+          "node:path",
+          "node:crypto",
+          "node:fs",
+          "child_process",
+          "node:child_process",
+          "node:timers/promises",
+          "zlib",
+          "os",
+          "url"
+        ]
+      },
+      {
+        "file": "dist/desktop/preload.js",
+        "sha256": "015529005620aa9d77a24988a538a860678ec807c725013bb9be3f5af5c1eb30",
+        "imports": [
+          "electron/renderer"
+        ]
+      },
+      {
+        "file": "dist/equibop/main.js",
+        "sha256": "329599b2481c69aa4ff4d95ccb00101732555765b16b98e89380f9c93be14d06",
+        "imports": [
+          "util",
+          "electron",
+          "crypto",
+          "path",
+          "original-fs",
+          "stream",
+          "stream/promises",
+          "fs",
+          "https",
+          "fs/promises",
+          "dgram",
+          "node:fs/promises",
+          "node:path",
+          "node:crypto",
+          "node:fs",
+          "child_process",
+          "node:child_process",
+          "node:timers/promises",
+          "module",
+          "zlib",
+          "os",
+          "url"
+        ]
+      },
+      {
+        "file": "dist/equibop/preload.js",
+        "sha256": "3f41b80d5677f64144c20388f2001dabaf5bac3de01d261a4527a13be3b4e846",
+        "imports": [
+          "electron/renderer"
+        ]
+      }
+    ]
+  },
+  "publicationAudit": {
+    "version": 149,
+    "tag": "equicord-v25-149",
+    "buildSourceCommit": "ad5e56c81c8a59081c2ec8f370c76e7653b4f5c7",
+    "distributionCommit": "ad5e56c81c8a59081c2ec8f370c76e7653b4f5c7",
+    "installer": {
+      "size": 65375232,
+      "sha256": "2cc1d436c8d1d96fac9c168a9de09623b47f16956767baca607d831f06f32d68"
+    },
+    "archive": {
+      "size": 53560675,
+      "sha256": "0df01f46b25745e91d86f72e3ab98f2d062096a52353479ee0472fb7a7f658f6"
+    },
+    "patch": {
+      "size": 1598947,
+      "sha256": "a0546df14a423e6f7827f14c0ec06ed39df6fb9fd896d0bda76595bae32e3ae0"
+    },
+    "parts": [
+      {
+        "name": "part-000.txt",
+        "size": 180000,
+        "sha256": "14556f4701eb8c5b4a08ba47ae4adade028a0f2e9213d06ac77108659b003524"
+      },
+      {
+        "name": "part-001.txt",
+        "size": 180000,
+        "sha256": "d26f20391dda0a6772b975e31aa5eb5a3c564b114715bace89b268bead0fb7e5"
+      },
+      {
+        "name": "part-002.txt",
+        "size": 180000,
+        "sha256": "425e10a517308d3a6f38dadccc9380278a17acb53c0bfbce7877fdd7d6c07de0"
+      },
+      {
+        "name": "part-003.txt",
+        "size": 180000,
+        "sha256": "e5845889fd72d7ef5d7e6e2dac45c1d8458a253539348a17d1f648004e580a36"
+      },
+      {
+        "name": "part-004.txt",
+        "size": 180000,
+        "sha256": "56697c2b1f103f970c7b0502ac64465160f6d8dc5260ad52cd5ac6b593b78890"
+      },
+      {
+        "name": "part-005.txt",
+        "size": 180000,
+        "sha256": "c89816355d7e69cdec088da0892bf1903688cb2851812b22ec028c0e0c3dca77"
+      },
+      {
+        "name": "part-006.txt",
+        "size": 180000,
+        "sha256": "9c50154e60fb950e581ed4e2d56636609c79f5bfa09c70fb5735ba874af07be2"
+      },
+      {
+        "name": "part-007.txt",
+        "size": 180000,
+        "sha256": "2e0c151125a13202edc4f00c313a71d8eca49ee852f16944ad4b6dbd4ee6a026"
+      },
+      {
+        "name": "part-008.txt",
+        "size": 158947,
+        "sha256": "4105caf7c4f916fe9d723b2a0b93255e47ed330209ca1c4760d35eeb1f00ac3a"
+      }
+    ],
+    "files": [
+      {
+        "path": "LICENSE",
+        "bytes": 35149,
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      {
+        "path": "THIRD_PARTY_PLUGINS.md",
+        "bytes": 7107,
+        "sha256": "abacb133ef6f9b4959d3cdb811b6574f64746d1880f7221d8a390adb73aa00d9"
+      },
+      {
+        "path": "package.json",
+        "bytes": 39,
+        "sha256": "ca13d54546e68c97e98c12faa18081181e8b698375f5db416e07070b290c2a32"
+      },
+      {
+        "path": "patcher.js",
+        "bytes": 14609288,
+        "sha256": "67f5a6460caf04926d15195045128bd9964ac3b9c73b259347d6e43c7857e35b"
+      },
+      {
+        "path": "patcher.js.LEGAL.txt",
+        "bytes": 964,
+        "sha256": "3a77a1f63d0bbc71bb238ce6a16f90288fa19aa4fe01655e23e10757526671c7"
+      },
+      {
+        "path": "preload.js",
+        "bytes": 2551,
+        "sha256": "015529005620aa9d77a24988a538a860678ec807c725013bb9be3f5af5c1eb30"
+      },
+      {
+        "path": "renderer.css",
+        "bytes": 414313,
+        "sha256": "44415c064c3835e091c18c8a02c3341faeab17fd6a6ffbfa31408f5bc06bc500"
+      },
+      {
+        "path": "renderer.js",
+        "bytes": 11891019,
+        "sha256": "931c8299efefae2140c2415d96537490d222cd98e06efab2f0045d38bba2dc85"
+      },
+      {
+        "path": "renderer.js.LEGAL.txt",
+        "bytes": 2600,
+        "sha256": "29f9ea0d1c9b86ed06f108c6323796b0341f9a649a4a394ea4200b266ac0f5cd"
+      },
+      {
+        "path": "third-party\\SpatialAudio\\README.md",
+        "bytes": 2487,
+        "sha256": "1bdad46993c4e8b57c736501059985f6f9b350a5b4129e92c2690d5b04ba5c81"
+      },
+      {
+        "path": "third-party\\SpatialAudio\\SOURCE.json",
+        "bytes": 2740,
+        "sha256": "f6631c86a3ef3d102318fcc4f83fdd7b4f007e0e738015b20cfaeaa6c4a7e753"
+      },
+      {
+        "path": "third-party\\VoiceCards\\BROWSER-AUDIO-REPORT.json",
+        "bytes": 930,
+        "sha256": "8c57e0b464db47f7b9ae3a20522077b5f9c19215c18f09f72b16ae063b5dd754"
+      },
+      {
+        "path": "third-party\\VoiceCards\\DSP-REPORT.json",
+        "bytes": 1240,
+        "sha256": "7c362d47ea7b6cc1e544f40f6000de1f1dfc99d6b77a2704e76436deb613f7d8"
+      },
+      {
+        "path": "third-party\\VoiceCards\\LICENSE",
+        "bytes": 1090,
+        "sha256": "83a547e566df813323bc8b5e5cad10f68db0befa1d96e0cce32383704a508f0e"
+      },
+      {
+        "path": "third-party\\VoiceCards\\README.md",
+        "bytes": 1748,
+        "sha256": "014361f7042ba938029cf8b3a30861231bedf8eea0f735f602dfb06e00145ca4"
+      },
+      {
+        "path": "third-party\\VoiceCards\\SOURCE.json",
+        "bytes": 3538,
+        "sha256": "8e4982aa430a5708cdde3974882963374d5afae962970f4859d61e2f06f6b707"
+      },
+      {
+        "path": "tools\\ProdHallowStereo\\LICENSE.md",
+        "bytes": 3121,
+        "sha256": "6c3180cdd5f6ae66d0da6f04f636e16832cf75a44a739fc322d04e76dd449554"
+      },
+      {
+        "path": "tools\\ProdHallowStereo\\NATIVE_PATCH_LICENSE.txt",
+        "bytes": 11541,
+        "sha256": "ba9279320c9fdb65edd32ef9d90de8cd404ee7d58a29afe96575e9f707d939e6"
+      },
+      {
+        "path": "tools\\ProdHallowStereo\\StereoHub.exe",
+        "bytes": 26557020,
+        "sha256": "749ae36552d129296e67852a60fb7086c3d80c14117845376a15a2e738e6f9a0"
+      },
+      {
+        "path": "tools\\ProdHallowStereo\\manifest.json",
+        "bytes": 94,
+        "sha256": "e0559652a78c62b925379642cde7acddcd36b046b14bd6399e941f8400eb370c"
+      },
+      {
+        "path": "tools\\ProdHallowStereo\\native-patches.json",
+        "bytes": 2783,
+        "sha256": "b9e751a3fee8ef5721caa822062943a88fa1df0d1303085b4480dba6c4b134d7"
+      },
+      {
+        "path": "tools\\ProdHallowStereo\\payload.json",
+        "bytes": 1234,
+        "sha256": "d8f5c5ab1a9338e03560e88d1bab24ab36f8be227f4f3951482f8cfc9998274a"
+      },
+      {
+        "path": "tools\\ProdHallowStereo\\replacement-manifest.json",
+        "bytes": 1251,
+        "sha256": "23b5b461c71e9fff73caee3162f995ef4c7ccfeeeeda498f5a5f409efea227eb"
+      }
+    ],
+    "credentialPatternFindings": [],
+    "forbiddenPaths": [],
+    "manualImportedSourceInspection": false,
+    "importedCodeRuntimeExecution": false,
+    "scanScope": "Read-only credential-pattern and private-data-path scan of exact reconstructed installer and all packaged files. No imported code is executed; no implementation text or matched secrets are printed.",
+    "buildProvenance": "Fresh GitHub Actions build from pinned source. No Discord account, token, local user settings, or account data was supplied to build/test steps. Checkout credentials were not persisted during build.",
+    "status": "pattern-scan-passed"
+  },
+  "antivirus": {
+    "sources": {
+      "engine": "Microsoft Defender Antivirus",
+      "engineVersion": "1.1.26100.4",
+      "productVersion": "4.18.26100.4",
+      "signatureVersion": "1.463.660.0",
+      "signatureUpdated": "2026-12-07T22:20:45.0000000Z",
+      "automaticSampleSubmission": "NeverSend",
+      "remediation": "Disabled for these custom analysis scans; archive scanning enabled and exclusions ignored",
+      "manualSourceRead": false,
+      "scannedCodeExecuted": false,
+      "scans": [
+        {
+          "target": "src\\userplugins",
+          "type": "directory",
+          "sha256": null,
+          "startedAt": "2026-12-08T13:52:59.9988349Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections",
+          "outputSHA256": "2a2bb3bb0885d8f839ebeb0780c767ee77f5097bfad4fff8943749af6ea30457",
+          "output": "Scan starting...\r\nScan finished.\r\nScanning D:\\a\\EquicordPrivate\\EquicordPrivate\\src\\userplugins found no threats."
+        }
+      ],
+      "status": "completed-no-detections",
+      "limitation": "This engine/signature set reported no detections for these exact bytes; this is not proof all software behavior or future downloads are safe."
+    },
+    "package": {
+      "engine": "Microsoft Defender Antivirus",
+      "engineVersion": "1.1.26100.4",
+      "productVersion": "4.18.26100.4",
+      "signatureVersion": "1.463.660.0",
+      "signatureUpdated": "2026-12-07T22:20:45.0000000Z",
+      "automaticSampleSubmission": "NeverSend",
+      "remediation": "Disabled for these custom analysis scans; archive scanning enabled and exclusions ignored",
+      "manualSourceRead": false,
+      "scannedCodeExecuted": false,
+      "scans": [
+        {
+          "target": "dist\\desktop",
+          "type": "directory",
+          "sha256": null,
+          "startedAt": "2026-12-08T13:56:22.0550741Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections",
+          "outputSHA256": "4672bab2a0077aa425a6ae58910c63a2940b7b9ae3bb0b32b40bb4932edf3729",
+          "output": "Scan starting...\r\nScan finished.\r\nScanning D:\\a\\EquicordPrivate\\EquicordPrivate\\dist\\desktop found no threats."
+        },
+        {
+          "target": "installer\\build\\Mc5mr-Equicord-Installer.exe",
+          "type": "file",
+          "sha256": "2cc1d436c8d1d96fac9c168a9de09623b47f16956767baca607d831f06f32d68",
+          "startedAt": "2026-12-08T13:56:23.3780495Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections",
+          "outputSHA256": "2cbf85257f8dfcac3213d8de279da4b4d50758575c338cd3321ed7bf920e2865",
+          "output": "Scan starting...\r\nScan finished.\r\nScanning D:\\a\\EquicordPrivate\\EquicordPrivate\\installer\\build\\Mc5mr-Equicord-Installer.exe found no threats."
+        }
+      ],
+      "status": "completed-no-detections",
+      "limitation": "This engine/signature set reported no detections for these exact bytes; this is not proof all software behavior or future downloads are safe."
+    }
+  }
+}
