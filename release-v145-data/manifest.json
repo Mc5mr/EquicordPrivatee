@@ -1,0 +1,385 @@
+{
+  "tag_name": "equicord-v25-145",
+  "sourceCommit": "e9986d8e040ad01a828fb4988b22e0db427f748f",
+  "baseline": {
+    "url": "https://github.com/Mc5mr/EquicordPrivatee/releases/download/equicord-v25-144/Mc5mr-Equicord-Installer.exe",
+    "sha256": "5d507a64e42759fa984a9c58bf57ccea522a8d6caaafda1c6b7e211ddca846e7"
+  },
+  "patch": {
+    "sha256": "720db62129bba94799671d880e363f4516bb084432e384ff277b745a038b04d2",
+    "size": 2138416,
+    "parts": [
+      {
+        "name": "part-000.txt",
+        "size": 180000,
+        "sha256": "fd8daed48da8573a3497f36a1d3eea30952082e134fda97f4572c9de4330cde2"
+      },
+      {
+        "name": "part-001.txt",
+        "size": 180000,
+        "sha256": "208436fb72e72137e7081cf9abf10c788c5ccbe889ef9347d47b90dd7474e866"
+      },
+      {
+        "name": "part-002.txt",
+        "size": 180000,
+        "sha256": "ca7e90775fa56ca6553cc97599e061ae47e0b337cb9a8ac8a0ed481b167336f6"
+      },
+      {
+        "name": "part-003.txt",
+        "size": 180000,
+        "sha256": "abc9f2294087585367a63730806a13648842a80f0684fd74c65e4305c9172001"
+      },
+      {
+        "name": "part-004.txt",
+        "size": 180000,
+        "sha256": "82f42d073e2ecc66e03549fa5194495835cecaf65251235a9ecdf86cd271005d"
+      },
+      {
+        "name": "part-005.txt",
+        "size": 180000,
+        "sha256": "3449027326457dd2dfe0d45c6991c68346a3ad392b6ab1e308cd49d25c114989"
+      },
+      {
+        "name": "part-006.txt",
+        "size": 180000,
+        "sha256": "55c4dfda8a0f738d2c76fd6f18a0d541eb6093b28c08b32f3dd3c01f550568cf"
+      },
+      {
+        "name": "part-007.txt",
+        "size": 180000,
+        "sha256": "08e8013ef1dc1cf5bf7e1fda9e166be0c6e769334e2493808c5a7b429b66d579"
+      },
+      {
+        "name": "part-008.txt",
+        "size": 180000,
+        "sha256": "e95274e5bb253d183556db9983992f0ce30d2029cb6437df425322a8868e037a"
+      },
+      {
+        "name": "part-009.txt",
+        "size": 180000,
+        "sha256": "0e9f2a0c26ff83d62df46f77ec28e86e5b9379eddd55fd238cc309ef58fc678c"
+      },
+      {
+        "name": "part-010.txt",
+        "size": 180000,
+        "sha256": "691289e07728e1fbd0ab6f47b3dc81f96fcf667fbb4b6d902d529a7a56340482"
+      },
+      {
+        "name": "part-011.txt",
+        "size": 158416,
+        "sha256": "0bcfbe1942b6c8c7bc0694ce2be20b251195eb23ebd6cb6523f29712d2b3e859"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "name": "Mc5mr-Equicord-Installer.exe",
+      "size": 65271808,
+      "sha256": "238da15e1b0cf5e777aa24c6e42d17006a19f50b155291a0ab1fc7b8afd60256"
+    },
+    {
+      "name": "Mc5mr-Equicord-Installer.exe.sha256",
+      "size": 65,
+      "sha256": "2acad60a42c3077e3f0de6b67fe81477e173a7b1e3fa208591bbe7d3f382d4ca"
+    },
+    {
+      "name": "desktop.asar",
+      "size": 53457542,
+      "sha256": "2dd15d8b31cf8b10386e2f160d23132c5bc59ed448fa7a122a34ccd13e243511"
+    },
+    {
+      "name": "desktop.sha256",
+      "size": 65,
+      "sha256": "b3f3ea04110c4d6a5feef2fb3178140c34cb4732395e93b0be9594690bd53e15"
+    }
+  ],
+  "archive": {
+    "offset": 7072000,
+    "size": 53457542,
+    "sha256": "2dd15d8b31cf8b10386e2f160d23132c5bc59ed448fa7a122a34ccd13e243511"
+  },
+  "importRemoval": {
+    "version": 145,
+    "importedPluginsRemaining": 0,
+    "removedNames": [
+      "AnonLi",
+      "AutoModBypass",
+      "BadgeSelector",
+      "BoostCounts",
+      "ClientDiagnostics",
+      "ClientIcon",
+      "ConsoleCleaner",
+      "CustomDNS",
+      "DiscordCleaner",
+      "DiscordHardened",
+      "DiscordLock",
+      "FakeMuteAndDeafen",
+      "FastGifPicker",
+      "FloeP2PService",
+      "FollowUser",
+      "GhostSelfbot",
+      "Hisako's Optimizations",
+      "IGP",
+      "IllegalcordAnnouncements",
+      "IllegalcordDynamicIsland",
+      "IllegalcordTutorial",
+      "LarpCord",
+      "MassMention",
+      "NightcordPort",
+      "NitroSniper Nighty Ver",
+      "OpSec",
+      "PluginStars",
+      "PrivateSearchBrowser",
+      "RamOptimizer",
+      "SecureBookmarks",
+      "SecureZipper",
+      "Securecord",
+      "SecurecordOpossum",
+      "ServerBadges",
+      "SilentDelete",
+      "SilentEdit",
+      "SoundPad",
+      "SoundcloudRPC",
+      "StreamProofEnhanched",
+      "Surveillance",
+      "ClanSwitcher",
+      "ConfigEditor",
+      "DontLimitMe",
+      "GatewayLogger",
+      "GhostClient",
+      "IllegalMessageLogger",
+      "IllegalcordEasterEgg",
+      "LegalWarnings",
+      "OpenOptimizer",
+      "PresenceLab",
+      "SendTrail",
+      "ServerCloner",
+      "ShareClientConfig",
+      "StatusCycler",
+      "TypingFriends",
+      "GpuBinder",
+      "VoiceServerInfo",
+      "WebRTCLeakPrevent",
+      "YMusicSync"
+    ],
+    "removedFolders": [
+      "AnonLiDrop",
+      "AutoModBypass",
+      "BadgesSelector",
+      "BoosterCount-main",
+      "ClientDiagnostics",
+      "ClientIcon.desktop",
+      "ConsoleCleaner",
+      "CustomDNS",
+      "DiscordCleaner.desktop",
+      "DiscordHardened",
+      "DiscordLock",
+      "FakeMuteAndDeafen",
+      "FastGifPicker",
+      "FloeP2PService.desktop",
+      "FollowUser",
+      "GhostSelfbot",
+      "Hisako's Optimizations",
+      "IGP",
+      "IllegalcordAnnouncements",
+      "IllegalcordDynamicIsland",
+      "IllegalcordTutorial",
+      "LarpCord",
+      "MassMention",
+      "NightcordPort",
+      "NightyNitroSniper",
+      "OpSec-Illegalcord",
+      "PluginStars",
+      "PrivateSearchEngine.desktop",
+      "RamOptimizer.desktop",
+      "SecureBookmarks",
+      "SecureZipper",
+      "Securecord",
+      "SecurecordOpossum",
+      "ServerBadges",
+      "SilentDelete",
+      "SilentEdit",
+      "SoundPad",
+      "SoundcloudRPC.desktop",
+      "StreamProof",
+      "Surveillance",
+      "_kamidereCompat",
+      "clanSwitcher",
+      "configEditor.desktop",
+      "dontLimitMe",
+      "gatewayLogger",
+      "ghostClient",
+      "illegalMessageLogger",
+      "illegalcordEasterEgg",
+      "legalWarnings",
+      "openOptimizer",
+      "presenceLab",
+      "sendTrail",
+      "serverCloner",
+      "shareClientConfig",
+      "statusCycler",
+      "typingFriends",
+      "vencord-gpubinder-main",
+      "voiceServerInfo",
+      "webRtcLeakPrevent",
+      "yMusicSync.desktop",
+      "mc5mrStreamGuard.discordDesktop"
+    ],
+    "keepRemoved": [
+      "MutualScanner",
+      "CrashHandlerEnhanced",
+      "Mc5mrStreamGuard"
+    ],
+    "protectedNames": [
+      "Mc5mrCommands",
+      "Mc5mrShareFreeze",
+      "CustomStreamPreview",
+      "DmTypingPopup",
+      "MentionPopup",
+      "FollowList",
+      "NightcordUI",
+      "CrashHandler",
+      "SpatialAudio"
+    ],
+    "protectedFiles": [
+      {
+        "path": "src/userplugins/mc5mrCommands.discordDesktop/index.tsx",
+        "sha256": "5b32f6667e66039abed0e111ef0219e15589d4a201e9c43962959d9bc43de3fb"
+      },
+      {
+        "path": "src/userplugins/mc5mrShareFreeze.discordDesktop/index.tsx",
+        "sha256": "07bd8c00b8f6aa1e2ac1295229cfccf6107092aa53e6817b05fb5cacc816ee60"
+      },
+      {
+        "path": "src/userplugins/CustomStreamPreview.discordDesktop/index.tsx",
+        "sha256": "39996a62d65acda402d6cf8d1ed40d348b517f6ec2e1cabebc196296b51b130a"
+      }
+    ],
+    "baselineSourceFiles": 2872,
+    "baselineRegistryNames": 662,
+    "settingsFilesModified": false,
+    "pluginImplementationsModified": false,
+    "source": "Pinned pre-import client assembly with existing community overlays and restored settings UI",
+    "status": "complete-import-removal-passed"
+  },
+  "spatialAudioSource": {
+    "repository": "onewhobridges/vc-spatial-audio",
+    "commit": "80939010b3568e1126a5143a6a0cfe87a6ef4bf1",
+    "license": "GPL-3.0-or-later (file SPDX headers)",
+    "authors": [
+      {
+        "name": "Mc5mr",
+        "id": "523157034141745153"
+      },
+      {
+        "name": "onewhobridges"
+      }
+    ],
+    "changes": [
+      "Added Mc5mr author alongside original author",
+      "Header button and settings access",
+      "VolumeBooster desktop predicate compatibility",
+      "Bounded live stream cleanup on voice moves; valid HTML volume restoration",
+      "Visible status when current audio engine exposes no compatible stream",
+      "Version 145: body portal prevents title bar stacking/clipping; scaled drag coordinates and pointer cancellation",
+      "Native desktop VOICE_PANNING fallback with reversible per-connection stereo gains; no engine switch"
+    ],
+    "noVoiceEngineChange": true,
+    "files": [
+      {
+        "file": "index.tsx",
+        "originalSHA256": "4dcf534f8b6db1f50574e79653f64593bcb88543c3a510c790c9d7b927eb761f",
+        "adaptedSHA256": "9c265643567e563db9df374221c95a667e12aeba6af71bc91defae9c7dc10325"
+      },
+      {
+        "file": "state.ts",
+        "originalSHA256": "d8f34dc1c6bb7287010688b50ad41e1c304337099dba3e8352b56269b06cafce",
+        "adaptedSHA256": "b36d6c797d83006abf0dcb2e2e4160c405ae66af6da624a6b3e35c48ef7df471"
+      },
+      {
+        "file": "SpatialModal.tsx",
+        "originalSHA256": "bb828a4f9ad870762bd4c5d0446a354d0113616c05d9b95acd94cf1e72dfc6c9",
+        "adaptedSHA256": "5b3168dd392ac3180251c193ac436b0f1f8487c63968b6b10de1dcbb38fc0043"
+      },
+      {
+        "file": "style.css",
+        "originalSHA256": "2d31c7eb323d3de5073a1bf5c1f9695d2549c43015e2bb0abacc0922de89c3ad",
+        "adaptedSHA256": "29c19ac7b8b9892f41133d34bb7e4d1d0a02dff93f078ced853eb1a167e97bc7"
+      },
+      {
+        "file": "README.md",
+        "originalSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885",
+        "adaptedSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885"
+      },
+      {
+        "file": "native.ts",
+        "originalAuthor": "Mc5mr",
+        "adaptedSHA256": "e17dc83a94ae8cb54108f6789a3b16b270da37e6c9626c1c33047b155ab64e5a"
+      }
+    ],
+    "nativeAudioMode": "native-stereo-panning-and-distance-gain",
+    "realDeviceVerification": false
+  },
+  "pluginSearchInputFixed": true,
+  "spatialUIFixed": true,
+  "nativeSpatialPanning": true,
+  "automaticLocalBlurRemoved": true,
+  "echoAttachmentIncluded": false,
+  "publicationAudit": {
+    "status": "pattern-scan-passed",
+    "credentialPatternFindingCount": 0,
+    "forbiddenPathCount": 0,
+    "installer": {
+      "size": 65271808,
+      "sha256": "238da15e1b0cf5e777aa24c6e42d17006a19f50b155291a0ab1fc7b8afd60256"
+    }
+  },
+  "antivirus": {
+    "sources": {
+      "engine": "Microsoft Defender Antivirus",
+      "engineVersion": "1.1.26100.4",
+      "productVersion": "4.18.26100.4",
+      "signatureVersion": "1.463.656.0",
+      "signatureUpdated": "2026-12-07T16:02:10.0000000Z",
+      "status": "completed-no-detections",
+      "limitation": "This engine/signature set reported no detections for these exact bytes; this is not proof all software behavior or future downloads are safe.",
+      "scans": [
+        {
+          "type": "directory",
+          "sha256": null,
+          "startedAt": "2026-12-08T01:17:47.1993045Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections"
+        }
+      ]
+    },
+    "package": {
+      "engine": "Microsoft Defender Antivirus",
+      "engineVersion": "1.1.26100.4",
+      "productVersion": "4.18.26100.4",
+      "signatureVersion": "1.463.656.0",
+      "signatureUpdated": "2026-12-07T16:02:10.0000000Z",
+      "status": "completed-no-detections",
+      "limitation": "This engine/signature set reported no detections for these exact bytes; this is not proof all software behavior or future downloads are safe.",
+      "scans": [
+        {
+          "type": "directory",
+          "sha256": null,
+          "startedAt": "2026-12-08T01:20:55.2520232Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections"
+        },
+        {
+          "type": "file",
+          "sha256": "238da15e1b0cf5e777aa24c6e42d17006a19f50b155291a0ab1fc7b8afd60256",
+          "startedAt": "2026-12-08T01:20:56.7486844Z",
+          "completed": true,
+          "exitCode": 0,
+          "status": "completed-no-detections"
+        }
+      ]
+    }
+  }
+}
