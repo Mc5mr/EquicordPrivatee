@@ -1,0 +1,9 @@
+{
+  "version": 150,
+  "status": "passed",
+  "settingsModal": true,
+  "headerButton": true,
+  "strictDiscordFluxContract": true,
+  "echoLevelEQControls": true,
+  "subscriptionCleanup": true
+}
