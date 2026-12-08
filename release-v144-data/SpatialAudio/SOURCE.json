@@ -1,0 +1,49 @@
+{
+  "repository": "onewhobridges/vc-spatial-audio",
+  "commit": "80939010b3568e1126a5143a6a0cfe87a6ef4bf1",
+  "license": "GPL-3.0-or-later (file SPDX headers)",
+  "authors": [
+    {
+      "name": "Mc5mr",
+      "id": "523157034141745153"
+    },
+    {
+      "name": "onewhobridges"
+    }
+  ],
+  "changes": [
+    "Added Mc5mr author alongside original author",
+    "Header button and settings access",
+    "VolumeBooster desktop predicate compatibility",
+    "Bounded live stream cleanup on voice moves; valid HTML volume restoration",
+    "Visible status when current audio engine exposes no compatible stream"
+  ],
+  "noVoiceEngineChange": true,
+  "files": [
+    {
+      "file": "index.tsx",
+      "originalSHA256": "4dcf534f8b6db1f50574e79653f64593bcb88543c3a510c790c9d7b927eb761f",
+      "adaptedSHA256": "138475eeef543dbd2739a74bb37e8edf73f704578922a415eebd1358b1d8b720"
+    },
+    {
+      "file": "state.ts",
+      "originalSHA256": "d8f34dc1c6bb7287010688b50ad41e1c304337099dba3e8352b56269b06cafce",
+      "adaptedSHA256": "5851e6e12ea3253389cbed891adba6276bb97104006a46c9b6f40a4ce1a1f0ad"
+    },
+    {
+      "file": "SpatialModal.tsx",
+      "originalSHA256": "bb828a4f9ad870762bd4c5d0446a354d0113616c05d9b95acd94cf1e72dfc6c9",
+      "adaptedSHA256": "d37e8b7b1de4421b11cee38b2d0f1c9be1f9a919bfba235503bfcd1face8c29f"
+    },
+    {
+      "file": "style.css",
+      "originalSHA256": "2d31c7eb323d3de5073a1bf5c1f9695d2549c43015e2bb0abacc0922de89c3ad",
+      "adaptedSHA256": "2d31c7eb323d3de5073a1bf5c1f9695d2549c43015e2bb0abacc0922de89c3ad"
+    },
+    {
+      "file": "README.md",
+      "originalSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885",
+      "adaptedSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885"
+    }
+  ]
+}
