@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "rawSpeakingEvent": true,
+  "zeroDurationRegression": true,
+  "closedPageDetection": true,
+  "shortBurstRetained": true,
+  "allMuteDeafenCombinations": true,
+  "sharedVoiceOnly": true,
+  "soundSharingExcluded": true,
+  "explicitOfflineOnly": true,
+  "noListeningClaim": true,
+  "noHiddenStatusClaim": true,
+  "noAudioRecording": true,
+  "accountAndVoiceSessionCleanup": true,
+  "noClosedFullRoomScan": true,
+  "liveDiscord": false
+}
