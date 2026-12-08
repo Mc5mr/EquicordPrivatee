@@ -1,0 +1,79 @@
+{
+  "version": 147,
+  "status": "passed",
+  "scope": "Parse compiled main/preload entrypoints, reject unresolved renderer aliases, and compare packaged startup hashes. Does not log in or execute a Discord session.",
+  "reservedNativeCollisionRemoved": true,
+  "files": [
+    {
+      "file": "dist/desktop/patcher.js",
+      "sha256": "5f366ec7684e8f1b55cfe3b558a10ad14cb47069caa297460c6f206516121653",
+      "imports": [
+        "electron",
+        "path",
+        "fs",
+        "util",
+        "original-fs",
+        "module",
+        "events",
+        "crypto",
+        "stream",
+        "stream/promises",
+        "https",
+        "fs/promises",
+        "dgram",
+        "node:fs/promises",
+        "node:path",
+        "node:crypto",
+        "node:fs",
+        "child_process",
+        "node:child_process",
+        "node:timers/promises",
+        "zlib",
+        "os",
+        "url"
+      ]
+    },
+    {
+      "file": "dist/desktop/preload.js",
+      "sha256": "c1fdecb3d9173a040ffbd8e2aaf40602fc0c9d5659c65a3be82e5be402a157f3",
+      "imports": [
+        "electron/renderer"
+      ]
+    },
+    {
+      "file": "dist/equibop/main.js",
+      "sha256": "7d7a7c68f51829203a773e60fc03bab0dcf81594a3f82cd3fa5a6be0ede88600",
+      "imports": [
+        "util",
+        "electron",
+        "crypto",
+        "path",
+        "original-fs",
+        "stream",
+        "stream/promises",
+        "fs",
+        "https",
+        "fs/promises",
+        "dgram",
+        "node:fs/promises",
+        "node:path",
+        "node:crypto",
+        "node:fs",
+        "child_process",
+        "node:child_process",
+        "node:timers/promises",
+        "module",
+        "zlib",
+        "os",
+        "url"
+      ]
+    },
+    {
+      "file": "dist/equibop/preload.js",
+      "sha256": "4f28e5f8737cb05ebb8b32ddc2476c345927ebddc4133db3a99793e80ba202d2",
+      "imports": [
+        "electron/renderer"
+      ]
+    }
+  ]
+}

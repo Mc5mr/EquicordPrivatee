@@ -1,0 +1,59 @@
+{
+  "repository": "onewhobridges/vc-spatial-audio",
+  "commit": "80939010b3568e1126a5143a6a0cfe87a6ef4bf1",
+  "license": "GPL-3.0-or-later (file SPDX headers)",
+  "authors": [
+    {
+      "name": "Mc5mr",
+      "id": "523157034141745153"
+    },
+    {
+      "name": "onewhobridges"
+    }
+  ],
+  "changes": [
+    "Added Mc5mr author alongside original author",
+    "Header button and settings access",
+    "VolumeBooster desktop predicate compatibility",
+    "Bounded live stream cleanup on voice moves; valid HTML volume restoration",
+    "Visible status when current audio engine exposes no compatible stream",
+    "Version 145: body portal prevents title bar stacking/clipping; scaled drag coordinates and pointer cancellation",
+    "Native desktop VOICE_PANNING fallback with reversible per-connection stereo gains; no engine switch",
+    "Version 147: rename renderer native.ts to nativePanning.ts so the reserved Electron main native entrypoint loader does not import renderer stores; gate builds on compiled and packaged startup imports."
+  ],
+  "noVoiceEngineChange": true,
+  "files": [
+    {
+      "file": "index.tsx",
+      "originalSHA256": "4dcf534f8b6db1f50574e79653f64593bcb88543c3a510c790c9d7b927eb761f",
+      "adaptedSHA256": "9c265643567e563db9df374221c95a667e12aeba6af71bc91defae9c7dc10325"
+    },
+    {
+      "file": "state.ts",
+      "originalSHA256": "d8f34dc1c6bb7287010688b50ad41e1c304337099dba3e8352b56269b06cafce",
+      "adaptedSHA256": "8e04026eb804489d5b948ec1e74c8205ac55a46e48a298c925e22672d43ac737"
+    },
+    {
+      "file": "SpatialModal.tsx",
+      "originalSHA256": "bb828a4f9ad870762bd4c5d0446a354d0113616c05d9b95acd94cf1e72dfc6c9",
+      "adaptedSHA256": "5b3168dd392ac3180251c193ac436b0f1f8487c63968b6b10de1dcbb38fc0043"
+    },
+    {
+      "file": "style.css",
+      "originalSHA256": "2d31c7eb323d3de5073a1bf5c1f9695d2549c43015e2bb0abacc0922de89c3ad",
+      "adaptedSHA256": "29c19ac7b8b9892f41133d34bb7e4d1d0a02dff93f078ced853eb1a167e97bc7"
+    },
+    {
+      "file": "README.md",
+      "originalSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885",
+      "adaptedSHA256": "c5759b6ded7fe3e99a64230886ab49227d8787c0d3142667df779d399eda0885"
+    },
+    {
+      "file": "nativePanning.ts",
+      "originalAuthor": "Mc5mr",
+      "adaptedSHA256": "e17dc83a94ae8cb54108f6789a3b16b270da37e6c9626c1c33047b155ab64e5a"
+    }
+  ],
+  "nativeAudioMode": "native-stereo-panning-and-distance-gain",
+  "realDeviceVerification": false
+}
