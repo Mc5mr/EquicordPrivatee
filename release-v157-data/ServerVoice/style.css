@@ -1,0 +1,2 @@
+.msv-buttons{display:flex;align-items:center;gap:3px}.msv-control{display:inline-flex;align-items:center;gap:8px;color:var(--interactive-normal,#b8b3c1)}.msv-control [role=button]{color:inherit}.msv-control.active{color:var(--status-danger,#ed5d67)}.msv-control.waiting,.msv-control.requesting{color:var(--status-warning,#e4bc64)}.msv-control.error{color:var(--text-danger,#ef8086)}.msv-details{padding:8px 0;font-size:13px;line-height:1.7}.msv-details p{color:var(--text-muted,#aaa);max-width:650px}.msv-details .msv-control{display:flex;padding:10px 0}
+

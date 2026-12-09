@@ -1,8 +1,8 @@
-name: Build Mc5mr 156
+name: Build Mc5mr 157
 on:
   push:
     branches: [codex/release-156]
-    paths: ['.github/workflows/build-v156.yml', 'release-v156-data/**']
+    paths: ['.github/workflows/build-v157.yml', 'release-v157-data/**']
 permissions:
   contents: write
 jobs:
@@ -13,31 +13,38 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Withdraw incomplete 156 produced by this task
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api repos/Mc5mr/EquicordPrivatee/releases/tags/equicord-v25-156 --jq '.target_commitish')
+          test "$current" = "1e7d8b5325ae4d1738926d1c09c8279afafb2447"
+          gh release edit equicord-v25-156 --repo Mc5mr/EquicordPrivatee --draft=true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
       - run: npm install --prefix /tmp/mc5mr-tools @electron/asar@4.2.0 esbuild@0.28.1 typescript@6.0.3 react@19.1.0 react-dom@19.1.0 puppeteer-core@25.2.1 electron@41.2.1
       - run: node /tmp/mc5mr-tools/node_modules/electron/install.js
       - name: Verify experimental local audio restoration
-        run: node release-v156-data/test-server.cjs
+        run: node release-v157-data/test-server.cjs
       - name: Verify detector and DSP
-        run: node release-v156-data/test.mjs
+        run: node release-v157-data/test.mjs
       - name: Verify audio lifecycle and zero idle DSP allocation
         env:
           VOICE_TEST_DEPS: /tmp/mc5mr-tools/package.json
-          VOICE_CARDS_FOLDER: release-v156-data/VoiceCards
-        run: node release-v156-data/VoiceCards/test-runtime.mjs
+          VOICE_CARDS_FOLDER: release-v157-data/VoiceCards
+        run: node release-v157-data/VoiceCards/test-runtime.mjs
       - name: Build from the verified 155 distribution
-        run: node release-v156-data/build.mjs
+        run: node release-v157-data/build.mjs
       - name: Verify native WASM bridge in real Electron
-        run: xvfb-run --auto-servernum /tmp/mc5mr-tools/node_modules/electron/dist/electron --no-sandbox release-v156-data/test-native.cjs
+        run: xvfb-run --auto-servernum /tmp/mc5mr-tools/node_modules/electron/dist/electron --no-sandbox release-v157-data/test-native.cjs
       - name: Verify controls and red flag in Chromium
-        run: node release-v156-data/test-ui.mjs
+        run: node release-v157-data/test-ui.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Mc5mr-156-tested
-          path: release-v156/*
-      - name: Publish verified 156 and verify anonymous downloads
+          name: Mc5mr-157-tested
+          path: release-v157/*
+      - name: Publish verified 157 and verify anonymous downloads
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node release-v156-data/publish.mjs
+        run: node release-v157-data/publish.mjs
