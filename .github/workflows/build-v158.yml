@@ -1,0 +1,44 @@
+name: Build and publish startup fix 158
+on:
+  push:
+    branches: [codex/release-156]
+    paths: ['.github/workflows/build-v158.yml', 'release-v158-data/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm install --prefix /tmp/mc5mr-tools @electron/asar@4.2.0 esbuild@0.28.1 typescript@6.0.3 react@19.1.0 react-dom@19.1.0 puppeteer-core@25.2.1 electron@41.2.1
+      - run: node /tmp/mc5mr-tools/node_modules/electron/install.js
+      - name: Verify experimental local audio restoration
+        run: node release-v158-data/test-server.cjs
+      - name: Verify detector and DSP
+        run: node release-v158-data/test.mjs
+      - name: Verify audio lifecycle and zero idle DSP allocation
+        env:
+          VOICE_TEST_DEPS: /tmp/mc5mr-tools/package.json
+          VOICE_CARDS_FOLDER: release-v158-data/VoiceCards
+        run: node release-v158-data/VoiceCards/test-runtime.mjs
+      - name: Build from the verified 155 distribution
+        run: node release-v158-data/build.mjs
+      - name: Verify native WASM bridge in real Electron
+        run: xvfb-run --auto-servernum /tmp/mc5mr-tools/node_modules/electron/dist/electron --no-sandbox release-v158-data/test-native.cjs
+      - name: Verify controls and red flag in Chromium
+        run: node release-v158-data/test-ui.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Mc5mr-158-tested
+          path: release-v158/*
+      - name: Publish verified 158 and verify anonymous downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release-v158-data/publish.mjs
+
