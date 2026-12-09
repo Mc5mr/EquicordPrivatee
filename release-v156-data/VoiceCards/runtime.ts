@@ -106,9 +106,9 @@ export async function startVoiceCards() {
         stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: microphone.deviceId }, channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
         if (!valid()) return;
         // The module and 16 MiB DSP memory exist only during an explicitly started session.
-        const response = await fetch("vencord://mc5mr-voice-cards.wasm");
-        if (!response.ok) throw new Error("تعذّر تحميل محرك الصوت المحلي.");
-        const module = await WebAssembly.compile(await response.arrayBuffer());
+        const bridge = (window as Window & { Mc5mrVoiceCardNative?: { load(): Promise<Uint8Array>; }; }).Mc5mrVoiceCardNative;
+        if (!bridge) throw new Error("أعد تشغيل ديسكورد بالكامل لتحميل محرك الصوت المحلي.");
+        const module = await WebAssembly.compile(new Uint8Array(await bridge.load()));
         if (!valid()) return;
         blobURL = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
         await context.audioWorklet.addModule(blobURL);

@@ -41,11 +41,14 @@ renderer=renderer.replace(marker,()=>addition+'\n'+marker).replaceAll('equicord-
 // Reprint Unicode strings as UTF-8 without renaming identifiers or changing expressions.
 renderer=(await transform(renderer,{loader:'js',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:false,legalComments:'inline'})).code;
 new vm.Script(renderer);fs.writeFileSync(path.join(dir,'renderer.js'),renderer);
-// Extend only the existing fixed-file protocol allowlist, keeping all path validation intact.
+// Add a narrow fixed-file IPC bridge without changing protocol privileges.
 let patcher=fs.readFileSync(path.join(dir,'patcher.js'),'utf8');
-assert.equal(patcher.split('case"renderer.js.map":').length-1,2);
-patcher=patcher.replaceAll('case"renderer.js.map":','case"mc5mr-voice-cards.wasm":case"renderer.js.map":').replaceAll('equicord-v25-155','equicord-v25-156');
+patcher+='\n'+fs.readFileSync(path.join(root,'bridge-main.cjs'),'utf8');
+patcher=patcher.replaceAll('equicord-v25-155','equicord-v25-156');
 new vm.Script(patcher);fs.writeFileSync(path.join(dir,'patcher.js'),patcher);
+let preload=fs.readFileSync(path.join(dir,'preload.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'bridge-preload.cjs'),'utf8');
+preload=preload.replaceAll('equicord-v25-155','equicord-v25-156');
+new vm.Script(preload);fs.writeFileSync(path.join(dir,'preload.js'),preload);
 const packageFile=path.join(dir,'package.json');const pkg=JSON.parse(fs.readFileSync(packageFile,'utf8'));console.log('BASE PACKAGE',pkg);fs.writeFileSync(packageFile,JSON.stringify(pkg,null,2)+'\n');
 // Lifecycle and UI fixtures run before packaging and publication.
 fs.mkdirSync(out,{recursive:true});

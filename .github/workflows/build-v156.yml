@@ -16,7 +16,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - run: npm install --prefix /tmp/mc5mr-tools @electron/asar@4.2.0 esbuild@0.28.1 typescript@6.0.3 react@19.1.0 react-dom@19.1.0 puppeteer-core@25.2.1
+      - run: npm install --prefix /tmp/mc5mr-tools @electron/asar@4.2.0 esbuild@0.28.1 typescript@6.0.3 react@19.1.0 react-dom@19.1.0 puppeteer-core@25.2.1 electron@41.2.1
+      - run: node /tmp/mc5mr-tools/node_modules/electron/install.js
       - name: Verify experimental local audio restoration
         run: node release-v156-data/test-server.cjs
       - name: Verify detector and DSP
@@ -28,6 +29,8 @@ jobs:
         run: node release-v156-data/VoiceCards/test-runtime.mjs
       - name: Build from the verified 155 distribution
         run: node release-v156-data/build.mjs
+      - name: Verify native WASM bridge in real Electron
+        run: xvfb-run --auto-servernum /tmp/mc5mr-tools/node_modules/electron/dist/electron --no-sandbox release-v156-data/test-native.cjs
       - name: Verify controls and red flag in Chromium
         run: node release-v156-data/test-ui.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

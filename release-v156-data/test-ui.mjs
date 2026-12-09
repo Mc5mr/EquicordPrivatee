@@ -23,10 +23,10 @@ await page.waitForSelector('button[aria-label="كروت الصوت"]');assert.eq
 assert.equal(await page.$('.mc5mr-voice-flag'),null);await page.evaluate(()=>fixture.speak());await page.waitForSelector('.mc5mr-voice-flag');assert.equal(await page.$eval('.mc5mr-voice-flag svg path',n=>n.getAttribute('d')),'M5 2h2v2l13 5-13 5v8H5V2Z');
 await page.screenshot({path:'release-v156/flag-preview.png'});
 await page.evaluate(()=>fixture.unmute());await page.waitForFunction(()=>!document.querySelector('.mc5mr-voice-flag'));
-await page.click('[aria-label="سيرفر ميوت"]');await page.waitForFunction(()=>document.querySelector('[aria-label="سيرفر ميوت"]').getAttribute('aria-pressed')==='true');
-await page.evaluate(()=>{Date.now=()=>50000;});await page.focus('[aria-label="سيرفر دفن"]');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('[aria-label="سيرفر دفن"]').getAttribute('aria-pressed')==='true');
+await page.click('[aria-label="فيك سيرفر ميوت · تجريبي"]');await page.waitForFunction(()=>document.querySelector('[aria-label="فيك سيرفر ميوت · تجريبي"]').getAttribute('aria-pressed')==='true');
+await page.evaluate(()=>{Date.now=()=>50000;});await page.focus('[aria-label="فيك سيرفر دفن · تجريبي"]');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('[aria-label="فيك سيرفر دفن · تجريبي"]').getAttribute('aria-pressed')==='true');
 assert.equal(await page.evaluate(()=>fixture.writes.length),2);
-await page.evaluate(()=>fixture.permissions(false));await page.waitForFunction(()=>document.querySelector('[aria-label="سيرفر ميوت"]').disabled);
+assert.equal(await page.evaluate(()=>fixture.native.getSelfMute()),false);assert.equal(await page.evaluate(()=>fixture.native.getSelfDeaf()),false);
 await page.click('[aria-label="كروت الصوت"]');await page.waitForSelector('.mc5mr-voice-panel');assert.equal(await page.$$eval('[data-voice-card]',x=>x.length),6);
 await page.click('[data-voice-card="silver"]');assert.equal(await page.$eval('[data-voice-card="silver"]',n=>n.getAttribute('aria-pressed')),'true');
 await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('.mc5mr-voice-panel'));
