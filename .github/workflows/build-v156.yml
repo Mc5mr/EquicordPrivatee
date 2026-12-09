@@ -17,7 +17,9 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --prefix /tmp/mc5mr-tools @electron/asar@4.2.0 esbuild@0.28.1 typescript@6.0.3 react@19.1.0 react-dom@19.1.0 puppeteer-core@25.2.1
-      - name: Verify detector, server flags and DSP
+      - name: Verify experimental local audio restoration
+        run: node release-v156-data/test-server.cjs
+      - name: Verify detector and DSP
         run: node release-v156-data/test.mjs
       - name: Verify audio lifecycle and zero idle DSP allocation
         env:

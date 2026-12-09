@@ -17,18 +17,6 @@ t.sync('room',[{id:'a',muted:true,deafened:true}],5000);assert.equal(t.packet('a
 assert.ok(t.sync('new-room',[],6000).has('a'));assert.equal(t.peers.size,0,'Room leave clears evidence');
 t.sync('room',Array.from({length:2000},(_,i)=>({id:String(i),muted:true,deafened:false})),7000);assert.equal(t.peers.size,500);
 console.log('PASS detector: transition grace, no stale speaking bit, contextual scope, current state reset, bounded memory, no polling');
-let timers=new Map(),serial=0;
-const {Controller}=load('ServerVoice/controller.ts',{setTimeout:fn=>{timers.set(++serial,fn);return serial;},clearTimeout:id=>timers.delete(id)});
-let s={account:'self',guild:'guild',channel:'room',mute:false,deaf:false,canMute:true,canDeaf:true},now=10000,writes=[],failure,late;
-const c=new Controller({read:()=>s,now:()=>now,patch:async(scope,kind,value)=>{writes.push({scope,kind,value});if(failure)throw failure;if(late)await late;else s={...s,[kind]:value};}});
-c.start();await c.toggle('mute');assert.equal(s.mute,true);assert.equal(writes[0].scope.account,'self');
-now+=2000;await c.toggle('deaf');assert.equal(s.deaf,true);assert.equal(s.mute,true);
-now+=2000;await c.toggle('mute');assert.equal(s.mute,false);assert.equal(s.deaf,true);
-s.canMute=false;now+=2000;const before=writes.length;await c.toggle('mute');assert.equal(writes.length,before);
-s.canMute=true;failure={status:429,body:{retry_after:23}};await c.toggle('mute');assert.equal(c.until,now+23000);failure=undefined;
-await c.toggle('mute');assert.equal(writes.length,before+1,'Rate limit prevents another write');
-now+=24000;let resolve;late=new Promise(r=>resolve=r);const pending=c.toggle('mute');c.stop();resolve();await pending;assert.equal(c.enabled,false);assert.equal(c.pending,undefined);assert.equal(timers.size,0);
-console.log('PASS server controls: own account, both flags, no permission writes, cooldown, full rate-limit wait, late completion and stop cleanup');
 const source=fs.readFileSync('release-v156-data/VoiceCards/runtime.ts','utf8');assert.ok(!source.includes('audioWasmBase64'));assert.ok(!source.includes('setInterval'));
 const wasmSource=fs.readFileSync('release-v155-data/VoiceCards/wasm.ts','utf8');const bytes=Buffer.from(wasmSource.match(/audioWasmBase64\s*=\s*["']([^"']+)["']/)[1],'base64');
 const deny=()=>{throw Error('Unexpected WASM host call');};const {instance}=await WebAssembly.instantiate(bytes,{env:{abort:deny},wasi_snapshot_preview1:{proc_exit:deny,fd_write:deny,fd_close:deny,fd_seek:deny}});

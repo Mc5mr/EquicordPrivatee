@@ -18,10 +18,12 @@ const wasmSource=fs.readFileSync('release-v155-data/VoiceCards/wasm.ts','utf8');
 const base64=wasmSource.match(/audioWasmBase64\s*=\s*["']([^"']+)["']/)?.[1];assert.ok(base64);
 const wasm=Buffer.from(base64,'base64');assert.equal(WebAssembly.validate(wasm),true);
 fs.writeFileSync(path.join(dir,'mc5mr-voice-cards.wasm'),wasm);
-const Common=['ChannelStore','FluxDispatcher','MediaEngineStore','PermissionStore','PermissionsBits','React','ReactDOM','RelationshipStore','RestAPI','UserStore','VoiceStateStore'];
+const Common=['ChannelStore','FluxDispatcher','MediaEngineStore','PermissionStore','PermissionsBits','React','ReactDOM','RelationshipStore','RestAPI','RTCConnectionStore','UserStore','VoiceStateStore'];
 const shims={
  '@utils/types':'export default p=>p; export const OptionType={COMPONENT:6};',
  '@webpack/common':Common.map(n=>'export const '+n+'=e1n.Webpack.Common.'+n+';').join('\n'),
+ '@api/HeaderBar':'export const HeaderBarButton=e1n.Api.HeaderBar.HeaderBarButton;',
+ '@api/Notifications':'export const showNotification=e1n.Api.Notifications.showNotification;',
  '@api/Settings':'export const definePluginSettings=e1n.Api.Settings.definePluginSettings;',
  '@api/DataStore':'export const get=e1n.Api.DataStore.get;export const set=e1n.Api.DataStore.set;'
 };
@@ -35,7 +37,7 @@ fs.writeFileSync('/tmp/addition156.js',addition);
 let renderer=fs.readFileSync(path.join(dir,'renderer.js'),'utf8');
 assert.equal(renderer.split(base64).length-1,1,'One pinned embedded DSP payload');renderer=renderer.replace(base64,'');
 const marker='qIe();pIe();Q4("Init");';assert.equal(renderer.split(marker).length-1,1,'Pinned pre-initialization registration point');
-renderer=renderer.replace(marker,addition+'\n'+marker).replaceAll('equicord-v25-155','equicord-v25-156');new vm.Script(renderer);
+renderer=renderer.replace(marker,()=>addition+'\n'+marker).replaceAll('equicord-v25-155','equicord-v25-156');new vm.Script(renderer);
 // Reprint Unicode strings as UTF-8 without renaming identifiers or changing expressions.
 renderer=(await transform(renderer,{loader:'js',charset:'utf8',minifyWhitespace:true,minifyIdentifiers:false,minifySyntax:false,legalComments:'inline'})).code;
 new vm.Script(renderer);fs.writeFileSync(path.join(dir,'renderer.js'),renderer);
@@ -60,6 +62,6 @@ assert.ok(tags>=1,'Installer update tag was embedded');
 assert.equal(installer.length,65437696);assert.equal(sha(installer.subarray(offset,offset+archive.length)),digest);
 fs.writeFileSync(path.join(out,'Mc5mr-Equicord-Installer.exe'),installer);
 fs.writeFileSync(path.join(out,'desktop.sha256'),digest+'\n');fs.writeFileSync(path.join(out,'Mc5mr-Equicord-Installer.exe.sha256'),sha(installer)+'\n');
-const report={version:156,sourceCommit:process.env.GITHUB_SHA,baseline:155,friendInVoiceRemoved:true,redFlag:true,silentListeningDetection:false,serverControls:'real-own-member-server-flags',nativeAudioOverride:false,voiceCards:{lazyLocalWasm:true,inactiveDSPMemoryBytes:0,activeDSPMemoryBytes:16777216,totalDiscordMemoryMeasured:false},archive:{offset,size:archive.length,sha256:digest},integrityMetadataReplaced:count,installerTagsReplaced:tags,assets:['desktop.asar','desktop.sha256','Mc5mr-Equicord-Installer.exe','Mc5mr-Equicord-Installer.exe.sha256'].map(name=>{const b=fs.readFileSync(path.join(out,name));return{name,size:b.length,sha256:sha(b)};})};
+const report={version:156,sourceCommit:process.env.GITHUB_SHA,baseline:155,friendInVoiceRemoved:true,redFlag:true,silentListeningDetection:false,serverControls:'experimental-local-audio-restoration',remoteAudioVerified:false,nativeAudioOverride:true,voiceCards:{lazyLocalWasm:true,inactiveDSPMemoryBytes:0,activeDSPMemoryBytes:16777216,totalDiscordMemoryMeasured:false},archive:{offset,size:archive.length,sha256:digest},integrityMetadataReplaced:count,installerTagsReplaced:tags,assets:['desktop.asar','desktop.sha256','Mc5mr-Equicord-Installer.exe','Mc5mr-Equicord-Installer.exe.sha256'].map(name=>{const b=fs.readFileSync(path.join(out,name));return{name,size:b.length,sha256:sha(b)};})};
 fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify(report,null,2)+'\n');
 console.log('PASS PACKAGE',JSON.stringify(report));

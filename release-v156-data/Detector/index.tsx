@@ -19,6 +19,7 @@ function sync() {
     for (const user of tracker.sync(id && visible ? id : "", peers, Date.now())) emit(user);
 }
 const deferredSync = () => FluxDispatcher.wait(sync);
+const disconnected = () => { for (const id of tracker.sync("", [], Date.now())) emit(id); owner = ""; };
 function speaking(event: any) {
     if (!enabled || owner !== UserStore.getCurrentUser()?.id) return;
     if (tracker.packet(event?.userId, event?.speakingFlags, event?.context, Date.now(), event?.channelId)) emit(event.userId);
@@ -52,14 +53,14 @@ export default definePlugin({
         enabled = true; sync();
         for (const store of stores) store.addChangeListener(deferredSync);
         FluxDispatcher.subscribe("VOICE_STATE_UPDATES", deferredSync);
-        FluxDispatcher.subscribe("CONNECTION_CLOSED", deferredSync);
+        FluxDispatcher.subscribe("CONNECTION_CLOSED", disconnected);
         FluxDispatcher.subscribe("SPEAKING", speaking);
     },
     stop() {
         enabled = false;
         for (const store of stores) store.removeChangeListener(deferredSync);
         FluxDispatcher.unsubscribe("VOICE_STATE_UPDATES", deferredSync);
-        FluxDispatcher.unsubscribe("CONNECTION_CLOSED", deferredSync);
+        FluxDispatcher.unsubscribe("CONNECTION_CLOSED", disconnected);
         FluxDispatcher.unsubscribe("SPEAKING", speaking);
         for (const id of tracker.sync("", [], Date.now())) emit(id);
         owner = "";
