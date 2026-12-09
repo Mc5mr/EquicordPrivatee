@@ -11,7 +11,7 @@ const files=walk('/tmp/base');console.log('FILES',files);
 for(const f of files.filter(x=>/renderer.*\.js$|renderer.*\.map$/.test(x))){
  const c=readFileSync(f,'utf8');console.log('FILE',f,c.length);
  if(f.endsWith('.map')){const m=JSON.parse(c);console.log('MAP',m.sources.slice(0,15),m.sources.length,m.sourcesContent?.length);continue;}
- for(const needle of ['Mc5mrVoiceCards','Mc5mrVoiceHub','Mc5mrServerVoiceLab','Mc5mrVoiceSignals']){
+ for(const needle of ['var e1n=','function Q4','function qIe','function pIe','Mc5mrVoiceCards:','Mc5mrVoiceHub:','function Jgr','function D(){','var Mh=']){
  const at=c.indexOf(needle);console.log('SNIPPET',needle,at,c.slice(Math.max(0,at-500),at+1200));
  }
  console.log('TAIL',c.slice(-1800));
