@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "baselineTag": "equicord-v25-154",
+  "memoryBytes": 16777216,
+  "memoryGrowth": false,
+  "neutralEqBypass": true,
+  "idleLoudCoreParked": true,
+  "cases": [
+    {
+      "amplitude": 0,
+      "syntheticAudioSeconds": 6,
+      "baselineMedianMs": 44.9212,
+      "currentMedianMs": 17.541300000000007,
+      "ratio": 0.3904904588479383,
+      "maximumSampleDifference": 0
+    },
+    {
+      "amplitude": 0.05,
+      "syntheticAudioSeconds": 6,
+      "baselineMedianMs": 35.68790000000001,
+      "currentMedianMs": 21.12149999999997,
+      "ratio": 0.5918392508385184,
+      "maximumSampleDifference": 0
+    },
+    {
+      "amplitude": 0.98,
+      "syntheticAudioSeconds": 6,
+      "baselineMedianMs": 40.39429999999993,
+      "currentMedianMs": 33.1386,
+      "ratio": 0.8203781226559206,
+      "maximumSampleDifference": 0
+    }
+  ],
+  "realDiscord": false,
+  "totalDiscordMemoryMeasured": false
+}

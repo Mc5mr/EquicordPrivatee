@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "emptyChannelIndexRecovery": true,
+  "liveVoiceDiscovery": true,
+  "noPermissionBypass": true,
+  "allRoomScanOnlyOnRequest": true,
+  "closedCacheReleased": true,
+  "realDiscord": false
+}

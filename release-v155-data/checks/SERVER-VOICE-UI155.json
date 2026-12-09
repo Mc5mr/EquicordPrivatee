@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "twoHeaderButtons": true,
+  "permissionAware": true,
+  "keyboardAccess": true,
+  "redActiveIcons": true,
+  "explicitExperimentalLabel": true,
+  "unsupportedBridgeNoMutation": true,
+  "realOwnMemberEndpoint": true,
+  "localMuteDeafFalseWhenRequested": true,
+  "normalMuteStillWorks": true,
+  "localMutedPeersRespected": true,
+  "auxiliaryAndStreamPreserved": true,
+  "stopClearsOwnedServerState": true,
+  "stopUnhooks": true,
+  "noListenersRemain": true,
+  "realDiscord": false
+}
