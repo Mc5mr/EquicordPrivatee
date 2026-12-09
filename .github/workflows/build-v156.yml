@@ -11,8 +11,25 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - run: npm install --prefix /tmp/mc5mr-tools @electron/asar@4.2.0 esbuild@0.28.1
-      - run: node release-v156-data/inspect.mjs
+      - run: npm install --prefix /tmp/mc5mr-tools @electron/asar@4.2.0 esbuild@0.28.1 typescript@6.0.3 react@19.1.0 react-dom@19.1.0 puppeteer-core@25.2.1
+      - name: Verify detector, server flags and DSP
+        run: node release-v156-data/test.mjs
+      - name: Verify audio lifecycle and zero idle DSP allocation
+        env:
+          VOICE_TEST_DEPS: /tmp/mc5mr-tools/package.json
+          VOICE_CARDS_FOLDER: release-v156-data/VoiceCards
+        run: node release-v156-data/VoiceCards/test-runtime.mjs
+      - name: Build from the verified 155 distribution
+        run: node release-v156-data/build.mjs
+      - name: Verify controls and red flag in Chromium
+        run: node release-v156-data/test-ui.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Mc5mr-156-tested
+          path: release-v156/*
+
