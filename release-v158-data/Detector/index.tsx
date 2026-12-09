@@ -37,7 +37,7 @@ function Flag({ userId }: { userId: string }) {
         <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2h2v2l13 5-13 5v8H5V2Z" /></svg>
     </span>;
 }
-const stores = [UserStore, PermissionStore, RelationshipStore];
+const stores = () => [UserStore, PermissionStore, RelationshipStore];
 export default definePlugin({
     name: "Mc5mrFakeVoiceDetector", description: "Red flag for a speaking signal received while a peer in your current call advertises mute/deafen. Cannot detect silent listening.",
     authors: [{ name: "Mc5mr", id: 523157034141745153n }], enabledByDefault: true,
@@ -51,14 +51,14 @@ export default definePlugin({
     settingsAboutComponent: () => <p dir="rtl">تظهر الراية الحمراء بجانب الشخص فقط عند وصول إشارة كلام تتعارض مع حالة الميوت أو الدفن في مكالمتك الحالية. لا يكشف الاستماع الصامت، ولا تُعتبر الراية إثباتًا قطعيًا. تختفي عند تغيّر الحالة أو مغادرة الروم.</p>,
     start() {
         enabled = true; sync();
-        for (const store of stores) store.addChangeListener(deferredSync);
+        for (const store of stores()) store.addChangeListener(deferredSync);
         FluxDispatcher.subscribe("VOICE_STATE_UPDATES", deferredSync);
         FluxDispatcher.subscribe("CONNECTION_CLOSED", disconnected);
         FluxDispatcher.subscribe("SPEAKING", speaking);
     },
     stop() {
         enabled = false;
-        for (const store of stores) store.removeChangeListener(deferredSync);
+        for (const store of stores()) store.removeChangeListener(deferredSync);
         FluxDispatcher.unsubscribe("VOICE_STATE_UPDATES", deferredSync);
         FluxDispatcher.unsubscribe("CONNECTION_CLOSED", disconnected);
         FluxDispatcher.unsubscribe("SPEAKING", speaking);
