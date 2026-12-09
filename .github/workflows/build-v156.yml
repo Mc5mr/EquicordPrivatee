@@ -4,7 +4,7 @@ on:
     branches: [codex/release-156]
     paths: ['.github/workflows/build-v156.yml', 'release-v156-data/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,4 +37,7 @@ jobs:
         with:
           name: Mc5mr-156-tested
           path: release-v156/*
-
+      - name: Publish verified 156 and verify anonymous downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release-v156-data/publish.mjs
