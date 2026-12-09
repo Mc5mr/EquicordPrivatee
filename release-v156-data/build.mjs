@@ -55,9 +55,9 @@ assert.ok(archive.length<=original.length,'Replacement must fit the existing emb
 archive=Buffer.concat([archive,Buffer.alloc(original.length-archive.length)]);fs.writeFileSync(path.join(out,'desktop.asar'),archive);
 const offset=installer.indexOf(original);assert.equal(offset,7072000);assert.equal(installer.indexOf(original,offset+1),-1);
 archive.copy(installer,offset);const digest=sha(archive);
-let count=0;for(let at=installer.indexOf(oldHash);at!==-1;at=installer.indexOf(oldHash,at+64)){installer.write(digest,at,64,'ascii');count++;}
+let count=0;for(let at=installer.indexOf(oldHash);at!==-1;at=installer.indexOf(oldHash,at+64)){if(at>=offset&&at<offset+archive.length)continue;installer.write(digest,at,64,'ascii');count++;}
 assert.ok(count>=1&&count<=8,'Embedded desktop integrity metadata found');
-let tags=0;for(let at=installer.indexOf('equicord-v25-155');at!==-1;at=installer.indexOf('equicord-v25-155',at+16)){installer.write('equicord-v25-156',at,16,'ascii');tags++;}
+let tags=0;for(let at=installer.indexOf('equicord-v25-155');at!==-1;at=installer.indexOf('equicord-v25-155',at+16)){if(at>=offset&&at<offset+archive.length)continue;installer.write('equicord-v25-156',at,16,'ascii');tags++;}
 assert.ok(tags>=1,'Installer update tag was embedded');
 assert.equal(installer.length,65437696);assert.equal(sha(installer.subarray(offset,offset+archive.length)),digest);
 fs.writeFileSync(path.join(out,'Mc5mr-Equicord-Installer.exe'),installer);
