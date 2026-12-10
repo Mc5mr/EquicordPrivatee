@@ -13,7 +13,8 @@ assert.equal(t.packet('a',1,'default',2000),true);assert.equal(t.get('a').kind,'
 assert.equal(t.packet('a',1,'default',2200),false,'No duplicate renders');
 assert.ok(t.sync('room',[{id:'a',muted:false,deafened:false}],2300).has('a'));assert.equal(t.get('a'),undefined);
 assert.equal(t.packet('a',1,'default',4000),false,'Unmuted speech never flags');
-t.sync('room',[{id:'a',muted:true,deafened:true}],5000);assert.equal(t.packet('a',1,'default',5800),true);assert.equal(t.get('a').kind,'deaf');
+t.sync('room',[{id:'a',muted:true,deafened:true}],5000);assert.equal(t.packet('a',1,'default',5800),false);assert.equal(t.get('a'),undefined);
+t.sync('room',[{id:'a',muted:false,deafened:true}],5900);assert.equal(t.packet('a',1,'default',6800),false);assert.equal(t.get('a'),undefined);
 assert.ok(t.sync('new-room',[],6000).has('a'));assert.equal(t.peers.size,0,'Room leave clears evidence');
 t.sync('room',Array.from({length:2000},(_,i)=>({id:String(i),muted:true,deafened:false})),7000);assert.equal(t.peers.size,500);
 console.log('PASS detector: transition grace, no stale speaking bit, contextual scope, current state reset, bounded memory, no polling');
