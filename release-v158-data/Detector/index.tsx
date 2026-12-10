@@ -15,7 +15,7 @@ function sync() {
     const visible = !!channel && PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel);
     const peers = id && visible ? Object.values(VoiceStateStore.getVoiceStatesForChannel(id))
         .filter(s => s.userId !== account && !RelationshipStore.isBlocked(s.userId))
-        .map(s => ({ id: s.userId, muted: !!(s.selfMute || s.mute), deafened: !!(s.selfDeaf || s.deaf) })) : [];
+        .map(s => ({ id: s.userId, muted: !!s.selfMute && !s.mute && !s.deaf, deafened: !!(s.selfDeaf || s.deaf) })) : [];
     for (const user of tracker.sync(id && visible ? id : "", peers, Date.now())) emit(user);
 }
 const deferredSync = () => FluxDispatcher.wait(sync);
@@ -32,14 +32,14 @@ function Flag({ userId }: { userId: string }) {
     const snapshot = React.useCallback(() => enabled ? tracker.get(userId)?.kind ?? "" : "", [userId]);
     const kind = React.useSyncExternalStore(subscribe, snapshot, snapshot);
     if (!kind) return null;
-    const title = kind === "deaf" ? "رُصدت إشارة كلام أثناء ظهور الدفن؛ لا تثبت أنه يستمع." : "رُصدت إشارة كلام أثناء ظهور الميوت؛ تعارض محتمل في الحالة.";
+    const title = "رُصدت إشارة كلام أثناء ظهور الميوت الذاتي؛ تعارض محتمل وليس إثباتًا.";
     return <span className="mc5mr-voice-flag" title={title} aria-label={title} role="img" style={{ display: "inline-flex", color: "#f04747", marginInlineStart: 5, verticalAlign: "middle", flexShrink: 0 }}>
         <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2h2v2l13 5-13 5v8H5V2Z" /></svg>
     </span>;
 }
 const stores = () => [UserStore, PermissionStore, RelationshipStore];
 export default definePlugin({
-    name: "Mc5mrFakeVoiceDetector", description: "Red flag for a speaking signal received while a peer in your current call advertises mute/deafen. Cannot detect silent listening.",
+    name: "Mc5mrFakeVoiceDetector", description: "Flag a possible self-mute/speaking conflict only; never infer listening or flag server moderation.",
     authors: [{ name: "Mc5mr", id: 523157034141745153n }], enabledByDefault: true,
     dependencies: ["MemberListDecoratorsAPI"],
     patches: [{ find: ".VOICE_PANEL}}", replacement: {
@@ -48,7 +48,7 @@ export default definePlugin({
     } }],
     renderFlag(user: any) { return user?.id ? <Flag userId={user.id} /> : null; },
     renderMemberListDecorator({ user }: any) { return user?.id ? <Flag userId={user.id} /> : null; },
-    settingsAboutComponent: () => <p dir="rtl">تظهر الراية الحمراء بجانب الشخص فقط عند وصول إشارة كلام تتعارض مع حالة الميوت أو الدفن في مكالمتك الحالية. لا يكشف الاستماع الصامت، ولا تُعتبر الراية إثباتًا قطعيًا. تختفي عند تغيّر الحالة أو مغادرة الروم.</p>,
+    settingsAboutComponent: () => <p dir="rtl">تظهر الراية الحمراء بجانب الشخص فقط عند وصول إشارة كلام تتعارض مع حالة الميوت الذاتي في مكالمتك الحالية. لا تظهر الراية بسبب دفن أو ميوت السيرفر، ولا يمكن استنتاج الاستماع من إشارة الكلام. الراية ليست إثباتًا قطعيًا. تختفي عند تغيّر الحالة أو مغادرة الروم.</p>,
     start() {
         enabled = true; sync();
         for (const store of stores()) store.addChangeListener(deferredSync);
