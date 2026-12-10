@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Mc5mr. SPDX-License-Identifier: GPL-3.0-or-later */
 export type Peer = { id: string; muted: boolean; deafened: boolean };
-export type Evidence = { kind: "mute" | "deaf"; at: number };
+export type Evidence = { kind: "mute"; at: number };
 type Entry = Peer & { since: number; evidence?: Evidence };
 export class Tracker {
     channel = "";
@@ -31,8 +31,8 @@ export class Tracker {
             (context != null && context !== "default") || (channel && channel !== this.channel)) return false;
         const peer = this.peers.get(id);
         // Ignore packets during a mute transition. A past speaking bit never becomes evidence later.
-        if (!peer || peer.evidence || !(peer.muted || peer.deafened) || now - peer.since < 700) return false;
-        peer.evidence = { kind: peer.deafened ? "deaf" : "mute", at: now };
+        if (!peer || peer.evidence || !peer.muted || peer.deafened || now - peer.since < 700) return false;
+        peer.evidence = { kind: "mute", at: now };
         return true;
     }
     get(id: string) { return this.peers.get(id)?.evidence; }
