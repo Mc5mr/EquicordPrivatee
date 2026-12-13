@@ -7,14 +7,15 @@ app.commandLine.appendSwitch("autoplay-policy","no-user-gesture-required");app.c
  const result=await win.webContents.executeJavaScript("("+String(async function(){
   const check=(condition,message)=>{if(!condition)throw Error(message);};
   const wait=async fn=>{const end=Date.now()+12000;while(!fn()){if(Date.now()>end)throw Error("WebRTC test timeout");await new Promise(r=>setTimeout(r,30));}};
-  const input=new AudioContext({sampleRate:48000});await input.resume();
+  const input=new AudioContext({sampleRate:48000,sinkId:{type:"none"}});await input.resume();
   const left=input.createOscillator(),right=input.createOscillator();left.frequency.value=440;right.frequency.value=880;
   const merge=input.createChannelMerger(2),gainLeft=input.createGain(),gainRight=input.createGain();gainLeft.gain.value=.08;gainRight.gain.value=.08;
   left.connect(gainLeft).connect(merge,0,0);right.connect(gainRight).connect(merge,0,1);left.start();right.start();
   const source=input.createMediaStreamDestination();merge.connect(source);
   let fixture=source.stream;
   const gum=async()=>fixture;const devices={getUserMedia:gum};
-  const scope={navigator:{mediaDevices:devices},RTCPeerConnection,AudioContext,MediaStream};
+  class SilentContext extends AudioContext{constructor(options={}){super({...options,sinkId:{type:"none"}});}}
+  const scope={navigator:{mediaDevices:devices},RTCPeerConnection,AudioContext:SilentContext,MediaStream};
   const engine=Stereo.createStereoEngine(scope,()=>({enabled:true,raw:false,duplicateMono:true}));
   const stream=await devices.getUserMedia({audio:{deviceId:{exact:"fixture-device"}}});
   check(engine.status().inputChannels===2,"Synthetic stereo source must retain two channels");
@@ -29,9 +30,9 @@ app.commandLine.appendSwitch("autoplay-policy","no-user-gesture-required");app.c
   const incomingNode=analysis.createMediaStreamSource(incoming),split=analysis.createChannelSplitter(2),a=analysis.createAnalyser(),b=analysis.createAnalyser(),silent=analysis.createGain();
   a.fftSize=b.fftSize=4096;silent.gain.value=0;incomingNode.connect(split);split.connect(a,0);split.connect(b,1);a.connect(silent);b.connect(silent);silent.connect(analysis.destination);
   const measure=()=>{const binsA=new Float32Array(a.frequencyBinCount),binsB=new Float32Array(b.frequencyBinCount);a.getFloatFrequencyData(binsA);b.getFloatFrequencyData(binsB);const near=(bins,hz)=>{const i=Math.round(hz*4096/analysis.sampleRate);return Math.max(...bins.slice(i-1,i+2));};return{left440:near(binsA,440),left880:near(binsA,880),right440:near(binsB,440),right880:near(binsB,880)};};
-  let levels;await wait(()=>{levels=measure();return levels.left440>levels.left880+15&&levels.right880>levels.right440+15;});
+  let levels;try{await wait(()=>{levels=measure();return levels.left440>levels.left880+15&&levels.right880>levels.right440+15;});}catch(error){throw Error(error.message+" "+JSON.stringify({levels,inputTime:input.currentTime,analysisTime:analysis.currentTime,inputState:input.state,analysisState:analysis.state,settings:stream.getAudioTracks()[0].getSettings(),offer:sender.localDescription.sdp.split("\\r\\n").filter(x=>x.startsWith("a=fmtp:")),answer:receiver.localDescription.sdp.split("\\r\\n").filter(x=>x.startsWith("a=fmtp:"))}));}
   sender.close();receiver.close();stream.getTracks().forEach(t=>t.stop());left.stop();right.stop();await input.close();await analysis.close();
-  const monoContext=new AudioContext(),monoSource=monoContext.createMediaStreamDestination();monoSource.channelCount=1;
+  const monoContext=new AudioContext({sinkId:{type:"none"}}),monoSource=monoContext.createMediaStreamDestination();monoSource.channelCount=1;
   const osc=monoContext.createOscillator();osc.connect(monoSource);osc.start();await monoContext.resume();fixture=monoSource.stream;
   const mono=await devices.getUserMedia({audio:true});check(engine.status().mode==="dual-mono","One-channel input must be labeled duplicated mono");
   check(mono.getAudioTracks()[0].getSettings().channelCount===2,"Duplicated mono must have two output channels");
