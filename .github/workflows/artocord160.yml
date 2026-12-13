@@ -1,8 +1,9 @@
-name: Build artocord 160 desktop and license service
+name: Build artocord desktop and license service
 on:
   push:
-    branches: [codex/artocord160]
+    branches: [codex/artocord160, main]
     paths: ['artocord/**', '.github/workflows/artocord160.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -34,6 +35,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
+      - name: Read release version
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath artocord/upstreams.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^[1-9][0-9]{0,5}\.0\.0$') { throw 'Use an integer release version such as 160.0.0 or 161.0.0' }
+          "ARTOCORD_VERSION=$version" | Out-File -Append $env:GITHUB_ENV
+          "ARTOCORD_RELEASE=$($version.Split('.')[0])" | Out-File -Append $env:GITHUB_ENV
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.3.9'
@@ -70,7 +78,7 @@ jobs:
       - name: Build bundled Equicord with its independent updater disabled
         working-directory: client
         env:
-          EQUICORD_HASH: artocord-v160
+          EQUICORD_HASH: artocord-v${{ env.ARTOCORD_RELEASE }}
           EQUICORD_REMOTE: Mc5mr/EquicordPrivatee
         run: pnpm build --standalone --disable-updater
       - name: Install desktop dependencies
@@ -104,12 +112,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: artocord160-windows
+          name: artocord-${{ env.ARTOCORD_VERSION }}-windows
           path: |
-            desktop/dist/artocord-Setup-160.0.0.exe
-            desktop/release/artocord-Setup-160.0.0.exe
+            desktop/dist/artocord-Setup-*.exe
+            desktop/release/artocord-Setup-*.exe
             artocord/COMPATIBILITY.json
-            desktop/dist/artocord160-verification.json
+            desktop/dist/artocord-verification.json
             desktop/dist/packaged-startup.json
             desktop/dist/antivirus-scan.json
             artocord-release/*.zip
@@ -120,11 +128,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $existing = gh release view artocord-v160 --json isDraft 2>$null
+          $tag = "artocord-v$env:ARTOCORD_RELEASE"
+          $files = @("artocord-release/artocord-Setup-$env:ARTOCORD_VERSION.exe", "artocord-release/artocord-license-service-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-corresponding-source-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-verification.json", "artocord-release/COMPATIBILITY.json", "artocord-release/README.ar.md")
+          $existing = gh release view $tag --json isDraft 2>$null
           if ($LASTEXITCODE -eq 0) {
-            if (!(($existing | ConvertFrom-Json).isDraft)) { throw 'Existing published v160 is immutable; use a new version' }
-            gh release upload artocord-v160 artocord-release/artocord-Setup-160.0.0.exe artocord-release/artocord-license-service-160.zip artocord-release/artocord-corresponding-source-160.zip artocord-release/artocord160-verification.json artocord-release/COMPATIBILITY.json artocord-release/README.ar.md --clobber
+            if (!(($existing | ConvertFrom-Json).isDraft)) { Write-Output 'This version is already published; verified artifacts are preserved without replacing it.'; exit 0 }
+            gh release upload $tag @files --clobber
           } else {
-            gh release create artocord-v160 artocord-release/artocord-Setup-160.0.0.exe artocord-release/artocord-license-service-160.zip artocord-release/artocord-corresponding-source-160.zip artocord-release/artocord160-verification.json artocord-release/COMPATIBILITY.json artocord-release/README.ar.md --draft --target "$env:GITHUB_SHA" --title 'artocord 160' --notes-file artocord/README.ar.md
+            gh release create $tag @files --draft --target "$env:GITHUB_SHA" --title "artocord $env:ARTOCORD_RELEASE" --notes-file artocord/README.ar.md
           }
           if ($LASTEXITCODE -ne 0) { throw 'Could not stage release draft' }

@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$installerFile = Join-Path $projectRoot 'desktop/dist/artocord-Setup-160.0.0.exe'
+$releaseVersion = (Get-Content -LiteralPath (Join-Path $projectRoot 'artocord/upstreams.json') -Raw | ConvertFrom-Json).version
+$releaseNumber = $releaseVersion.Split('.')[0]
+$installerFile = Join-Path $projectRoot ("desktop/dist/artocord-Setup-" + $releaseVersion + ".exe")
 $scanReport = Join-Path $projectRoot 'desktop/dist/antivirus-scan.json'
 $defenderRoot = Join-Path $env:ProgramData 'Microsoft/Windows Defender/Platform'
 $scanner = Get-ChildItem -LiteralPath $defenderRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'MpCmdRun.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

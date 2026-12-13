@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$installerPath = Join-Path $projectRoot 'desktop/dist/artocord-Setup-160.0.0.exe'
+$releaseVersion = (Get-Content -LiteralPath (Join-Path $projectRoot 'artocord/upstreams.json') -Raw | ConvertFrom-Json).version
+$releaseNumber = $releaseVersion.Split('.')[0]
+$installerPath = Join-Path $projectRoot ("desktop/dist/artocord-Setup-" + $releaseVersion + ".exe")
 $installedDirectory = Join-Path $env:LOCALAPPDATA 'Programs/artocord-ci'
 $installedExe = Join-Path $installedDirectory 'artocord.exe'
 $profileDirectory = Join-Path $env:APPDATA 'artocord'
@@ -24,7 +26,7 @@ foreach ($pass in 1..2) {
 }
 $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'artocord.lnk'
 if (!(Test-Path -LiteralPath $shortcut)) { throw 'Desktop shortcut missing' }
-if (!((Get-Item -LiteralPath $installedExe).VersionInfo.ProductVersion.StartsWith('160.0.0'))) { throw 'Wrong installed version' }
+if (!((Get-Item -LiteralPath $installedExe).VersionInfo.ProductVersion.StartsWith($releaseVersion))) { throw 'Wrong installed version' }
 node (Join-Path $PSScriptRoot 'test-packaged-startup.mjs') (Join-Path $projectRoot 'desktop') $installedExe
 if ($LASTEXITCODE -ne 0) { throw 'Installed application startup failed' }
-Write-Output 'Installer and repair verified: version 160, desktop shortcut, activation and settings preserved.'
+Write-Output "Installer and repair verified: version $releaseVersion, desktop shortcut, activation and settings preserved."
