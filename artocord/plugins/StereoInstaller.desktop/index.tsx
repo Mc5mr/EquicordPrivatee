@@ -16,18 +16,21 @@ let engine:ReturnType<typeof createStereoEngine>|undefined;
 const listeners=new Set<()=>void>();
 function notify(){for(const listener of listeners)listener();}
 function StereoIcon(props:any){return <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/></svg>;}
-const entry={key:"artocord_stereo",title:"Stereo",Component:Panel,Icon:StereoIcon};
-const section=()=>({section:"ArtocordStereo",label:"Stereo",element:Panel});
+const entry={key:"artocord_stereo",title:"Stereo Installer",Component:Panel,Icon:StereoIcon};
+const section=()=>({section:"ArtocordStereo",label:"Stereo Installer",element:Panel});
 function Panel(){
  const config=settings.use(["enabledStereo","rawInput","duplicateMono"]);
+ const [notice,setNotice]=React.useState("");
  const [,refresh]=React.useReducer((n:number)=>n+1,0);
  React.useEffect(()=>{listeners.add(refresh);return()=>{listeners.delete(refresh);};},[]);
  const status:StereoStatus=engine?.status()??{mode:"waiting",inputChannels:0,outputChannels:0,error:"",activeGraphs:0};
  const mode=status.mode==="stereo"?"مصدر ستيريو":status.mode==="dual-mono"?"أحادي موزّع على قناتين":status.mode==="mono"?"مصدر أحادي":"بانتظار المكالمة";
  return <section className="ac-stereo" dir="rtl">
-  <p className="ac-stereo-brand">ARTOCORD · AUDIO</p><h2>ستيريو داخل التطبيق</h2><p className="ac-stereo-muted">اختَر المايك من إعدادات الصوت المعتادة، ثم فعّل الستيريو هنا.</p>
+  <p className="ac-stereo-brand">ARTOCORD · AUDIO</p><h2>Stereo Installer</h2><p className="ac-stereo-muted">ثبّت تعديل الستيريو على artocord من هنا، واختَر المايك من إعدادات الصوت المعتادة.</p>
   <div className="ac-stereo-status"><span>{config.enabledStereo?"الستيريو مفعّل":"الستيريو متوقف"}</span><strong>{mode}</strong><small>قنوات المصدر: {status.inputChannels||"—"} · قنوات الإرسال المحلية: {status.outputChannels||"—"}</small></div>
-  <label className="ac-stereo-option"><span><strong>تفعيل الستيريو</strong><small>طلب قناتين من المايك والتفاوض على ستيريو Opus.</small></span><input type="checkbox" checked={config.enabledStereo} onChange={e=>{settings.store.enabledStereo=e.currentTarget.checked;}}/></label>
+  <div className="ac-stereo-target"><span>التطبيق</span><strong>artocord</strong><small>{config.enabledStereo?"Installed":"Ready to install"}</small></div>
+  <div className="ac-stereo-actions" dir="ltr"><button type="button" className="ac-stereo-install" onClick={()=>{settings.store.enabledStereo=true;setNotice("تم تطبيق الستيريو. اطلع من الروم وادخل من جديد لتفعيله على المكالمة.");}}>Install / Patch</button><button type="button" disabled={!config.enabledStereo} onClick={()=>{settings.store.enabledStereo=false;setNotice("تمت إزالة التعديل من المكالمات القادمة. اطلع من الروم وادخل من جديد.");}}>Uninstall</button></div>
+  {notice&&<p className="ac-stereo-notice" role="status">{notice}</p>}
   <label className="ac-stereo-option"><span><strong>صوت خام</strong><small>إيقاف مانع الضوضاء والصدى والكسب التلقائي عند التقاط المايك.</small></span><input type="checkbox" checked={config.rawInput} onChange={e=>{settings.store.rawInput=e.currentTarget.checked;}}/></label>
   <label className="ac-stereo-option"><span><strong>توزيع المصدر الأحادي</strong><small>نسخ الصوت نفسه يمينًا ويسارًا؛ لا يضيف فصلًا صوتيًا حقيقيًا.</small></span><input type="checkbox" checked={config.duplicateMono} onChange={e=>{settings.store.duplicateMono=e.currentTarget.checked;}}/></label>
   <p className="ac-stereo-tip">بعد تغيير الخيارات، اطلع من الروم وادخل من جديد لتطبيقها. عرض قناتين هنا يصف الصوت المحلي؛ وصول الستيريو للطرف الآخر يعتمد على تفاوض المكالمة وخادم Discord.</p>

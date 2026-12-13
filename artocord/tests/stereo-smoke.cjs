@@ -41,6 +41,8 @@ app.commandLine.appendSwitch("use-fake-device-for-media-stream");app.commandLine
   recorder.stream.getTracks().forEach(track=>track.stop());playback.pause();playback.srcObject=null;playback.remove();
   sender.close();receiver.close();stream.getTracks().forEach(t=>t.stop());left.stop();right.stop();await input.close();
   fixture=await navigator.mediaDevices.getUserMedia({audio:{channelCount:{exact:1},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  // Chromium fake devices report stereo even for an exact mono request. Shim only this fixture metadata to exercise mono conversion and real graph cleanup.
+  const monoInput=fixture.getAudioTracks()[0],monoSettings=monoInput.getSettings.bind(monoInput);monoInput.getSettings=()=>({...monoSettings(),channelCount:1});
   const mono=await devices.getUserMedia({audio:true});check(engine.status().mode==="dual-mono","One-channel input must be labeled duplicated mono: "+JSON.stringify({input:fixture.getAudioTracks()[0].getSettings(),status:engine.status(),stereoLevels:levels}));
   check(mono.getAudioTracks()[0].getSettings().channelCount===2,"Duplicated mono must have two output channels");
   const cloned=mono.getAudioTracks()[0].clone();mono.getTracks().forEach(t=>t.stop());check(engine.status().activeGraphs===1,"Cloned output must retain its source");
