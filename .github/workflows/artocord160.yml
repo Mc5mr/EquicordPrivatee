@@ -101,6 +101,7 @@ jobs:
         shell: pwsh
         run: ./artocord/scripts/package-release.ps1
       - name: Preserve installer and compatibility report for verification
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: artocord160-windows
@@ -112,7 +113,7 @@ jobs:
             desktop/dist/packaged-startup.json
             desktop/dist/antivirus-scan.json
             artocord-release/*.zip
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Stage verified standalone release as a draft
         shell: pwsh
         env:

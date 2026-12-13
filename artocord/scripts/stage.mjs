@@ -68,3 +68,5 @@ write(path.join(repo,'artocord/COMPATIBILITY.json'),JSON.stringify(report,null,2
 const desktopConstants=path.join(desktop,'src/main/constants.ts');write(desktopConstants,read(desktopConstants).replaceAll('equibop-','artocord-').replaceAll('equibop.sock','artocord.sock'));
 
 copy(path.join(home,"third_party/venmic/module.d.ts"),path.join(desktop,"src/venmic-types.d.ts"));
+
+const rendererBrand=path.join(desktop,"src/renderer/index.ts");write(rendererBrand,read(rendererBrand).replaceAll('"Equibop Settings"','"artocord Settings"'));

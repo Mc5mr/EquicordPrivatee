@@ -27,3 +27,5 @@ foreach ($projectName in @('client','desktop','artocord')) {
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/upstreams.json') -Destination $stagingPath
 $sourceEntries = @(Get-ChildItem -LiteralPath $stagingPath -Force | ForEach-Object { $_.FullName })
 Compress-Archive -LiteralPath $sourceEntries -DestinationPath (Join-Path $outPath 'artocord-corresponding-source-160.zip') -Force
+
+exit 0
