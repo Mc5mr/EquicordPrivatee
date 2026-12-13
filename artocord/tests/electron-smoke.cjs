@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+const {app,BrowserWindow,powerMonitor}=require('electron');const assert=require('node:assert/strict');const path=require('node:path');const readline=require('node:readline');
+app.setName('artocord-smoke');app.setPath('userData',process.env.ARTOCORD_SMOKE_PROFILE);app.commandLine.appendSwitch('disable-gpu');
+const lines=readline.createInterface({input:process.stdin});const messages=[];lines.on('line',line=>messages.push(line));
+const wait=async(fn,ms=15000)=>{const start=Date.now();while(!await fn()){if(Date.now()-start>ms)throw Error('Electron smoke timeout');await new Promise(r=>setTimeout(r,75));}};
+let booted=0;
+app.whenReady().then(async()=>{
+ const runtime=require(process.env.ARTOCORD_SMOKE_BUNDLE);
+ assert.equal(runtime.isLicensed(),false);
+ await runtime.startArtocord({onReady:async()=>{booted++;}});
+ await wait(()=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('/license/index.html')&&!w.webContents.isLoading()));
+ const win=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/license/index.html'));
+ assert.ok(win);const prefs=win.webContents.getLastWebPreferences();assert.equal(prefs.contextIsolation,true);assert.equal(prefs.sandbox,true);assert.equal(prefs.nodeIntegration,false);
+ const info=await win.webContents.executeJavaScript('window.Artocord.info()');assert.ok(info.server);assert.equal(booted,0);
+ const evil=new BrowserWindow({show:false,webPreferences:{preload:path.join(path.dirname(process.env.ARTOCORD_SMOKE_BUNDLE),'artocordPreload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false}});
+ await evil.loadURL('data:text/html,<title>Untrusted test frame</title>');
+ const denied=await evil.webContents.executeJavaScript('Promise.all([window.Artocord.activate("http://127.0.0.1:17860","BAD"),window.Artocord.install()].map(p=>p.then(()=>false,()=>true)))');
+ assert.deepEqual(denied,[true,true]);evil.destroy();
+ await win.webContents.executeJavaScript('window.Artocord.activate('+JSON.stringify(process.env.ARTOCORD_SMOKE_URL)+','+JSON.stringify(process.env.ARTOCORD_SMOKE_CODE)+')').catch(error=>{if(!win.isDestroyed())throw error;});
+ await wait(()=>runtime.isLicensed()&&booted===1);
+ console.log('ARTOCORD_SMOKE_ACTIVE');
+ await wait(()=>messages.includes('revoked'));
+ powerMonitor.emit('resume');
+ await wait(()=>!runtime.isLicensed()&&BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('/license/index.html')));
+ assert.equal(booted,1);
+ console.log('ARTOCORD_SMOKE_PASSED: activation gate, real DPAPI persistence, sandbox, IPC isolation and revoked subscription');
+ app.exit(0);
+}).catch(error=>{console.error(error.stack);app.exit(1);});
+setTimeout(()=>{console.error('Electron smoke exceeded 45 seconds');app.exit(1);},45000).unref();

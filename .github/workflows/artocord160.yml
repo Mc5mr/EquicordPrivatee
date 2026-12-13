@@ -82,9 +82,13 @@ jobs:
       - name: Build desktop
         working-directory: desktop
         run: bun run build
+      - name: Test real Electron activation gate, sandbox and IPC isolation
+        run: node artocord/scripts/electron-smoke.mjs desktop
       - name: Build Windows installer
         working-directory: desktop
         run: bunx electron-builder --win nsis --x64 --publish never
+      - name: Inspect packaged application and compute installer hash
+        run: node artocord/scripts/verify-package.mjs desktop
       - name: Preserve installer and compatibility report for verification
         uses: actions/upload-artifact@v4
         with:
@@ -93,4 +97,5 @@ jobs:
             desktop/dist/artocord-Setup-160.0.0.exe
             desktop/release/artocord-Setup-160.0.0.exe
             artocord/COMPATIBILITY.json
+            desktop/dist/artocord160-verification.json
           if-no-files-found: error

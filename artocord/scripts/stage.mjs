@@ -66,3 +66,5 @@ report.notes.push('No Voice Cards, silver DSP, SpatialAudio or unverified d.zip 
 write(path.join(repo,'artocord/COMPATIBILITY.json'),JSON.stringify(report,null,2)+'\n');console.log('Prepared artocord desktop and pinned Equicord core',report.preserved.length,'legacy plugins retained;',report.excluded.length,'native-only features quarantined.');
 
 const desktopConstants=path.join(desktop,'src/main/constants.ts');write(desktopConstants,read(desktopConstants).replaceAll('equibop-','artocord-').replaceAll('equibop.sock','artocord.sock'));
+
+copy(path.join(home,"third_party/venmic/module.d.ts"),path.join(desktop,"src/venmic-types.d.ts"));

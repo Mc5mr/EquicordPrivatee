@@ -1,0 +1,1 @@
+export function filterLegacySettings(input:unknown,pluginNames?:string[]):Record<string,any>;export function migrateLegacySettings(options:{appData:string;target:string;pluginNames?:string[]}):{skipped?:boolean;version?:number;source?:string;plugins?:number;copiedCss?:number;};
