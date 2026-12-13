@@ -24,8 +24,9 @@ foreach ($pass in 1..2) {
     if ((Get-FileHash -LiteralPath $activationFile -Algorithm SHA256).Hash -ne $activationHash) { throw 'Installer changed activation storage' }
     if ((Get-FileHash -LiteralPath $settingsFile -Algorithm SHA256).Hash -ne $settingsHash) { throw 'Installer changed preferences' }
 }
-$shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'artocord.lnk'
-if (!(Test-Path -LiteralPath $shortcut)) { throw 'Desktop shortcut missing' }
+$shortcutCandidates = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')) | Where-Object { $_ } | ForEach-Object { Join-Path $_ 'artocord.lnk' }
+$shortcut = $shortcutCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (!$shortcut) { throw 'Desktop shortcut missing in both current-user and shared desktop locations' }
 if (!((Get-Item -LiteralPath $installedExe).VersionInfo.ProductVersion.StartsWith($releaseVersion))) { throw 'Wrong installed version' }
 node (Join-Path $PSScriptRoot 'test-packaged-startup.mjs') (Join-Path $projectRoot 'desktop') $installedExe
 if ($LASTEXITCODE -ne 0) { throw 'Installed application startup failed' }

@@ -1,0 +1,37 @@
+{
+  "scope": "Source review and bounded-resource tests; not a logged-in Discord memory benchmark.",
+  "removedFromBundle": [
+    "Voice Cards",
+    "silver DSP",
+    "SpatialAudio",
+    "unverified d.zip native binaries"
+  ],
+  "changes": [
+    {
+      "component": "Mc5mrFakeVoiceDetector",
+      "result": "Uses voice state and microphone speaker store events; no idle polling. Tracks at most 500 peers and clears on room/account changes."
+    },
+    {
+      "component": "StripExif",
+      "result": "Reads images serially, up to 25 MB per image; bounded pending queue. Metadata parser rejects more than 8192 chunks/segments and handles progressive JPEG metadata."
+    },
+    {
+      "component": "PanicBlur",
+      "result": "Solid local privacy shield. No continuous backdrop blur, animation loop or timer."
+    },
+    {
+      "component": "UserRadar (existing source)",
+      "result": "Reviewed lifecycle: bounded logs, 500 ms debounced persistence, no recurring polling interval; listeners and state cleaned on stop."
+    },
+    {
+      "component": "performance (existing source)",
+      "result": "Disabled by default; a blocked-message scrolling helper, not an actual RAM-cap utility."
+    }
+  ],
+  "remainingLimits": [
+    "Custom stream preview libraries can retain image data when enabled. Large image collections can increase memory use.",
+    "No real account, populated guild list, active voice call or video stream was benchmarked.",
+    "A fixed ceiling of 2000 MB is not promised."
+  ],
+  "measuredDiscordMemoryMB": null
+}
