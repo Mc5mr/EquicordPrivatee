@@ -40,9 +40,9 @@ app.commandLine.appendSwitch("use-fake-device-for-media-stream");app.commandLine
   check(levels.left440>levels.left880+15&&levels.right880>levels.right440+15,"Received stereo separation failed: "+JSON.stringify(levels));
   recorder.stream.getTracks().forEach(track=>track.stop());playback.pause();playback.srcObject=null;playback.remove();
   sender.close();receiver.close();stream.getTracks().forEach(t=>t.stop());left.stop();right.stop();await input.close();
-  const monoContext=new AudioContext({sinkId:{type:"none"}}),monoSource=monoContext.createMediaStreamDestination();monoSource.channelCount=1;
+  const monoContext=new AudioContext({sinkId:{type:"none"}}),monoSource=new MediaStreamAudioDestinationNode(monoContext,{channelCount:1,channelCountMode:"explicit"});
   const osc=monoContext.createOscillator();osc.connect(monoSource);osc.start();await monoContext.resume();fixture=monoSource.stream;
-  const mono=await devices.getUserMedia({audio:true});check(engine.status().mode==="dual-mono","One-channel input must be labeled duplicated mono");
+  const mono=await devices.getUserMedia({audio:true});check(engine.status().mode==="dual-mono","One-channel input must be labeled duplicated mono: "+JSON.stringify({input:fixture.getAudioTracks()[0].getSettings(),status:engine.status(),stereoLevels:levels}));
   check(mono.getAudioTracks()[0].getSettings().channelCount===2,"Duplicated mono must have two output channels");
   const cloned=mono.getAudioTracks()[0].clone();mono.getTracks().forEach(t=>t.stop());check(engine.status().activeGraphs===1,"Cloned output must retain its source");
   cloned.stop();check(engine.status().activeGraphs===0,"Stopping the last clone must release its audio graph");osc.stop();await monoContext.close();
