@@ -7,7 +7,7 @@ const i=map.sources.findIndex(source=>source.includes('import-plugins:~plugins')
 const registry=map.sourcesContent[i],plugins=[];
 for(const match of registry.matchAll(/\[(\w+)\.name\]\s*:\s*(\{[^\n]*?\})\s*,/g)){
  let meta;try{meta=JSON.parse(match[2]);}catch{continue;}if(!meta.folderName)continue;
- const folder=path.join(core,meta.folderName),file=[folder+'.ts',folder+'.tsx',path.join(folder,'index.ts'),path.join(folder,'index.tsx')].find(p=>fs.existsSync(p)&&fs.statSync(p).isFile());
+ const folder=path.join(core,meta.folderName),file=[folder,folder+'.ts',folder+'.tsx',path.join(folder,'index.ts'),path.join(folder,'index.tsx')].find(p=>fs.existsSync(p)&&fs.statSync(p).isFile());
  assert.ok(file,'Plugin source missing: '+meta.folderName);
  const source=fs.readFileSync(file,'utf8'),name=source.match(/definePlugin\(\{\s*["']?name["']?\s*:\s*["'\x60]([^"'\x60]+)["'\x60]/)?.[1];
  assert.ok(name,'Plugin identity missing: '+meta.folderName);plugins.push({name,folder:meta.folderName,userPlugin:!!meta.userPlugin});
