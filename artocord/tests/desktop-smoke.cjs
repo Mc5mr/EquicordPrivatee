@@ -10,7 +10,7 @@ app.commandLine.appendSwitch('disable-gpu');
 const wait = async (fn, timeout = 30000) => {
     const start = Date.now();
     while (!await fn()) {
-        if (Date.now() - start > timeout) throw Error('Full desktop startup timed out');
+        if (Date.now() - start > timeout) throw Error('Full desktop startup timed out: ' + JSON.stringify(BrowserWindow.getAllWindows().map(w => ({url:w.webContents.getURL(),visible:w.isVisible(),loading:w.webContents.isLoading()}))));
         await new Promise(resolve => setTimeout(resolve, 75));
     }
 };
@@ -31,7 +31,7 @@ app.whenReady().then(async () => {
         await activation.webContents.executeJavaScript('window.Artocord.activate('
             + JSON.stringify(process.env.ARTOCORD_DESKTOP_TEST_URL) + ','
             + JSON.stringify(process.env.ARTOCORD_DESKTOP_TEST_CODE) + ')').catch(error => {
-                if (!activation.isDestroyed()) throw error;
+                if (!/Render frame.*disposed|Object has been destroyed|WebFrameMain.*disposed/i.test(error.message)) throw error;
             });
     }
     await wait(() => BrowserWindow.getAllWindows().some(w => /^https:\/\/(?:canary\.|ptb\.)?discord\.com\//.test(w.webContents.getURL()) && w.isVisible() && !w.webContents.isLoading()));
