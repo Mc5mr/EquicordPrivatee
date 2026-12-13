@@ -33,6 +33,8 @@ Push-Location $serviceStage
 try {
     & (Join-Path $runtimeStage 'node.exe') --input-type=module -e 'await import("./server/launcher.mjs"); console.log("Bundled admin runtime and SQLite ready");'
     if ($LASTEXITCODE -ne 0) { throw 'Bundled admin runtime failed' }
+    & (Join-Path $runtimeStage 'node.exe') (Join-Path $PSScriptRoot 'test-service-package.mjs') $serviceStage
+    if ($LASTEXITCODE -ne 0) { throw 'Packaged license service integration failed' }
 } finally { Pop-Location }
 $serviceEntries = @(Get-ChildItem -LiteralPath $serviceStage -Force | ForEach-Object { $_.FullName })
 Compress-Archive -LiteralPath $serviceEntries -DestinationPath (Join-Path $outPath ("artocord-license-service-" + $releaseNumber + ".zip")) -Force
