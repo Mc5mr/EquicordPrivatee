@@ -31,9 +31,10 @@ copy(path.join(home,'common/stereo.mjs'),path.join(core,'src/userplugins/StereoI
 // Bridge the retired positional toast API used by existing plugins to the current object API.
 write(path.join(core,'src/utils/artocordToasts.ts'),`/* SPDX-License-Identifier: GPL-3.0-or-later */
 import { showToast as currentToast } from "@webpack/common";
-type LegacyToast={id?:string;text?:string;message?:string;variant?:string;type?:string;duration?:number;position?:string;};
-export function showToast(text:string|LegacyToast,type?:string,position?:string){
- const data=typeof text==="string"?{text,variant:type,position}:{...text,text:text.text??text.message??"",variant:text.variant??text.type};
+type LegacyToast={id?:string;text?:string;message?:string;variant?:string;type?:string;duration?:number;position?:string;options?:{position?:string;duration?:number;};};
+export function showToast(text:string|LegacyToast,type?:string,position?:string|{position?:string;duration?:number;}){
+ const opts=typeof position==="object"?position:{position};
+ const data=typeof text==="string"?{text,variant:type,...opts}:{...text,...text.options,text:text.text??text.message??"",variant:text.variant??text.type};
  currentToast({...data,variant:data.variant==="success"?"success":data.variant==="critical"?"critical":"default",position:data.position==="top"?"top":"bottom"});
 }
 export const Toasts={Type:{MESSAGE:"default",SUCCESS:"success",FAILURE:"critical",WARNING:"critical",INFO:"default"} as const,Position:{TOP:"top",BOTTOM:"bottom"} as const,genId:()=>crypto.randomUUID(),show:(value:LegacyToast)=>showToast(value)};
