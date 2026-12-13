@@ -1,0 +1,823 @@
+{
+  "catalog": "Names transcribed from the user's seven screenshots",
+  "date": "2026-12-13",
+  "scope": "Feature comparison, not a claim that all screenshot entries were imported or fully tested.",
+  "counts": {
+    "pending_source_or_compatibility_review": 80,
+    "existing_or_partial": 39,
+    "excluded": 14,
+    "added": 2
+  },
+  "plugins": [
+    {
+      "name": "AlwaysRight",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AISummarizer",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AIChat",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AntiLog",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AntiDMAll",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AntiDeleteMessage",
+      "status": "existing_or_partial",
+      "equivalent": "MessageLogger",
+      "reason": "Stores messages received while enabled; does not retrieve messages already deleted before receipt."
+    },
+    {
+      "name": "ArabicDiscord",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AntiStereo",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AntiNickname",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AutoCallRecorder",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AutoAFK",
+      "status": "existing_or_partial",
+      "equivalent": "DisableCallIdle / CustomIdle",
+      "reason": "Idle-disconnect behavior and presence timers exist; does not operate a collection of token accounts."
+    },
+    {
+      "name": "AudioLimiter",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AutoJoin",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AutoDisconnectAndAutoMute",
+      "status": "existing_or_partial",
+      "equivalent": "VoiceLists / VoiceLock",
+      "reason": "Existing local voice rules and rejoin tools are retained. Live reconnect repetition needs testing."
+    },
+    {
+      "name": "AutoClaim",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "Backpack",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AutoResponder",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "AutoReply",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "BulkFriendRemove",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "BetterNotifications",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "BetterNotesBox",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "ClearDMs",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "ClearActivityHistory",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "ChannelWallpaper",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "CloseGroup",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "ClientDiagnostics",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "ClearGroups",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "CopyProfileId",
+      "status": "existing_or_partial",
+      "equivalent": "ProfileId",
+      "reason": "Existing context action copies user ID."
+    },
+    {
+      "name": "CompleteDiscordQuest",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Do not add automated reward/quest falsification."
+    },
+    {
+      "name": "CompactMode",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "CustomStream",
+      "status": "existing_or_partial",
+      "equivalent": "CustomStreamPreview",
+      "reason": "Locally stored image profiles replace stream preview thumbnails; this does not change the streamed video."
+    },
+    {
+      "name": "CustomProfile",
+      "status": "existing_or_partial",
+      "equivalent": "LocalProfileCore / CopyProfile",
+      "reason": "Local profile previews and profile copy utilities; not every remote Reso profile feature is equivalent."
+    },
+    {
+      "name": "CursorBuddy",
+      "status": "existing_or_partial",
+      "equivalent": "CursorBuddy",
+      "reason": "Current upstream supplies optional animated cursor companions; keep disabled for lower rendering cost."
+    },
+    {
+      "name": "DmPurger",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "DMBomb",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Repeated unsolicited message flooding is not added."
+    },
+    {
+      "name": "Disguise",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "DynamicIsland",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "DragVoiceTiles",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "DoubleEmoji",
+      "status": "existing_or_partial",
+      "equivalent": "DoubleEmoji",
+      "reason": "Already added on the v160 review branch; retained instead of adding a second emoji picker modifier."
+    },
+    {
+      "name": "EventLogs",
+      "status": "existing_or_partial",
+      "equivalent": "EventLogs / VoiceChannelLog",
+      "reason": "Existing logs cover received voice/channel events; upstream VoiceChannelLog tracks joined channel activity."
+    },
+    {
+      "name": "EnhancedScreenshare",
+      "status": "existing_or_partial",
+      "equivalent": "LimitlessScreenshare / EquibopStreamFixes",
+      "reason": "Current desktop supplies WebRTC stream controls. Proprietary Discord native voice patches are incompatible."
+    },
+    {
+      "name": "Encryptcord",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "FakeDeafenDetector",
+      "status": "existing_or_partial",
+      "equivalent": "Mc5mrFakeVoiceDetector",
+      "reason": "Observed microphone packets can conflict with advertised self mute/deaf. Server mute/deaf is excluded. Silent listening cannot be proved."
+    },
+    {
+      "name": "FakeDeafen",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Voice controls were changed to ordinary local controls respecting moderator mute/deaf."
+    },
+    {
+      "name": "ExportDM",
+      "status": "existing_or_partial",
+      "equivalent": "DmCapture / ExportMessages",
+      "reason": "Existing export tools save history accessible to the signed-in account; no export of inaccessible conversations."
+    },
+    {
+      "name": "FakePerm",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "A local display cannot grant real server permissions. No permission bypass is added."
+    },
+    {
+      "name": "FakeFriends",
+      "status": "existing_or_partial",
+      "equivalent": "FakeFriends",
+      "reason": "Local friend list preview only."
+    },
+    {
+      "name": "FakeDM",
+      "status": "existing_or_partial",
+      "equivalent": "FakeDM",
+      "reason": "Local message preview only; no real incoming message is fabricated on the server."
+    },
+    {
+      "name": "FastDiscord",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "FakeTools",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "No spoofed server moderation, fake incoming network activity or permission bypass is added."
+    },
+    {
+      "name": "FakeSwitcher",
+      "status": "existing_or_partial",
+      "equivalent": "FakeSwitcher",
+      "reason": "Local identity preview; not a second authenticated session."
+    },
+    {
+      "name": "FixScreenshare",
+      "status": "existing_or_partial",
+      "equivalent": "StreamPlaybackFix / EquibopStreamFixes",
+      "reason": "Existing stream playback compatibility helpers; live video behavior requires testing."
+    },
+    {
+      "name": "FilterlessVoice",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "FastPing",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "FreeRooms",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "FollowUser",
+      "status": "existing_or_partial",
+      "equivalent": "FollowList / FollowVoiceUser",
+      "reason": "Existing voice-follow options; upstream documents possible repeated leave/join behavior, so they are not silently enabled."
+    },
+    {
+      "name": "FloodPanel",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Message flooding is not added."
+    },
+    {
+      "name": "HideInviteToVoice",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "GetPulled",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "GameActivitySpoofer",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "InvisibleDetector",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Offline presence does not prove absence, and receiving no presence cannot reliably reveal invisible users."
+    },
+    {
+      "name": "Impede",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "HypeSquadChanger",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "LiveWallpaper",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "LeaveAllServers",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "LastSeen",
+      "status": "existing_or_partial",
+      "equivalent": "LastActive",
+      "reason": "Reports activity observed by the client; does not reveal hidden online presence."
+    },
+    {
+      "name": "MacOSButtons",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "LoginWithToken",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "No additional token-based login/import flow is added."
+    },
+    {
+      "name": "LockGroup",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "MultiInstance",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "MessageDeleter",
+      "status": "existing_or_partial",
+      "equivalent": "DeleteMyMessages",
+      "reason": "Own-message deletion utility is already present."
+    },
+    {
+      "name": "MassDM",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "NitroSniper",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "No unattended gift interception is added."
+    },
+    {
+      "name": "MutualScanner",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Previously explicitly removed by the owner; not reintroduced from a general catalog image."
+    },
+    {
+      "name": "MuteAllServers",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "NotifyUserChanges",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "NoDMWhileStreaming",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "NoCaps",
+      "status": "existing_or_partial",
+      "equivalent": "WriteUpperCase / TextReplace",
+      "reason": "Case transformation tools already exist; names and supported direction differ."
+    },
+    {
+      "name": "PermanentUnmute",
+      "status": "existing_or_partial",
+      "equivalent": "AutoUnmute (partial)",
+      "reason": "Only permitted moderation actions are retained; not an override of a moderator's server mute."
+    },
+    {
+      "name": "PasscodeLock",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "PanicBlur",
+      "status": "added",
+      "equivalent": "",
+      "reason": "New local whole-window privacy shield; Ctrl+Alt+X, Escape; no continuous blur rendering."
+    },
+    {
+      "name": "PreviewWebsite",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "PreviewHTML",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "PlatformPlus",
+      "status": "existing_or_partial",
+      "equivalent": "PlatformIndicators",
+      "reason": "Shows platform data Discord actually provides; not all console/VR decorations can be verified."
+    },
+    {
+      "name": "ProfileDrawing",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "PrivateBrowser",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "PrevNames",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "QuickMessages",
+      "status": "existing_or_partial",
+      "equivalent": "SavedTexts",
+      "reason": "Locally saved reusable text snippets."
+    },
+    {
+      "name": "QuickDM",
+      "status": "existing_or_partial",
+      "equivalent": "OpenDmById",
+      "reason": "Open a conversation by a user ID using the normal client UI."
+    },
+    {
+      "name": "PullUser",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "RealtimeTimestamps",
+      "status": "existing_or_partial",
+      "equivalent": "MessageTimestamps / CustomTimestamps",
+      "reason": "Relative ages update once per minute; exact timestamps are available in tooltips/formats."
+    },
+    {
+      "name": "ReadReceipts",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Discord does not provide a universal remote read-receipt endpoint. No claimed hidden API is included."
+    },
+    {
+      "name": "QxChat",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SaveProfile",
+      "status": "existing_or_partial",
+      "equivalent": "ProfileSets / CopyProfile",
+      "reason": "Profile presets exist. Not every remote profile field is guaranteed portable."
+    },
+    {
+      "name": "SaveGroups",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SavedMessages",
+      "status": "existing_or_partial",
+      "equivalent": "Bookmarks",
+      "reason": "Local saved message references, rather than a new server-side private room."
+    },
+    {
+      "name": "ScreenFreeze",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SaveVideos",
+      "status": "existing_or_partial",
+      "equivalent": "DirectFileDownload / DownloadAllAttachments",
+      "reason": "Download accessible attachments through existing actions."
+    },
+    {
+      "name": "SaveThem",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SelfDestruct",
+      "status": "existing_or_partial",
+      "equivalent": "SelfDestruct",
+      "reason": "Existing own-message timed deletion utility; original messages may already have been seen or logged."
+    },
+    {
+      "name": "SecureDNS",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SecureBookmarks",
+      "status": "existing_or_partial",
+      "equivalent": "Bookmarks (partial)",
+      "reason": "Local bookmarks exist; encrypted storage and a separate PIN are not claimed."
+    },
+    {
+      "name": "SharePerms",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Custom source remains in the original repository. Permission-altering behavior needs review; not copied into standalone build."
+    },
+    {
+      "name": "SetAsProfileImage",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "ServerCloner",
+      "status": "existing_or_partial",
+      "equivalent": "ServerCloner",
+      "reason": "Existing source is retained; operations must use the account's actual permissions."
+    },
+    {
+      "name": "SilentEdit",
+      "status": "existing_or_partial",
+      "equivalent": "SilentEdit / SilentMessageCore",
+      "reason": "Existing implementation replaces an ownership-verified text message. It does not erase other users' stored copies."
+    },
+    {
+      "name": "SilentDelete",
+      "status": "existing_or_partial",
+      "equivalent": "SilentDelete / SilentMessageCore",
+      "reason": "Own-message replacement/deletion; does not defeat message logging by another client."
+    },
+    {
+      "name": "ShowID",
+      "status": "existing_or_partial",
+      "equivalent": "ProfileId",
+      "reason": "Existing user ID display/copy actions."
+    },
+    {
+      "name": "SnipeAttachments",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Deleted private media recovery is not added."
+    },
+    {
+      "name": "SmoothType",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SmartPingFilters",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SoundCordPlayer",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "SoundboardPermissionsBypass",
+      "status": "excluded",
+      "equivalent": "",
+      "reason": "Would conflict with the requirement to respect server moderation and permissions."
+    },
+    {
+      "name": "SortFriendRequests",
+      "status": "existing_or_partial",
+      "equivalent": "SortFriendRequests",
+      "reason": "Current upstream sorts by receipt date and can show dates."
+    },
+    {
+      "name": "StatusCycler",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "Stalker",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "StaffVoiceAlert",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "StreamProof",
+      "status": "existing_or_partial",
+      "equivalent": "StreamProof",
+      "reason": "Existing composer button blurs chat contents locally; not a separate view hidden only from stream viewers."
+    },
+    {
+      "name": "StreamerModeOnStream",
+      "status": "existing_or_partial",
+      "equivalent": "StreamerModeOnStream",
+      "reason": "Current upstream turns on Discord streamer mode when starting a stream."
+    },
+    {
+      "name": "StealthMode",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "TotpManager",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "Surveillance",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "StripExif",
+      "status": "added",
+      "equivalent": "",
+      "reason": "GPL metadata parser, bounded serial local upload processing; disabled by default."
+    },
+    {
+      "name": "VC-Logger",
+      "status": "existing_or_partial",
+      "equivalent": "VoiceChannelLog",
+      "reason": "Current upstream logs received joined-room events and clears its transient tracking on stop."
+    },
+    {
+      "name": "ValidSearch",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "UIOptimisations",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "VoiceIsolator",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "VoiceDictation",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "VoiceChannelSearch",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "VoiceReplayBuffer",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "VoiceRadar-Discord",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "VoiceLock",
+      "status": "existing_or_partial",
+      "equivalent": "VoiceLock",
+      "reason": "Existing channel-lock helper retained; cannot override Discord bans or server permissions."
+    },
+    {
+      "name": "youtubePlayer",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "WordBomb",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    },
+    {
+      "name": "VoiceUserSearch",
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+    }
+  ]
+}

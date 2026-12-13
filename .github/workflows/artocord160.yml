@@ -89,6 +89,11 @@ jobs:
         run: bunx electron-builder --win nsis --x64 --publish never
       - name: Inspect packaged application and compute installer hash
         run: node artocord/scripts/verify-package.mjs desktop
+      - name: Start the actual packaged executable
+        run: node artocord/scripts/test-packaged-startup.mjs desktop
+      - name: Package backend and corresponding source without owner secrets
+        shell: pwsh
+        run: ./artocord/scripts/package-release.ps1
       - name: Preserve installer and compatibility report for verification
         uses: actions/upload-artifact@v4
         with:
@@ -98,4 +103,6 @@ jobs:
             desktop/release/artocord-Setup-160.0.0.exe
             artocord/COMPATIBILITY.json
             desktop/dist/artocord160-verification.json
+            desktop/dist/packaged-startup.json
+            artocord-release/*.zip
           if-no-files-found: error
