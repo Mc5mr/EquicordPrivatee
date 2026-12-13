@@ -6,7 +6,7 @@ $outPath = Join-Path $sourceRoot 'artocord-release'
 New-Item -ItemType Directory -Path $outPath -Force | Out-Null
 $desktopOut = Join-Path $sourceRoot 'desktop/dist'
 Copy-Item -LiteralPath (Join-Path $desktopOut ("artocord-Setup-" + $releaseVersion + ".exe")) -Destination $outPath
-foreach ($reportName in @('artocord-verification.json','packaged-startup.json','antivirus-scan.json')) {
+foreach ($reportName in @('artocord-verification.json','packaged-startup.json','antivirus-scan.json','full-desktop-startup.json')) {
     Copy-Item -LiteralPath (Join-Path $desktopOut $reportName) -Destination $outPath
 }
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/COMPATIBILITY.json') -Destination $outPath

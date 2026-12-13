@@ -59,7 +59,12 @@ function arm() {
     expiryTimer = setTimeout(() => lock('تعذر تجديد التحقق من الاشتراك. اتصل بالخادم ثم حاول مجددًا.'), Math.max(1, client.deadline - client.monotonic()));
     refreshTimer = setInterval(async () => { if (!client || client.inflight) return; try { await client.refresh(); arm(); } catch (e) { lock(e.message); } }, 60000);
 }
-async function unlocked() { arm(); await onReady(); if (licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.close(); }
+async function unlocked() {
+    arm();
+    try { await onReady(); }
+    catch (error) { lock('تعذر فتح نافذة artocord: ' + error.message); throw error; }
+    if (licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.close();
+}
 export async function startArtocord(options) {
     if (started) return; started = true; onReady = options.onReady;
     updates = new UpdateManager({

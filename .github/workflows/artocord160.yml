@@ -92,6 +92,8 @@ jobs:
         run: bun run build
       - name: Test real Electron activation gate, sandbox and IPC isolation
         run: node artocord/scripts/electron-smoke.mjs desktop
+      - name: Test complete desktop startup after activation and saved-license restart
+        run: node artocord/scripts/desktop-smoke.mjs desktop
       - name: Build Windows installer
         working-directory: desktop
         run: bunx electron-builder --win nsis --x64 --publish never
@@ -119,6 +121,7 @@ jobs:
             artocord/COMPATIBILITY.json
             desktop/dist/artocord-verification.json
             desktop/dist/packaged-startup.json
+            desktop/dist/full-desktop-startup.json
             desktop/dist/antivirus-scan.json
             artocord-release/*.zip
           if-no-files-found: warn
@@ -129,7 +132,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = "artocord-v$env:ARTOCORD_RELEASE"
-          $files = @("artocord-release/artocord-Setup-$env:ARTOCORD_VERSION.exe", "artocord-release/artocord-license-service-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-corresponding-source-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-verification.json", "artocord-release/packaged-startup.json", "artocord-release/antivirus-scan.json", "artocord-release/COMPATIBILITY.json", "artocord-release/README.ar.md", "artocord-release/resostore-review.ar.md")
+          $files = @("artocord-release/artocord-Setup-$env:ARTOCORD_VERSION.exe", "artocord-release/artocord-license-service-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-corresponding-source-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-verification.json", "artocord-release/packaged-startup.json", "artocord-release/full-desktop-startup.json", "artocord-release/antivirus-scan.json", "artocord-release/COMPATIBILITY.json", "artocord-release/README.ar.md", "artocord-release/resostore-review.ar.md")
           $existing = gh release view $tag --json isDraft 2>$null
           if ($LASTEXITCODE -eq 0) {
             if (!(($existing | ConvertFrom-Json).isDraft)) { Write-Output 'This version is already published; verified artifacts are preserved without replacing it.'; exit 0 }
