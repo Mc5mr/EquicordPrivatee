@@ -14,6 +14,7 @@ const uiURL = name => 'equibop://static/artocord/' + name + '/index.html';
 const TRUST = JSON.parse(readFileSync(join(STATIC, 'trust.json'), 'utf8'));
 const STORAGE = join(app.getPath('userData'), 'activation.json');
 let client, licenseWindow, updaterWindow, onReady, refreshTimer, expiryTimer, started = false;
+let activationNotice = '';
 let update = { currentVersion: app.getVersion(), latestVersion: '', state: 'idle', progress: 0, notes: '', error: '' }, manifest, downloaded;
 const network = (...args) => net.fetch(...args);
 function storageRead() { try { const text = readFileSync(STORAGE, 'utf8'); if (text.length > 20000) throw Error(); return JSON.parse(text); } catch { return undefined; } }
@@ -38,13 +39,14 @@ function handler(name, guard, fn) { ipcMain.handle('artocord:' + name, (event, .
 function publishUpdate() { for (const window of BrowserWindow.getAllWindows()) { if (window === updaterWindow) { window.webContents.send('artocord:update', update); continue; } try { if (['discord.com','canary.discord.com','ptb.discord.com'].includes(new URL(window.webContents.getURL()).hostname)) window.webContents.send('artocord:update', update); } catch {} } }
 function setUpdate(patch) { update = { ...update, ...patch }; publishUpdate(); }
 function windowOptions(title) { return { title, width: 620, height: 650, minWidth: 480, minHeight: 500, autoHideMenuBar: true, icon: join(STATIC, 'icon.ico'), backgroundColor: '#0d1015', webPreferences: { preload: join(__dirname, 'artocordPreload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } }; }
-export function showActivation(message = '') {
-    if (licenseWindow && !licenseWindow.isDestroyed()) { licenseWindow.show(); licenseWindow.focus(); return; }
+export function showActivation(message = activationNotice) {
+    activationNotice = String(message);
+    if (licenseWindow && !licenseWindow.isDestroyed()) { if (!licenseWindow.webContents.isLoading()) licenseWindow.webContents.send('artocord:notice', activationNotice); licenseWindow.show(); licenseWindow.focus(); return; }
     licenseWindow = new BrowserWindow(windowOptions('artocord · التفعيل'));
     licenseWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     licenseWindow.webContents.on('will-navigate', event => event.preventDefault());
     licenseWindow.on('closed', () => { licenseWindow = undefined; });
-    licenseWindow.loadURL(uiURL('license')).then(() => licenseWindow?.webContents.send('artocord:notice', message)).catch(error => { console.error('artocord startup error:', error.message); app.exit(1); });
+    licenseWindow.loadURL(uiURL('license')).then(() => licenseWindow?.webContents.send('artocord:notice', activationNotice)).catch(error => { console.error('artocord startup error:', error.message); app.exit(1); });
 }
 function lock(reason) {
     client?.clear(); clearInterval(refreshTimer); clearTimeout(expiryTimer); refreshTimer = expiryTimer = undefined;
@@ -66,7 +68,7 @@ export async function startArtocord(options) {
     let error = '';
     try { const identity = createIdentity(store, safeStorage, hardwareId()); client = new LicenseClient({ identity, storage: store, secureStorage: safeStorage, publicKey: TRUST.licensePublicKey, fetch: network }); }
     catch (e) { error = e.message; }
-    handler('license-info', e => allowedWindow(e, licenseWindow, 'license'), () => ({ server: storageRead()?.server || 'http://127.0.0.1:17860', error }));
+    handler('license-info', e => allowedWindow(e, licenseWindow, 'license'), () => ({ server: storageRead()?.server || 'http://127.0.0.1:17860', error: activationNotice || error }));
     handler('activate', e => allowedWindow(e, licenseWindow, 'license'), async (url, code) => { if (!client) throw Error(error || 'تعذر فتح هوية الجهاز.'); const result = await client.activate(url, code); await unlocked(); return result; });
     handler('retry-license', e => allowedWindow(e, licenseWindow, 'license'), async () => { if (!client) throw Error(error); await client.refresh(); await unlocked(); });
     handler('open-updater', e => ownDiscord(e) || allowedWindow(e, licenseWindow, 'license'), () => showArtocordUpdater());

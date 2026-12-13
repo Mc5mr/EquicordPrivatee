@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 const {app,BrowserWindow,powerMonitor,protocol}=require('electron');const assert=require('node:assert/strict');const path=require('node:path');const fs=require('node:fs');
 protocol.registerSchemesAsPrivileged([{scheme:'equibop',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
+app.on('window-all-closed',()=>{});
 app.setName('artocord-smoke');app.setPath('userData',process.env.ARTOCORD_SMOKE_PROFILE);app.commandLine.appendSwitch('disable-gpu');
 
 const wait=async(fn,ms=15000)=>{const start=Date.now();while(!await fn()){if(Date.now()-start>ms)throw Error('Electron smoke timeout');await new Promise(r=>setTimeout(r,75));}};
@@ -8,6 +9,17 @@ let booted=0;
 app.whenReady().then(async()=>{
  const staticProtocol=require(path.join(path.dirname(process.env.ARTOCORD_SMOKE_BUNDLE),'static.cjs'));
  protocol.handle('equibop',request=>{const url=new URL(request.url);return url.hostname==='static'?staticProtocol.handleVesktopStaticProtocol(url.pathname):new Response(null,{status:404});});
+ const admin=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+ await admin.loadURL(process.env.ARTOCORD_SMOKE_URL+'/admin/');
+ await wait(()=>admin.webContents.executeJavaScript('!document.getElementById("login").hidden && !document.querySelector("#login-form button").disabled'));
+ await admin.webContents.executeJavaScript('document.getElementById("password").value='+JSON.stringify(process.env.ARTOCORD_SMOKE_ADMIN_PASSWORD)+';document.getElementById("login-form").requestSubmit()');
+ await wait(()=>admin.webContents.executeJavaScript('!document.getElementById("dashboard").hidden && document.querySelectorAll("#rows tr").length===1'));
+ await admin.webContents.executeJavaScript('document.getElementById("count").value="2";document.getElementById("label").value="CI-UI";document.getElementById("create-form").requestSubmit()');
+ await wait(()=>admin.webContents.executeJavaScript('!document.getElementById("new-codes").hidden && document.getElementById("codes").value.split("\\n").filter(Boolean).length===2 && document.querySelectorAll("#rows tr").length===3'));
+ await admin.webContents.executeJavaScript('document.getElementById("logout").click()');
+ await wait(()=>admin.webContents.executeJavaScript('!document.getElementById("login").hidden && document.getElementById("dashboard").hidden'));
+ admin.destroy();
+ console.log('ARTOCORD_ADMIN_UI_PASSED: login, create codes, list and logout');
  const runtime=require(process.env.ARTOCORD_SMOKE_BUNDLE);
  assert.equal(runtime.isLicensed(),false);
  await runtime.startArtocord({onReady:async()=>{booted++;const anchor=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});await anchor.loadURL("about:blank");}});
@@ -25,6 +37,9 @@ app.whenReady().then(async()=>{
  await wait(()=>fs.existsSync(process.env.ARTOCORD_SMOKE_ACK));
  powerMonitor.emit('resume');
  await wait(()=>!runtime.isLicensed()&&BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('/license/index.html')));
+ const lockedWindow=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/license/index.html'));
+ await wait(()=>!lockedWindow.webContents.isLoading());
+ await wait(()=>lockedWindow.webContents.executeJavaScript('document.getElementById("message").textContent.includes("الاشتراك")'));
  assert.equal(booted,1);
  console.log('ARTOCORD_SMOKE_PASSED: activation gate, real DPAPI persistence, sandbox, IPC isolation and revoked subscription');
  app.exit(0);

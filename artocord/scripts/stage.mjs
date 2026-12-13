@@ -70,3 +70,6 @@ const desktopConstants=path.join(desktop,'src/main/constants.ts');write(desktopC
 copy(path.join(home,"third_party/venmic/module.d.ts"),path.join(desktop,"src/venmic-types.d.ts"));
 
 const rendererBrand=path.join(desktop,"src/renderer/index.ts");write(rendererBrand,read(rendererBrand).replaceAll('"Equibop Settings"','"artocord Settings"'));
+
+// The installer build keeps all profiles in Roaming/artocord; native portable auto-detection relies on the original product uninstaller name.
+write(path.join(desktop,"src/main/portable.ts"),"/* Copyright (c) 2026 Vendicated, Vesktop and artocord contributors. SPDX-License-Identifier: GPL-3.0-or-later */\nexport const PORTABLE=false;\n");
