@@ -1,0 +1,26 @@
+services:
+  licensing:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://${ARTOCORD_DOMAIN:?Set ARTOCORD_DOMAIN to your domain}
+      BIND: 0.0.0.0
+      TRUST_PROXY: 'true'
+    volumes:
+      - ./private:/app/private
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      ARTOCORD_DOMAIN: ${ARTOCORD_DOMAIN:?Set ARTOCORD_DOMAIN to your domain}
+    volumes:
+      - ./server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [licensing]
+volumes:
+  caddy-data:
+  caddy-config:

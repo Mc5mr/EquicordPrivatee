@@ -1,4 +1,4 @@
-name: artocord 160 checks
+name: Build artocord 160 desktop and license service
 on:
   push:
     branches: [codex/artocord160]
@@ -21,3 +21,67 @@ jobs:
       - name: Licensing, device binding, admin security and update signature tests
         working-directory: artocord
         run: node --test tests/*.test.mjs
+  windows:
+    needs: licensing
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.9'
+      - name: Check out pinned current Equicord core
+        uses: actions/checkout@v4
+        with:
+          repository: Equicord/Equicord
+          ref: 09159f4389993358e59238000783df574d0d1f45
+          path: client
+          submodules: recursive
+          persist-credentials: false
+      - name: Check out pinned open-source desktop shell
+        uses: actions/checkout@v4
+        with:
+          repository: Equicord/Equibop
+          ref: 033422bb7431ea75791f003016613e9fb32cb464
+          path: desktop
+          submodules: recursive
+          persist-credentials: false
+      - name: Apply artocord identity, license gate, signed updater and compatible plugins
+        run: node artocord/scripts/stage.mjs client desktop
+      - name: Test licensing on Windows
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Install core dependencies
+        shell: bash
+        working-directory: client
+        run: |
+          npm install --global pnpm@12.28.0
+          pnpm install --frozen-lockfile
+      - name: Check core types
+        working-directory: client
+        run: pnpm exec tsc --noEmit
+      - name: Build bundled Equicord with its independent updater disabled
+        working-directory: client
+        env:
+          EQUICORD_HASH: artocord-v160
+          EQUICORD_REMOTE: Mc5mr/EquicordPrivatee
+        run: pnpm build --standalone --disable-updater
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: bun install --frozen-lockfile
+      - name: Check desktop types
+        working-directory: desktop
+        run: bun run testTypes
+      - name: Build desktop
+        working-directory: desktop
+        run: bun run build
+      - name: Build Windows installer
+        working-directory: desktop
+        run: bunx electron-builder --win nsis --x64 --publish never

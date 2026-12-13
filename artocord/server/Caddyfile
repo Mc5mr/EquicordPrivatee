@@ -1,0 +1,4 @@
+{$ARTOCORD_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy licensing:17860
+}

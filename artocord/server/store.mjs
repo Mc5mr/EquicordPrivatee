@@ -15,7 +15,7 @@ export class LicenseStore {
                 label TEXT NOT NULL, created INTEGER NOT NULL, days INTEGER NOT NULL DEFAULT 30, activated INTEGER, expires INTEGER,
                 device TEXT, public_key TEXT, epoch INTEGER NOT NULL DEFAULT 1, revoked INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS challenges(id TEXT PRIMARY KEY, nonce TEXT NOT NULL, purpose TEXT NOT NULL,
-                device TEXT NOT NULL, public_key TEXT NOT NULL, expires INTEGER NOT NULL);
+                device TEXT NOT NULL, public_key TEXT NOT NULL, expires INTEGER NOT NULL, client_nonce TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, time INTEGER NOT NULL, action TEXT NOT NULL, license TEXT);`);
     }
@@ -56,17 +56,17 @@ export class LicenseStore {
         else throw new ServiceError('invalid_action');
         this.audit(action, id);
     }
-    challenge({ device, publicKey, purpose }) {
-        reject(!/^[a-f0-9]{64}$/.test(device ?? '') || !['activate', 'refresh'].includes(purpose), 'invalid_device');
+    challenge({ device, publicKey, purpose, clientNonce }) {
+        reject(!/^[a-f0-9]{64}$/.test(device ?? '') || !/^[A-Za-z0-9_-]{43}$/.test(clientNonce ?? '') || !['activate', 'refresh'].includes(purpose), 'invalid_device');
         try { devicePublicKey(publicKey); } catch { throw new ServiceError('invalid_device'); }
         const now = this.clock(); this.db.prepare('DELETE FROM challenges WHERE expires<=?').run(now);
         reject(this.db.prepare('SELECT count(*) AS n FROM challenges').get().n >= 10000, 'busy', 429);
-        const challenge = { id: randomUUID(), nonce: randomBytes(32).toString('base64url'), purpose, device, publicKey, expires: now + 60000 };
-        this.db.prepare('INSERT INTO challenges VALUES(?,?,?,?,?,?)').run(challenge.id, challenge.nonce, purpose, device, publicKey, challenge.expires);
+        const challenge = { id: randomUUID(), nonce: randomBytes(32).toString('base64url'), purpose, device, publicKey, expires: now + 60000, clientNonce };
+        this.db.prepare('INSERT INTO challenges VALUES(?,?,?,?,?,?,?)').run(challenge.id, challenge.nonce, purpose, device, publicKey, challenge.expires, clientNonce);
         return challenge;
     }
     activate(body, purpose = 'activate') {
-        const c = this.db.prepare('SELECT id,nonce,purpose,device,public_key AS publicKey,expires FROM challenges WHERE id=?').get(body.challenge ?? '');
+        const c = this.db.prepare('SELECT id,nonce,purpose,device,public_key AS publicKey,expires,client_nonce AS clientNonce FROM challenges WHERE id=?').get(body.challenge ?? '');
         reject(!c || c.expires <= this.clock() || c.purpose !== purpose, 'invalid_challenge', 401);
         const raw = purpose === 'activate' ? normalizeCode(body.code) : '', target = purpose === 'activate' ? sha256(raw) : body.license;
         reject((purpose === 'activate' && !raw) || typeof target !== 'string', 'invalid_code', 401);
@@ -84,7 +84,7 @@ export class LicenseStore {
             const now = this.clock(), activated = row.activated ?? now, expires = row.expires ?? now + row.days * DAY;
             this.db.prepare('UPDATE licenses SET activated=?,expires=?,device=?,public_key=? WHERE id=?').run(activated, expires, c.device, c.publicKey, row.id);
             this.db.exec('COMMIT');
-            return signedEnvelope({ v: 1, app: APP_ID, license: row.id, device: c.device, key: sha256(c.publicKey), epoch: row.epoch,
+            return signedEnvelope({ v: 1, app: APP_ID, license: row.id, device: c.device, key: sha256(c.publicKey), epoch: row.epoch, clientNonce: c.clientNonce, challenge: c.id,
                 issuedAt: now, validUntil: Math.min(now + LEASE_MS, expires), subscriptionExpiresAt: expires }, this.config.licensePrivateKey);
         } catch (e) { this.db.exec('ROLLBACK'); throw e; }
     }

@@ -1,0 +1,9 @@
+{
+  "version": "160.0.0",
+  "release": 160,
+  "sourceBranch": "work/v160-plugin-review",
+  "sourceCommit": "3299fa28b053177e516ddb71a104803f1f4711ab",
+  "equicord": { "repository": "Equicord/Equicord", "commit": "09159f4389993358e59238000783df574d0d1f45" },
+  "desktop": { "repository": "Equicord/Equibop", "commit": "033422bb7431ea75791f003016613e9fb32cb464" },
+  "stripExif": { "repository": "pickpocketingapickpocketer/vc-stripexif", "commit": "056b2def5b3c2304f965a40a2cf1521957262435", "license": "GPL-3.0-or-later" }
+}

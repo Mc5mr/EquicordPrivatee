@@ -17,7 +17,7 @@ export function normalizeCode(value) {
 }
 export function proofPacket(challenge, target) {
     return Buffer.from(canonical({ app: APP_ID, v: 1, nonce: challenge.nonce, challenge: challenge.id,
-        purpose: challenge.purpose, device: challenge.device, publicKey: challenge.publicKey, target }));
+        purpose: challenge.purpose, device: challenge.device, publicKey: challenge.publicKey, clientNonce: challenge.clientNonce, target }));
 }
 export function signedEnvelope(value, privateKey) {
     const payload = Buffer.from(canonical(value));
@@ -36,9 +36,9 @@ export function devicePublicKey(encoded) {
     if (key.asymmetricKeyType !== 'ed25519') throw Error('Unsupported device key');
     return key;
 }
-export function verifyLease(envelope, publicKey, { device, key, now = Date.now() }) {
+export function verifyLease(envelope, publicKey, { device, key, nonce, now = Date.now() }) {
     const lease = openEnvelope(envelope, publicKey);
-    if (lease.app !== APP_ID || lease.v !== 1 || lease.device !== device || lease.key !== sha256(key)
+    if (lease.app !== APP_ID || lease.v !== 1 || lease.device !== device || lease.key !== sha256(key) || !nonce || lease.clientNonce !== nonce
         || typeof lease.license !== 'string' || !Number.isSafeInteger(lease.epoch)
         || !Number.isSafeInteger(lease.issuedAt) || !Number.isSafeInteger(lease.validUntil) || !Number.isSafeInteger(lease.subscriptionExpiresAt)
         || lease.issuedAt > now + 30000 || lease.validUntil <= now || lease.validUntil > lease.subscriptionExpiresAt

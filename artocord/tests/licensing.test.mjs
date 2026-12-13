@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import { LicenseStore } from '../server/store.mjs';
 import { createService } from '../server/main.mjs';
 import { APP_ID, DAY, sha256, normalizeCode, proofPacket, openEnvelope, verifyLease, signedEnvelope, verifyUpdate } from '../common/protocol.mjs';
 function device(seed) { const pair = generateKeyPairSync('ed25519'); return { device: sha256(seed), publicKey: pair.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), privateKey: pair.privateKey }; }
-function request(store, d, target, purpose = 'activate') { const c = store.challenge({ ...d, purpose }); return { challenge: c.id, [purpose === 'activate' ? 'code' : 'license']: target,
+function request(store, d, target, purpose = 'activate') { const c = store.challenge({ ...d, purpose, clientNonce: randomBytes(32).toString('base64url') }); return { challenge: c.id, clientNonce: c.clientNonce, [purpose === 'activate' ? 'code' : 'license']: target,
     signature: sign(null, proofPacket(c, purpose === 'activate' ? sha256(normalizeCode(target)) : target), d.privateKey).toString('base64url') }; }
 function fixture() { const dir = mkdtempSync(join(tmpdir(), 'artocord-license-')), { config } = createConfig(); let now = Date.UTC(2026, 11, 13); const file = join(dir, 'db'); const store = new LicenseStore(file, config, () => now); return { dir, file, config, store, get now() { return now; }, advance(ms) { now += ms; }, close() { store.close(); rmSync(dir, { recursive: true, force: true }); } }; }
 test('30 days start on first activation; one device and proof key; lease/expiry/server decisions', () => {
@@ -19,8 +19,8 @@ test('30 days start on first activation; one device and proof key; lease/expiry/
         const [record] = f.store.create(1, 'Subscriber'); const created = f.now;
         assert.equal(f.store.list()[0].status, 'unused'); assert.equal(f.store.copy(record.id), record.code);
         assert.ok(!readFileSync(f.file).includes(Buffer.from(normalizeCode(record.code))), 'Codes are encrypted at rest');
-        f.advance(15 * DAY); const response = f.store.activate(request(f.store, a, record.code));
-        const lease = verifyLease(response, f.config.licensePublicKey, { device: a.device, key: a.publicKey, now: f.now });
+        f.advance(15 * DAY); const activation = request(f.store, a, record.code), response = f.store.activate(activation);
+        const lease = verifyLease(response, f.config.licensePublicKey, { device: a.device, key: a.publicKey, nonce: activation.clientNonce, now: f.now });
         assert.equal(lease.subscriptionExpiresAt, f.now + 30 * DAY); assert.equal(f.store.list()[0].activated, created + 15 * DAY);
         assert.throws(() => f.store.activate(request(f.store, b, record.code)), /device_already_bound/);
         const clone = { ...device('a'), device: a.device }; assert.throws(() => f.store.activate(request(f.store, clone, record.code)), /device_already_bound/);
@@ -67,7 +67,7 @@ test('real HTTP admin sessions, CSRF, same-origin access and activation requests
         assert.equal((await post('/admin/api/licenses', { count: 1 }, { Cookie: cookie })).status, 403);
         const created = await post('/admin/api/licenses', { count: 1, label: '<img onerror=alert(1)>' }, { Cookie: cookie, 'X-Artocord-CSRF': csrf }); assert.equal(created.status, 200);
         const [record] = (await created.json()).licenses, d = device('http');
-        const challenge = await (await post('/v1/challenge', { device: d.device, publicKey: d.publicKey, purpose: 'activate' })).json();
+        const challenge = await (await post('/v1/challenge', { device: d.device, publicKey: d.publicKey, purpose: 'activate', clientNonce: randomBytes(32).toString('base64url') })).json();
         const signature = sign(null, proofPacket(challenge, sha256(normalizeCode(record.code))), d.privateKey).toString('base64url');
         const activated = await post('/v1/activate', { challenge: challenge.id, code: record.code, signature }); assert.equal(activated.status, 200);
         assert.equal(openEnvelope(await activated.json(), config.licensePublicKey).license, record.id);
