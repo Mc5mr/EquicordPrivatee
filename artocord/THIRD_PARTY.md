@@ -8,3 +8,6 @@ ResoStore screenshots describe functions. No proprietary ResoStore code or brand
 Windows build-time venmic type declarations: Vencord/venmic v7.2.5, MPL-2.0, https://github.com/Vencord/venmic/blob/v7.2.5/lib/module.d.ts . Wrapped in an ambient module declaration to type-check the upstream Linux-only feature on Windows; no Linux native library is shipped. License retained in third_party/venmic/LICENSE.
 
 BetterNotesBox restored unchanged from the existing project src/plugins/betterNotes/index.tsx: copyright 2022 Vendicated and contributors, GPL-3.0-or-later. Original author credits retained.
+
+## Bundled licensing-service runtime
+The Windows license-service ZIP includes the same Node.js 26 executable used to build and test the service. Its Node.js and bundled third-party license notices are included in runtime/LICENSE. The runtime is distributed unchanged from the official Node.js release; it is separate from the desktop application's Electron runtime.

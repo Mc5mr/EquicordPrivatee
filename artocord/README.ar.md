@@ -2,7 +2,7 @@
 هذا مجلد استكمال مشروع Mc5mr/EquicordPrivatee الحالي. يُبنى فوق سورس Equicord وEquibop المثبتين في upstreams.json، مع الإضافات المتوافقة من فرع التطوير الحالي. ليس مشروع Phoenix/Rust.
 
 ## تشغيل خادم الاشتراكات محليًا
-1. نزّل وفك artocord-license-service-160.zip كاملًا، وثبّت Node.js 26 من https://nodejs.org/ مرة واحدة.
+1. نزّل وفك artocord-license-service-160.zip كاملًا. تحتوي الحزمة على Node.js 26 داخل runtime مع رخصته؛ لا يلزم تثبيت Node.js لتشغيل Start-Admin.cmd.
 2. فك **حزمتك الخاصة** artocord-owner-keys.zip إلى مجلد private بجانب Start-Admin.cmd. يجب أن يوجد private/server.json؛ لا ترفع هذا المجلد إلى GitHub ولا ترسله للمشتركين.
 3. افتح Start-Admin.cmd بالنقر مرتين. يتحقق من تطابق مفاتيحك مع التطبيق، ويبدأ الخادم ويفتح المتصفح تلقائيًا. أبقِ نافذته مفتوحة أثناء التجربة. تشغيله مرة أخرى يفتح اللوحة الحالية إذا كانت الخدمة المطابقة تعمل بالفعل.
 4. ادخل لوحة الإدارة. كلمة دخول الإدارة موجودة في private/OWNER-README.txt. عنوان التفعيل ظاهر داخل اللوحة، مع توضيح هل هو محلي أو عام. للتشغيل اليدوي افتح PowerShell داخل الحزمة وشغّل `node server/main.mjs`.

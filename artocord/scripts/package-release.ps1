@@ -13,7 +13,29 @@ Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/COMPATIBILITY.json') -De
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/README.ar.md') -Destination (Join-Path $outPath 'README.ar.md')
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/audits/resostore-review.ar.md') -Destination $outPath
 $serverFiles = @('common','server','assets','Start-Admin.cmd','compose.yml','package.json','README.ar.md','THIRD_PARTY.md') | ForEach-Object { Join-Path $sourceRoot ('artocord/' + $_) }
-Compress-Archive -LiteralPath $serverFiles -DestinationPath (Join-Path $outPath ("artocord-license-service-" + $releaseNumber + ".zip")) -Force
+$serviceStage = Join-Path $outPath 'license-service'
+New-Item -ItemType Directory -Path $serviceStage -Force | Out-Null
+foreach ($entry in $serverFiles) { Copy-Item -LiteralPath $entry -Destination $serviceStage -Recurse -Force }
+$runtimeStage = Join-Path $serviceStage 'runtime'
+New-Item -ItemType Directory -Path $runtimeStage -Force | Out-Null
+$nodeExecutable = (Get-Command node -CommandType Application | Select-Object -First 1).Source
+$nodeVersion = & $nodeExecutable -p 'process.version'
+if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v26\.\d+\.\d+$') { throw 'The bundled license service requires the tested Node.js 26 runtime' }
+Copy-Item -LiteralPath $nodeExecutable -Destination (Join-Path $runtimeStage 'node.exe')
+$runtimeLicense = Join-Path (Split-Path -Parent $nodeExecutable) 'LICENSE'
+if (Test-Path -LiteralPath $runtimeLicense) {
+    Copy-Item -LiteralPath $runtimeLicense -Destination (Join-Path $runtimeStage 'LICENSE')
+} else {
+    Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/nodejs/node/" + $nodeVersion + "/LICENSE") -OutFile (Join-Path $runtimeStage 'LICENSE')
+}
+if ((Get-Item -LiteralPath (Join-Path $runtimeStage 'LICENSE')).Length -lt 1000) { throw 'Node.js license was not packaged' }
+Push-Location $serviceStage
+try {
+    & (Join-Path $runtimeStage 'node.exe') --input-type=module -e 'await import("./server/launcher.mjs"); console.log("Bundled admin runtime and SQLite ready");'
+    if ($LASTEXITCODE -ne 0) { throw 'Bundled admin runtime failed' }
+} finally { Pop-Location }
+$serviceEntries = @(Get-ChildItem -LiteralPath $serviceStage -Force | ForEach-Object { $_.FullName })
+Compress-Archive -LiteralPath $serviceEntries -DestinationPath (Join-Path $outPath ("artocord-license-service-" + $releaseNumber + ".zip")) -Force
 # Use a new source staging directory. Copy only corresponding source and licenses; never private files.
 $stagingPath = Join-Path $outPath 'source'
 New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
