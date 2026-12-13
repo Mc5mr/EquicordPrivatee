@@ -3,25 +3,19 @@
 export function stereoSdp(sdp) {
  if(typeof sdp!=="string") return sdp;
  const eol=sdp.includes("\r\n")?"\r\n":"\n";
- const lines=sdp.split(eol); let audio=false, opus=new Set();
- for(let i=0;i<lines.length;i++){
-  const line=lines[i];
-  if(line.startsWith("m=")){audio=line.startsWith("m=audio ");opus=new Set();}
-  if(!audio)continue;
-  const codec=line.match(/^a=rtpmap:(\d+) opus\/48000(?:\/2)?$/i);
-  if(codec)opus.add(codec[1]);
-  const fmt=line.match(/^a=fmtp:(\d+)\s+(.*)$/);
-  if(fmt&&opus.has(fmt[1])){
-   const params=fmt[2].split(";").map(x=>x.trim()).filter(x=>x&&!/^(?:sprop-)?stereo\s*=/i.test(x));
-   lines[i]="a=fmtp:"+fmt[1]+" "+[...params,"stereo=1","sprop-stereo=1"].join(";");
-  }
- }
- // An Opus rtpmap without an fmtp line is valid; add preferences in its audio section.
+ const lines=sdp.split(eol);
  let end=lines.length;
  for(let i=lines.length-1;i>=0;i--)if(lines[i].startsWith("m=")){
   if(lines[i].startsWith("m=audio ")){
-   const section=lines.slice(i,end),ids=section.map(x=>x.match(/^a=rtpmap:(\d+) opus\/48000(?:\/2)?$/i)?.[1]).filter(Boolean);
-   for(const id of ids)if(!section.some(x=>x.startsWith("a=fmtp:"+id+" ")))lines.splice(i+1,0,"a=fmtp:"+id+" stereo=1;sprop-stereo=1");
+   const section=lines.slice(i,end);
+   const ids=section.map(x=>x.match(/^a=rtpmap:(\d+) opus\/48000(?:\/2)?$/i)?.[1]).filter(Boolean);
+   for(const id of ids){
+    const at=lines.findIndex((line,j)=>j>i&&j<end&&line.startsWith("a=fmtp:"+id+" "));
+    if(at>=0){
+     const params=lines[at].slice(lines[at].indexOf(" ")+1).split(";").map(x=>x.trim()).filter(x=>x&&!/^(?:sprop-)?stereo\s*=/i.test(x));
+     lines[at]="a=fmtp:"+id+" "+[...params,"stereo=1","sprop-stereo=1"].join(";");
+    }else lines.splice(i+1,0,"a=fmtp:"+id+" stereo=1;sprop-stereo=1");
+   }
   }end=i;
  }
  return lines.join(eol);
