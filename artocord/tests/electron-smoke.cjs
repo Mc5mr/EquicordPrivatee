@@ -16,7 +16,7 @@ app.whenReady().then(async()=>{
  await evil.loadURL('data:text/html,<title>Untrusted test frame</title>');
  const denied=await evil.webContents.executeJavaScript('Promise.all([window.Artocord.activate("http://127.0.0.1:17860","BAD"),window.Artocord.install()].map(p=>p.then(()=>false,()=>true)))');
  assert.deepEqual(denied,[true,true]);evil.destroy();
- await win.webContents.executeJavaScript('window.Artocord.activate('+JSON.stringify(process.env.ARTOCORD_SMOKE_URL)+','+JSON.stringify(process.env.ARTOCORD_SMOKE_CODE)+')').catch(error=>{if(!win.isDestroyed())throw error;});
+ await win.webContents.executeJavaScript('window.Artocord.activate('+JSON.stringify(process.env.ARTOCORD_SMOKE_URL)+','+JSON.stringify(process.env.ARTOCORD_SMOKE_CODE)+')').catch(error=>{if(!runtime.isLicensed()||booted!==1)throw error;});
  await wait(()=>runtime.isLicensed()&&booted===1);
  console.log('ARTOCORD_SMOKE_ACTIVE');
  await wait(()=>messages.includes('revoked'));

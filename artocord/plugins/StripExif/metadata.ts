@@ -2,6 +2,7 @@
  * Vencord, a modification for Discord's desktop app
  * Copyright (c) 2026 Vendicated and contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
+ * artocord changes: inspect all progressive JPEG scans and bound segment/chunk counts.
  */
 
 export interface StripResult {
@@ -42,59 +43,48 @@ export function isPng(data: Uint8Array) {
  */
 export function stripJpeg(data: Uint8Array): StripResult | null {
     if (!isJpeg(data)) return null;
-
-    const DROP = new Set([0xE1 /* APP1 */, 0xEC /* APP12 */, 0xED /* APP13 */, 0xFE /* COM */]);
-
+    const DROP = new Set([0xE1, 0xEC, 0xED, 0xFE]);
     const parts: Uint8Array[] = [data.subarray(0, 2)];
-    let removed = 0;
-    let savedBytes = 0;
-    let pos = 2;
-
-    while (pos < data.length) {
+    let removed = 0, savedBytes = 0, pos = 2, segments = 0, scanned = false;
+    while (pos < data.length && ++segments <= 8192) {
         if (data[pos] !== 0xFF) return null;
-        // skip fill bytes
-        while (pos < data.length && data[pos + 1] === 0xFF) pos++;
-        const marker = data[pos + 1];
-
-        // standalone markers (no length field); should not appear here, but be safe
-        if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD9)) {
-            parts.push(data.subarray(pos, pos + 2));
-            pos += 2;
-            continue;
+        let markerAt = pos;
+        while (markerAt + 1 < data.length && data[markerAt + 1] === 0xFF) markerAt++;
+        if (markerAt + 1 >= data.length) return null;
+        const marker = data[markerAt + 1];
+        if (marker === 0xD9) {
+            if (!scanned) return null;
+            parts.push(data.subarray(pos, markerAt + 2));
+            const trailing = data.length - markerAt - 2;
+            if (trailing) { removed++; savedBytes += trailing; }
+            return {parts, removed, savedBytes};
         }
-
-        if (pos + 4 > data.length) return null;
-        const segLen = 2 + ((data[pos + 2] << 8) | data[pos + 3]);
-        const segEnd = pos + segLen;
-        if (segLen < 4 || segEnd > data.length) return null;
-
-        if (marker === 0xDA /* SOS */) {
-            // Entropy-coded data follows. Inside it, 0xFF is always escaped
-            // (FF00) or a restart marker (FFD0-D7), so the first FFD9 found is
-            // the real EOI. Cut there to drop any trailing appended data.
-            let end = data.length;
-            for (let i = segEnd; i < data.length - 1; i++) {
-                if (data[i] === 0xFF && data[i + 1] === 0xD9) {
-                    end = i + 2;
-                    break;
-                }
+        if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+            parts.push(data.subarray(pos, markerAt + 2)); pos = markerAt + 2; continue;
+        }
+        if (marker === 0xD8 || marker === 0 || markerAt + 4 > data.length) return null;
+        const size = (data[markerAt + 2] << 8) | data[markerAt + 3];
+        const segEnd = markerAt + 2 + size;
+        if (size < 2 || segEnd > data.length) return null;
+        if (marker === 0xDA) {
+            scanned = true;
+            let scanEnd = -1;
+            for (let i = segEnd; i + 1 < data.length; i++) {
+                if (data[i] !== 0xFF) continue;
+                const begin = i;
+                while (i + 1 < data.length && data[i + 1] === 0xFF) i++;
+                const next = data[i + 1];
+                if (next === 0 || (next >= 0xD0 && next <= 0xD7)) { i++; continue; }
+                scanEnd = begin; break;
             }
-            savedBytes += data.length - end;
-            if (end < data.length) removed++;
-            parts.push(data.subarray(pos, end));
-            return { parts, removed, savedBytes };
+            if (scanEnd < 0) return null;
+            parts.push(data.subarray(pos, scanEnd)); pos = scanEnd; continue;
         }
-
-        if (DROP.has(marker)) {
-            removed++;
-            savedBytes += segLen;
-        } else {
-            parts.push(data.subarray(pos, segEnd));
-        }
+        if (DROP.has(marker)) { removed++; savedBytes += segEnd - pos; }
+        else parts.push(data.subarray(pos, segEnd));
         pos = segEnd;
     }
-
-    return null; // never reached SOS: not a valid JPEG
+    return null;
 }
 
 /**
@@ -117,8 +107,9 @@ export function stripPng(data: Uint8Array): StripResult | null {
     let removed = 0;
     let savedBytes = 0;
     let pos = 8;
+    let chunks = 0;
 
-    while (pos + 12 <= data.length) {
+    while (pos + 12 <= data.length && ++chunks <= 8192) {
         const len = (data[pos] << 24 | data[pos + 1] << 16 | data[pos + 2] << 8 | data[pos + 3]) >>> 0;
         const type = String.fromCharCode(data[pos + 4], data[pos + 5], data[pos + 6], data[pos + 7]);
         const chunkEnd = pos + 12 + len;

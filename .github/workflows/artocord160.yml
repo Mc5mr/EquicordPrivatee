@@ -91,6 +91,9 @@ jobs:
         run: node artocord/scripts/verify-package.mjs desktop
       - name: Start the actual packaged executable
         run: node artocord/scripts/test-packaged-startup.mjs desktop
+      - name: Test installation, desktop shortcut, repair and activation preservation
+        shell: pwsh
+        run: ./artocord/scripts/test-installer.ps1
       - name: Package backend and corresponding source without owner secrets
         shell: pwsh
         run: ./artocord/scripts/package-release.ps1
@@ -106,3 +109,17 @@ jobs:
             desktop/dist/packaged-startup.json
             artocord-release/*.zip
           if-no-files-found: error
+      - name: Stage verified standalone release as a draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $existing = gh release view artocord-v160 --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if (!(($existing | ConvertFrom-Json).isDraft)) { throw 'Existing published v160 is immutable; use a new version' }
+            gh release upload artocord-v160 artocord-release/artocord-Setup-160.0.0.exe artocord-release/artocord-license-service-160.zip artocord-release/artocord-corresponding-source-160.zip artocord-release/artocord160-verification.json artocord-release/COMPATIBILITY.json artocord-release/README.ar.md --clobber
+          } else {
+            gh release create artocord-v160 artocord-release/artocord-Setup-160.0.0.exe artocord-release/artocord-license-service-160.zip artocord-release/artocord-corresponding-source-160.zip artocord-release/artocord160-verification.json artocord-release/COMPATIBILITY.json artocord-release/README.ar.md --draft --target "$env:GITHUB_SHA" --title 'artocord 160' --notes-file artocord/README.ar.md
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Could not stage release draft' }

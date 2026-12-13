@@ -12,7 +12,7 @@ Compress-Archive -LiteralPath $serverFiles -DestinationPath (Join-Path $outPath 
 # Use a new source staging directory. Copy only corresponding source and licenses; never private files.
 $stagingPath = Join-Path $outPath 'source'
 New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
-foreach ($projectName in @('client','desktop')) {
+foreach ($projectName in @('client','desktop','artocord')) {
     $projectRoot = Join-Path $sourceRoot $projectName
     $projectStage = Join-Path $stagingPath $projectName
     New-Item -ItemType Directory -Path $projectStage -Force | Out-Null
