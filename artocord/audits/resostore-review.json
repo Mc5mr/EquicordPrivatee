@@ -3,10 +3,10 @@
   "date": "2026-12-13",
   "scope": "Feature comparison, not a claim that all screenshot entries were imported or fully tested.",
   "counts": {
-    "pending_source_or_compatibility_review": 80,
+    "pending_source_or_compatibility_review": 79,
     "existing_or_partial": 39,
-    "excluded": 14,
-    "added": 2
+    "added": 3,
+    "excluded": 14
   },
   "plugins": [
     {
@@ -131,9 +131,9 @@
     },
     {
       "name": "BetterNotesBox",
-      "status": "pending_source_or_compatibility_review",
-      "equivalent": "",
-      "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
+      "status": "added",
+      "equivalent": "BetterNotesBox",
+      "reason": "Restored the existing GPL plugin from src/plugins/betterNotes into the standalone bundle; hides profile notes or disables their spellcheck, with original authors retained."
     },
     {
       "name": "ClearDMs",

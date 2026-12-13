@@ -7,7 +7,7 @@ let booted=0;
 app.whenReady().then(async()=>{
  const runtime=require(process.env.ARTOCORD_SMOKE_BUNDLE);
  assert.equal(runtime.isLicensed(),false);
- await runtime.startArtocord({onReady:async()=>{booted++;}});
+ await runtime.startArtocord({onReady:async()=>{booted++;const anchor=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});await anchor.loadURL("about:blank");}});
  await wait(()=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('/license/index.html')&&!w.webContents.isLoading()));
  const win=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/license/index.html'));
  assert.ok(win);const prefs=win.webContents.getLastWebPreferences();assert.equal(prefs.contextIsolation,true);assert.equal(prefs.sandbox,true);assert.equal(prefs.nodeIntegration,false);

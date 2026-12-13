@@ -6,3 +6,5 @@ StripExif metadata parsing: mint, Vendicated and contributors, GPL-3.0-or-later,
 ResoStore screenshots describe functions. No proprietary ResoStore code or branding is copied. AtlasXCORD was inspected for candidate features; no AtlasXCORD source is included in this change.
 
 Windows build-time venmic type declarations: Vencord/venmic v7.2.5, MPL-2.0, https://github.com/Vencord/venmic/blob/v7.2.5/lib/module.d.ts . Wrapped in an ambient module declaration to type-check the upstream Linux-only feature on Windows; no Linux native library is shipped. License retained in third_party/venmic/LICENSE.
+
+BetterNotesBox restored unchanged from the existing project src/plugins/betterNotes/index.tsx: copyright 2022 Vendicated and contributors, GPL-3.0-or-later. Original author credits retained.
