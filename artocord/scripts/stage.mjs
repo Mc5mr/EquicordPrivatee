@@ -31,8 +31,12 @@ copy(path.join(home,'common/stereo.mjs'),path.join(core,'src/userplugins/StereoI
 // Bridge the retired positional toast API used by existing plugins to the current object API.
 write(path.join(core,'src/utils/artocordToasts.ts'),`/* SPDX-License-Identifier: GPL-3.0-or-later */
 import { showToast as currentToast } from "@webpack/common";
-export const Toasts={Type:{MESSAGE:"default",SUCCESS:"success",FAILURE:"critical",WARNING:"critical",INFO:"default"} as const};
-export function showToast(text: string | {text?: string;message?: string;variant?: "default"|"success"|"critical";type?: string;duration?:number;},type?: string){const data=typeof text==="string"?{text,variant:type}: {text:text.text??text.message??"",variant:text.variant??text.type,duration:text.duration};currentToast({...data,variant:data.variant==="success"?"success":data.variant==="critical"?"critical":"default"});}
+type LegacyToast={id?:string;text?:string;message?:string;variant?:string;type?:string;duration?:number;position?:string;};
+export function showToast(text:string|LegacyToast,type?:string,position?:string){
+ const data=typeof text==="string"?{text,variant:type,position}:{...text,text:text.text??text.message??"",variant:text.variant??text.type};
+ currentToast({...data,variant:data.variant==="success"?"success":data.variant==="critical"?"critical":"default",position:data.position==="top"?"top":"bottom"});
+}
+export const Toasts={Type:{MESSAGE:"default",SUCCESS:"success",FAILURE:"critical",WARNING:"critical",INFO:"default"} as const,Position:{TOP:"top",BOTTOM:"bottom"} as const,genId:()=>crypto.randomUUID(),show:(value:LegacyToast)=>showToast(value)};
 `);
 for(const file of walk(path.join(core,'src/userplugins'))){if(!/\.tsx?$/.test(file))continue;let value=read(file),legacy=false;
 value=value.replace(/import\s*\{([^}]+)\}\s*from\s*["']@webpack\/common["'];/g,(full,group)=>{const names=group.split(',').map(x=>x.trim());if(!names.includes('Toasts'))return full;legacy=true;const keep=names.filter(x=>x!=='Toasts'&&x!=='showToast');return keep.length?'import { '+keep.join(', ')+' } from "@webpack/common";':'';});
