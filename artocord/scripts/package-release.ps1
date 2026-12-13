@@ -12,7 +12,7 @@ foreach ($reportName in @('artocord-verification.json','packaged-startup.json','
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/COMPATIBILITY.json') -Destination $outPath
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/README.ar.md') -Destination (Join-Path $outPath 'README.ar.md')
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/audits/resostore-review.ar.md') -Destination $outPath
-$serverFiles = @('common','server','assets','Start-Admin.cmd','compose.yml','package.json','README.ar.md','THIRD_PARTY.md') | ForEach-Object { Join-Path $sourceRoot ('artocord/' + $_) }
+$serverFiles = @('common','server','assets','Start-Admin.cmd','Start-Share.cmd','SHARE.ar.md','compose.yml','package.json','README.ar.md','THIRD_PARTY.md') | ForEach-Object { Join-Path $sourceRoot ('artocord/' + $_) }
 $serviceStage = Join-Path $outPath 'license-service'
 New-Item -ItemType Directory -Path $serviceStage -Force | Out-Null
 foreach ($entry in $serverFiles) { Copy-Item -LiteralPath $entry -Destination $serviceStage -Recurse -Force }
