@@ -38,6 +38,7 @@ app.whenReady().then(async()=>{
  const updater=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/updater/index.html'));
  const appearance=await updater.webContents.executeJavaScript('({background:getComputedStyle(document.getElementById("check")).backgroundColor,width:document.getElementById("check").getBoundingClientRect().width,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,title:document.querySelector("h1").textContent})');
  assert.equal(appearance.background,'rgb(196, 181, 253)');assert.ok(appearance.width>120);assert.equal(appearance.horizontalOverflow,false);assert.equal(appearance.title,'\u0627\u0644\u062a\u062d\u062f\u064a\u062b\u0627\u062a');
+ const preview=await updater.webContents.capturePage();console.log('ARTOCORD_UPDATER_PREVIEW:'+preview.toPNG().toString('base64'));
  console.log('ARTOCORD_UPDATER_UI_PASSED: styled buttons, Arabic heading, responsive layout and live update state');
  updater.destroy();
 
