@@ -39,7 +39,8 @@ jobs:
           git add .
           git commit -m 'Import tested Equicord source and 44 private plugins'
           git push origin HEAD:main
-  build:`n    needs: prepare
+  build:
+    needs: prepare
     if: github.event.repository.private == true
     runs-on: windows-latest
     permissions:
@@ -136,11 +137,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          BUILD_NUMBER: ${{ inputs.release_tag != '' && replace(inputs.release_tag, 'equicord-v25-', '') || github.run_number }}
+          RELEASE_TAG: ${{ inputs.release_tag || format('equicord-v25-{0}', github.run_number) }}
         run: |
           $private = gh api "repos/$env:REPOSITORY" --jq '.private'
           if ($LASTEXITCODE -ne 0 -or $private -ne 'true') { throw "Private repository verification failed" }
-          gh release create "equicord-v25-$env:BUILD_NUMBER" installer/build/Mc5mr-Equicord-Installer.exe installer/build/Mc5mr-Equicord-Installer.exe.sha256 installer/bundle/desktop.asar installer/bundle/desktop.sha256 --repo "$env:REPOSITORY" --title "Mc5mr Equicord v25" --notes "Replace legacy stereo settings with the bundled Discord Audio Collective Stereo Hub. Remove upper Follow and voice room search, and place Read All at the far left. Retain verified updates on the next full restart. Upstream stereo project is discontinued; live receiver audio compatibility remains unverified."
+          gh release create "$env:RELEASE_TAG" installer/build/Mc5mr-Equicord-Installer.exe installer/build/Mc5mr-Equicord-Installer.exe.sha256 installer/bundle/desktop.asar installer/bundle/desktop.sha256 --repo "$env:REPOSITORY" --title "Mc5mr Equicord v25" --notes "Replace legacy stereo settings with the bundled Discord Audio Collective Stereo Hub. Remove upper Follow and voice room search, and place Read All at the far left. Retain verified updates on the next full restart. Upstream stereo project is discontinued; live receiver audio compatibility remains unverified."
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish verified binaries to the account-free feed
         shell: pwsh
