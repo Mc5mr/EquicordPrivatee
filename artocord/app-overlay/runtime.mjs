@@ -2,7 +2,6 @@
 import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor } from 'electron';
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync, createReadStream } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
 import { createIdentity, LicenseClient } from './common/license-client.mjs';
@@ -11,6 +10,7 @@ import { downloadVerified } from './common/download.mjs';
 
 const FEED = 'https://raw.githubusercontent.com/Mc5mr/EquicordPrivatee/main/artocord-updates/stable.json';
 const STATIC = join(__dirname, '../../static/artocord');
+const uiURL = name => 'equibop://static/artocord/' + name + '/index.html';
 const TRUST = JSON.parse(readFileSync(join(STATIC, 'trust.json'), 'utf8'));
 const STORAGE = join(app.getPath('userData'), 'activation.json');
 let client, licenseWindow, updaterWindow, onReady, refreshTimer, expiryTimer, started = false;
@@ -29,7 +29,7 @@ function hardwareId() {
     return createHash('sha256').update('artocord-device-v1:' + match[1].toLowerCase()).digest('hex');
 }
 export const isLicensed = () => !!client?.valid();
-function allowedWindow(event, window, name) { return !!window && !window.isDestroyed() && event.sender === window.webContents && event.senderFrame === event.sender.mainFrame && event.senderFrame.url === pathToFileURL(join(STATIC, name, 'index.html')).href; }
+function allowedWindow(event, window, name) { return !!window && !window.isDestroyed() && event.sender === window.webContents && event.senderFrame === event.sender.mainFrame && event.senderFrame.url === uiURL(name); }
 function ownDiscord(event) {
     if (event.senderFrame !== event.sender.mainFrame || !BrowserWindow.fromWebContents(event.sender)) return false;
     try { return ['https://discord.com','https://canary.discord.com','https://ptb.discord.com'].includes(new URL(event.senderFrame.url).origin); } catch { return false; }
@@ -44,7 +44,7 @@ export function showActivation(message = '') {
     licenseWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     licenseWindow.webContents.on('will-navigate', event => event.preventDefault());
     licenseWindow.on('closed', () => { licenseWindow = undefined; });
-    licenseWindow.loadFile(join(STATIC, 'license/index.html')).then(() => licenseWindow?.webContents.send('artocord:notice', message));
+    licenseWindow.loadURL(uiURL('license')).then(() => licenseWindow?.webContents.send('artocord:notice', message)).catch(error => { console.error('artocord startup error:', error.message); app.exit(1); });
 }
 function lock(reason) {
     client?.clear(); clearInterval(refreshTimer); clearTimeout(expiryTimer); refreshTimer = expiryTimer = undefined;
@@ -83,7 +83,7 @@ export function showArtocordUpdater() {
     if (updaterWindow && !updaterWindow.isDestroyed()) { updaterWindow.show(); updaterWindow.focus(); return; }
     updaterWindow = new BrowserWindow(windowOptions('artocord · Updater'));
     updaterWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); updaterWindow.webContents.on('will-navigate', event => event.preventDefault());
-    updaterWindow.on('closed', () => { updaterWindow = undefined; }); updaterWindow.loadFile(join(STATIC, 'updater/index.html'));
+    updaterWindow.on('closed', () => { updaterWindow = undefined; }); updaterWindow.loadURL(uiURL('updater')).catch(error => { console.error('artocord updater window error:', error.message); if (updaterWindow && !updaterWindow.isDestroyed()) updaterWindow.destroy(); });
 }
 async function checkUpdate() {
     if (['checking','downloading','installing'].includes(update.state)) return update;

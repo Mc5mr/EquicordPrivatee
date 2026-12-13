@@ -1,7 +1,13 @@
 /* Copyright (c) 2026 Mc5mr. SPDX-License-Identifier: GPL-3.0-or-later */
 import definePlugin from "@utils/types";
-import { ChannelStore, FluxDispatcher, PermissionStore, PermissionsBits, React, RelationshipStore, UserStore, VoiceStateStore } from "@webpack/common";
+import { ChannelStore, FluxDispatcher, PermissionStore, PermissionsBits, React, RelationshipStore, SpeakingStore, UserStore, VoiceStateStore } from "@webpack/common";
 import { Tracker } from "./tracker";
+import {MicSpeakers} from "./speakers";
+const micSpeakers=new MicSpeakers();
+let attachedSpeakers: typeof SpeakingStore | undefined;
+function speakingChanged(){FluxDispatcher.wait(()=>{if(!enabled||!attachedSpeakers||owner!==UserStore.getCurrentUser()?.id)return;for(const id of micSpeakers.sample(tracker.channel,attachedSpeakers))if(tracker.packet(id,1,"default",Date.now(),tracker.channel))emit(id);});}
+function attachSpeakers(){if(!attachedSpeakers&&typeof SpeakingStore?.addChangeListener==='function'&&typeof SpeakingStore?.getSpeakers==='function'&&typeof SpeakingStore?.isSpeaking==='function'&&typeof SpeakingStore?.isSoundSharing==='function'){attachedSpeakers=SpeakingStore;micSpeakers.sample(tracker.channel,attachedSpeakers);attachedSpeakers.addChangeListener(speakingChanged);}}
+
 const tracker = new Tracker();
 const listeners = new Map<string, Set<() => void>>();
 let enabled = false, owner = "";
@@ -9,7 +15,7 @@ const emit = (id: string) => { for (const cb of listeners.get(id) ?? []) cb(); }
 function sync() {
     if (!enabled) return;
     const account = UserStore.getCurrentUser()?.id ?? "";
-    if (account !== owner) { for (const id of tracker.sync("", [], Date.now())) emit(id); owner = account; }
+    if (account !== owner) { micSpeakers.reset(); for (const id of tracker.sync("", [], Date.now())) emit(id); owner = account; }
     const id = account && VoiceStateStore.getVoiceStateForUser(account)?.channelId;
     const channel = id && ChannelStore.getChannel(id);
     const visible = !!channel && PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel);
@@ -17,9 +23,11 @@ function sync() {
         .filter(s => s.userId !== account && !RelationshipStore.isBlocked(s.userId))
         .map(s => ({ id: s.userId, muted: !!s.selfMute, deafened: !!s.selfDeaf, serverMuted: !!s.mute, serverDeafened: !!s.deaf })) : [];
     for (const user of tracker.sync(id && visible ? id : "", peers, Date.now())) emit(user);
+    attachSpeakers();
+    if(attachedSpeakers)micSpeakers.sample(tracker.channel,attachedSpeakers);
 }
 const deferredSync = () => FluxDispatcher.wait(sync);
-const disconnected = () => { for (const id of tracker.sync("", [], Date.now())) emit(id); owner = ""; };
+const disconnected = () => { micSpeakers.reset(); for (const id of tracker.sync("", [], Date.now())) emit(id); owner = ""; };
 function speaking(event: any) {
     if (!enabled || owner !== UserStore.getCurrentUser()?.id) return;
     if (tracker.packet(event?.userId, event?.speakingFlags, event?.context, Date.now(), event?.channelId)) emit(event.userId);
@@ -48,7 +56,7 @@ export default definePlugin({
     } }],
     renderFlag(user: any) { return user?.id ? <Flag userId={user.id} /> : null; },
     renderMemberListDecorator({ user }: any) { return user?.id ? <Flag userId={user.id} /> : null; },
-    settingsAboutComponent: () => <p dir="rtl">تظهر الراية الحمراء بجانب الشخص فقط عند وصول إشارة كلام تتعارض مع حالة الميوت الذاتي في مكالمتك الحالية. لا تظهر الراية بسبب دفن أو ميوت السيرفر، ولا يمكن استنتاج الاستماع من إشارة الكلام. الراية ليست إثباتًا قطعيًا. تختفي عند تغيّر الحالة أو مغادرة الروم.</p>,
+    settingsAboutComponent: () => <p dir="rtl">تظهر الراية الحمراء بجانب الشخص فقط عند وصول إشارة كلام تتعارض مع حالة الميوت أو الدفن الذاتي في مكالمتك الحالية. لا تظهر الراية بسبب دفن أو ميوت السيرفر، ولا يمكن استنتاج الاستماع من إشارة الكلام. الراية ليست إثباتًا قطعيًا. تختفي عند تغيّر الحالة أو مغادرة الروم.</p>,
     start() {
         enabled = true; sync();
         for (const store of stores()) store.addChangeListener(deferredSync);
@@ -58,6 +66,7 @@ export default definePlugin({
     },
     stop() {
         enabled = false;
+        attachedSpeakers?.removeChangeListener(speakingChanged);attachedSpeakers=undefined;micSpeakers.reset();
         for (const store of stores()) store.removeChangeListener(deferredSync);
         FluxDispatcher.unsubscribe("VOICE_STATE_UPDATES", deferredSync);
         FluxDispatcher.unsubscribe("CONNECTION_CLOSED", disconnected);

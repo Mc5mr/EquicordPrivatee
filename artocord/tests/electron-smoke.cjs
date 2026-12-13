@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-const {app,BrowserWindow,powerMonitor}=require('electron');const assert=require('node:assert/strict');const path=require('node:path');const fs=require('node:fs');
+const {app,BrowserWindow,powerMonitor,protocol}=require('electron');const assert=require('node:assert/strict');const path=require('node:path');const fs=require('node:fs');
+protocol.registerSchemesAsPrivileged([{scheme:'equibop',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
 app.setName('artocord-smoke');app.setPath('userData',process.env.ARTOCORD_SMOKE_PROFILE);app.commandLine.appendSwitch('disable-gpu');
 
 const wait=async(fn,ms=15000)=>{const start=Date.now();while(!await fn()){if(Date.now()-start>ms)throw Error('Electron smoke timeout');await new Promise(r=>setTimeout(r,75));}};
 let booted=0;
 app.whenReady().then(async()=>{
+ const staticProtocol=require(path.join(path.dirname(process.env.ARTOCORD_SMOKE_BUNDLE),'static.cjs'));
+ protocol.handle('equibop',request=>{const url=new URL(request.url);return url.hostname==='static'?staticProtocol.handleVesktopStaticProtocol(url.pathname):new Response(null,{status:404});});
  const runtime=require(process.env.ARTOCORD_SMOKE_BUNDLE);
  assert.equal(runtime.isLicensed(),false);
  await runtime.startArtocord({onReady:async()=>{booted++;const anchor=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});await anchor.loadURL("about:blank");}});
