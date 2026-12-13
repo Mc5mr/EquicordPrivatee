@@ -65,6 +65,12 @@ test('real HTTP admin sessions, CSRF, same-origin access and activation requests
         const cookie = login.headers.get('set-cookie').split(';')[0], { csrf } = await login.json();
         assert.ok(login.headers.get('set-cookie').includes('HttpOnly')); assert.ok(login.headers.get('set-cookie').includes('SameSite=Strict'));
         assert.equal((await post('/admin/api/licenses', { count: 1 }, { Cookie: cookie })).status, 403);
+        assert.equal((await fetch(base + '/admin/api/status')).status, 401);
+        const status = await (await fetch(base + '/admin/api/status', { headers: { Cookie: cookie } })).json();
+        assert.equal(status.localOnly, true); assert.equal(status.publicUrl, config.publicUrl); assert.equal(status.days, 30);
+        assert.equal(status.encryptionKey, undefined);
+        assert.equal((await fetch(base + '/admin/api/licenses?limit=101', { headers: { Cookie: cookie } })).status, 400);
+        assert.equal((await fetch(base + '/admin/api/licenses?offset=invalid', { headers: { Cookie: cookie } })).status, 400);
         const created = await post('/admin/api/licenses', { count: 1, label: '<img onerror=alert(1)>' }, { Cookie: cookie, 'X-Artocord-CSRF': csrf }); assert.equal(created.status, 200);
         const [record] = (await created.json()).licenses, d = device('http');
         const challenge = await (await post('/v1/challenge', { device: d.device, publicKey: d.publicKey, purpose: 'activate', clientNonce: randomBytes(32).toString('base64url') })).json();
@@ -72,6 +78,8 @@ test('real HTTP admin sessions, CSRF, same-origin access and activation requests
         const activated = await post('/v1/activate', { challenge: challenge.id, code: record.code, signature }); assert.equal(activated.status, 200);
         assert.equal(openEnvelope(await activated.json(), config.licensePublicKey).license, record.id);
         const list = await fetch(base + '/admin/api/licenses', { headers: { Cookie: cookie } }); const rows = (await list.json()).licenses;
+        const searched = await (await fetch(base + '/admin/api/licenses?search=' + record.id, { headers: { Cookie: cookie } })).json();
+        assert.equal(searched.total, 1); assert.equal(searched.summary.active, 1); assert.equal(searched.licenses[0].id, record.id);
         assert.equal(rows[0].status, 'active'); assert.equal(rows[0].encrypted_code, undefined); assert.equal(rows[0].code_hash, undefined);
         assert.equal((await fetch(base + '/admin/app.js')).headers.get('content-type'), 'text/javascript; charset=utf-8');
         assert.equal((await post('/admin/api/logout', {}, { Cookie: cookie, 'X-Artocord-CSRF': csrf })).status, 200);

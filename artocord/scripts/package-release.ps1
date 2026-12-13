@@ -6,10 +6,13 @@ $outPath = Join-Path $sourceRoot 'artocord-release'
 New-Item -ItemType Directory -Path $outPath -Force | Out-Null
 $desktopOut = Join-Path $sourceRoot 'desktop/dist'
 Copy-Item -LiteralPath (Join-Path $desktopOut ("artocord-Setup-" + $releaseVersion + ".exe")) -Destination $outPath
-Copy-Item -LiteralPath (Join-Path $desktopOut 'artocord-verification.json') -Destination $outPath
+foreach ($reportName in @('artocord-verification.json','packaged-startup.json','antivirus-scan.json')) {
+    Copy-Item -LiteralPath (Join-Path $desktopOut $reportName) -Destination $outPath
+}
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/COMPATIBILITY.json') -Destination $outPath
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/README.ar.md') -Destination (Join-Path $outPath 'README.ar.md')
-$serverFiles = @('common','server','compose.yml','package.json','README.ar.md','THIRD_PARTY.md') | ForEach-Object { Join-Path $sourceRoot ('artocord/' + $_) }
+Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/audits/resostore-review.ar.md') -Destination $outPath
+$serverFiles = @('common','server','assets','Start-Admin.cmd','compose.yml','package.json','README.ar.md','THIRD_PARTY.md') | ForEach-Object { Join-Path $sourceRoot ('artocord/' + $_) }
 Compress-Archive -LiteralPath $serverFiles -DestinationPath (Join-Path $outPath ("artocord-license-service-" + $releaseNumber + ".zip")) -Force
 # Use a new source staging directory. Copy only corresponding source and licenses; never private files.
 $stagingPath = Join-Path $outPath 'source'

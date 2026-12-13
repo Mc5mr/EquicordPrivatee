@@ -1,25 +1,48 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 'use strict';
 const $ = id => document.getElementById(id);
-let csrf = '', licenses = [], busy = false;
-const labels = { active: 'نشط', unused: 'غير مستخدم', expired: 'منتهٍ', revoked: 'ملغى' };
+let csrf = '', licenses = [], busy = false, offset = 0, total = 0, search = '';
+const pageSize = 50, labels = { active: 'نشط', unused: 'غير مستخدم', expired: 'منتهٍ', revoked: 'ملغى' };
 function message(value) { $('message').textContent = value; }
 async function api(path, options = {}) {
-    const response = await fetch('/admin/api/' + path, { credentials: 'same-origin', ...options,
+    const response = await fetch('/admin/api/' + path, { credentials: 'same-origin', signal: AbortSignal.timeout(15000), ...options,
         headers: { 'Content-Type': 'application/json', 'X-Artocord-CSRF': csrf, ...options.headers } });
     const result = await response.json();
-    if (!response.ok) { if (response.status === 401 && path !== 'login') view(false); throw Error(response.status === 429 ? 'محاولات كثيرة. انتظر دقيقة ثم جرّب.' : response.status === 401 ? 'بيانات الدخول غير صحيحة أو انتهت الجلسة.' : 'تعذر إكمال الطلب: ' + result.error); }
+    if (!response.ok) {
+        if (response.status === 401 && path !== 'login') view(false);
+        throw Error(response.status === 429 ? 'محاولات كثيرة. انتظر دقيقة ثم جرّب.'
+            : response.status === 401 ? 'بيانات الدخول غير صحيحة أو انتهت الجلسة.' : 'تعذر إكمال الطلب: ' + result.error);
+    }
     return result;
 }
-function view(authenticated) { $('login').hidden = authenticated; $('dashboard').hidden = !authenticated; $('logout').hidden = !authenticated; if (!authenticated) { licenses = []; csrf = ''; $('rows').replaceChildren(); $('codes').value = ''; $('new-codes').hidden = true; } }
+function controls() {
+    document.querySelectorAll('button').forEach(b => b.disabled = busy);
+    $('previous').disabled = busy || offset === 0;
+    $('next').disabled = busy || offset + pageSize >= total;
+}
+function view(authenticated) {
+    $('login').hidden = authenticated; $('dashboard').hidden = !authenticated; $('logout').hidden = !authenticated;
+    if (!authenticated) {
+        licenses = []; csrf = ''; offset = total = 0; search = ''; $('search').value = '';
+        $('rows').replaceChildren(); $('codes').value = ''; $('new-codes').hidden = true;
+        $('service-address').value = ''; $('service-note').textContent = '';
+    }
+}
 function date(value) { return value == null ? '—' : new Date(value).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short', calendar: 'gregory' }); }
-function render() {
-    $('active').textContent = licenses.filter(l => l.status === 'active').length;
-    $('unused').textContent = licenses.filter(l => l.status === 'unused').length;
-    $('ended').textContent = licenses.filter(l => ['expired', 'revoked'].includes(l.status)).length;
-    const query = $('search').value.trim().toLowerCase(), rows = licenses.filter(l => [l.id, l.label].some(x => x.toLowerCase().includes(query)));
-    $('rows').replaceChildren(); $('empty').hidden = licenses.length > 0;
-    for (const license of rows) {
+function showCopy(text, title) {
+    $('codes-title').textContent = title; $('codes').value = text; $('new-codes').hidden = false;
+}
+async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); message('تم النسخ.'); }
+    catch { showCopy(text, 'نص جاهز للنسخ'); $('codes').focus(); $('codes').select(); message('تعذر النسخ التلقائي. النص محدد؛ اضغط Ctrl+C لنسخه.'); }
+}
+function render(summary) {
+    if (summary) for (const id of ['active', 'unused', 'ended']) $(id).textContent = summary[id];
+    $('rows').replaceChildren();
+    $('empty').hidden = total > 0;
+    $('empty').textContent = search ? 'لا توجد تراخيص مطابقة للبحث.' : 'ما فيه تراخيص حتى الآن. أنشئ أول رمز من الأعلى.';
+    $('page-status').textContent = total ? (offset + 1) + '–' + Math.min(offset + licenses.length, total) + ' من ' + total : '0';
+    for (const license of licenses) {
         const tr = document.createElement('tr');
         const cell = text => { const td = document.createElement('td'); td.textContent = text; tr.append(td); return td; };
         const who = cell(license.label || 'بدون ملاحظة'), small = document.createElement('small'); small.textContent = license.id; who.append(small);
@@ -33,18 +56,47 @@ function render() {
                 if (action === 'reset-device' && !confirm('فك ارتباط الجهاز الحالي؟ سيحتاج المشترك لتفعيل الرمز مجددًا، وتبقى مدة الاشتراك الحالية كما هي.')) return;
                 if (action === 'revoke' && !confirm('إلغاء هذا الاشتراك؟')) return;
                 const result = await api('licenses/' + license.id + '/' + action, { method: 'POST', body: '{}' });
-                if (action === 'copy') { await navigator.clipboard.writeText(result.code); message('تم نسخ الرمز.'); }
+                if (action === 'copy') await copyText(result.code);
                 else { await refresh(); message('تم تنفيذ الإجراء.'); }
-            })); actions.append(button);
+            }));
+            actions.append(button);
         }
         $('rows').append(tr);
     }
+    controls();
 }
-async function refresh() { licenses = (await api('licenses')).licenses; render(); }
-async function run(task) { if (busy) return; busy = true; document.querySelectorAll('button').forEach(b => b.disabled = true); try { await task(); } catch (e) { message(e.message); } finally { busy = false; document.querySelectorAll('button').forEach(b => b.disabled = false); } }
-$('login-form').addEventListener('submit', event => { event.preventDefault(); run(async () => { const value = await api('login', { method: 'POST', body: JSON.stringify({ password: $('password').value }) }); $('password').value = ''; csrf = value.csrf; view(true); await refresh(); message(''); }); });
-$('create-form').addEventListener('submit', event => { event.preventDefault(); run(async () => { const result = await api('licenses', { method: 'POST', body: JSON.stringify({ count: Number($('count').value), label: $('label').value }) }); $('codes').value = result.licenses.map(l => l.code).join('\n'); $('new-codes').hidden = false; await refresh(); message('تم إنشاء الرموز. لم تبدأ مدة الاشتراك بعد.'); }); });
-$('copy-all').addEventListener('click', () => run(async () => { await navigator.clipboard.writeText($('codes').value); message('تم نسخ الرموز.'); }));
-$('search').addEventListener('input', render); $('refresh').addEventListener('click', () => run(refresh));
+async function refresh() {
+    const result = await api('licenses?' + new URLSearchParams({ offset, limit: pageSize, search }));
+    licenses = result.licenses; total = result.total; render(result.summary);
+}
+async function status() {
+    const value = await api('status');
+    $('service-address').value = value.publicUrl;
+    $('service-note').textContent = value.localOnly
+        ? 'هذا العنوان يعمل على جهاز الخادم فقط. تشغيل الاشتراكات على أجهزة الناس يحتاج عنوان HTTPS عامًا ثابتًا.'
+        : 'أرسل للمشترك عنوان التفعيل أعلاه والرمز فقط. أبقِ كلمة الإدارة والمفاتيح خاصة.';
+}
+async function dashboard() { view(true); await status(); await refresh(); }
+async function run(task) {
+    if (busy) return; busy = true; controls();
+    try { await task(); }
+    catch (error) { message(error.message); }
+    finally { busy = false; controls(); }
+}
+$('login-form').addEventListener('submit', event => { event.preventDefault(); run(async () => {
+    const value = await api('login', { method: 'POST', body: JSON.stringify({ password: $('password').value }) });
+    $('password').value = ''; csrf = value.csrf; await dashboard(); message('');
+}); });
+$('create-form').addEventListener('submit', event => { event.preventDefault(); run(async () => {
+    const result = await api('licenses', { method: 'POST', body: JSON.stringify({ count: Number($('count').value), label: $('label').value }) });
+    showCopy(result.licenses.map(l => l.code).join('\n'), 'الرموز الجديدة');
+    offset = 0; search = ''; $('search').value = ''; await refresh(); message('تم إنشاء الرموز. لم تبدأ مدة الاشتراك بعد.');
+}); });
+$('copy-all').addEventListener('click', () => run(() => copyText($('codes').value)));
+$('copy-address').addEventListener('click', () => run(() => copyText($('service-address').value)));
+$('search-form').addEventListener('submit', event => { event.preventDefault(); run(async () => { search = $('search').value.trim(); offset = 0; await refresh(); }); });
+$('previous').addEventListener('click', () => run(async () => { const previous = offset; offset = Math.max(0, offset - pageSize); try { await refresh(); } catch (error) { offset = previous; throw error; } }));
+$('next').addEventListener('click', () => run(async () => { const previous = offset; offset += pageSize; try { await refresh(); } catch (error) { offset = previous; throw error; } }));
+$('refresh').addEventListener('click', () => run(refresh));
 $('logout').addEventListener('click', () => run(async () => { await api('logout', { method: 'POST', body: '{}' }); view(false); message('تم تسجيل الخروج.'); }));
-run(async () => { try { csrf = (await api('session')).csrf; view(true); await refresh(); } catch { view(false); } });
+run(async () => { try { csrf = (await api('session')).csrf; await dashboard(); } catch { view(false); } });

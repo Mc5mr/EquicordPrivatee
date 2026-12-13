@@ -49,9 +49,9 @@ export function createService(config, database, { clock = Date.now } = {}) {
         res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
         if (origin.protocol === 'https:') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
         try {
-            const path = new URL(req.url, origin).pathname;
+            const requestedUrl = new URL(req.url, origin), path = requestedUrl.pathname;
             if (req.headers.origin && req.headers.origin !== origin.origin) throw new ServiceError('origin_denied', 403);
-            if (path === '/health' && req.method === 'GET') return json(res, 200, { ok: true, app: 'artocord', protocol: 1 });
+            if (path === '/health' && req.method === 'GET') return json(res, 200, { ok: true, app: 'artocord', protocol: 1, licenseKeyFingerprint: sha256(config.licensePublicKey) });
             if (req.method === 'GET' && ['/admin', '/admin/', '/admin/app.js', '/admin/style.css'].includes(path)) {
                 const name = path.endsWith('.js') ? 'app.js' : path.endsWith('.css') ? 'style.css' : 'index.html';
                 const bytes = readFileSync(join(publicDirectory, name));
@@ -78,7 +78,17 @@ export function createService(config, database, { clock = Date.now } = {}) {
                 const s = session(req, true); store.db.prepare('DELETE FROM sessions WHERE hash=?').run(s.hash);
                 return json(res, 200, { ok: true }, { 'Set-Cookie': cookie('') + '; Max-Age=0' });
             }
-            if (path === '/admin/api/licenses' && req.method === 'GET') { session(req); return json(res, 200, { licenses: store.list() }); }
+            if (path === '/admin/api/status' && req.method === 'GET') {
+                session(req); return json(res, 200, { publicUrl: origin.origin, localOnly: loopback(origin.hostname), days: 30 });
+            }
+            if (path === '/admin/api/licenses' && req.method === 'GET') {
+                session(req);
+                const value = name => { const text = requestedUrl.searchParams.get(name); return text === null ? undefined : (/^\d{1,10}$/.test(text) ? Number(text) : NaN); };
+                return json(res, 200, store.page({
+                    offset: value('offset') ?? 0, limit: value('limit') ?? 50,
+                    search: requestedUrl.searchParams.get('search') ?? ''
+                }));
+            }
             if (path === '/admin/api/licenses' && req.method === 'POST') {
                 session(req, true); const input = await body(req); return json(res, 200, { licenses: store.create(input.count ?? 1, input.label ?? '') });
             }

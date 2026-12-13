@@ -129,7 +129,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = "artocord-v$env:ARTOCORD_RELEASE"
-          $files = @("artocord-release/artocord-Setup-$env:ARTOCORD_VERSION.exe", "artocord-release/artocord-license-service-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-corresponding-source-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-verification.json", "artocord-release/COMPATIBILITY.json", "artocord-release/README.ar.md")
+          $files = @("artocord-release/artocord-Setup-$env:ARTOCORD_VERSION.exe", "artocord-release/artocord-license-service-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-corresponding-source-$env:ARTOCORD_RELEASE.zip", "artocord-release/artocord-verification.json", "artocord-release/packaged-startup.json", "artocord-release/antivirus-scan.json", "artocord-release/COMPATIBILITY.json", "artocord-release/README.ar.md", "artocord-release/resostore-review.ar.md")
           $existing = gh release view $tag --json isDraft 2>$null
           if ($LASTEXITCODE -eq 0) {
             if (!(($existing | ConvertFrom-Json).isDraft)) { Write-Output 'This version is already published; verified artifacts are preserved without replacing it.'; exit 0 }

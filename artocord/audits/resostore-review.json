@@ -3,8 +3,8 @@
   "date": "2026-12-13",
   "scope": "Feature comparison, not a claim that all screenshot entries were imported or fully tested.",
   "counts": {
-    "pending_source_or_compatibility_review": 79,
-    "existing_or_partial": 39,
+    "pending_source_or_compatibility_review": 81,
+    "existing_or_partial": 37,
     "added": 3,
     "excluded": 14
   },
@@ -41,9 +41,9 @@
     },
     {
       "name": "AntiDeleteMessage",
-      "status": "existing_or_partial",
-      "equivalent": "MessageLogger",
-      "reason": "Stores messages received while enabled; does not retrieve messages already deleted before receipt."
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "The public catalog describes an own-message deletion notice with optional resend; MessageLogger does not implement that behavior. A matching reviewed implementation has not been imported."
     },
     {
       "name": "ArabicDiscord",
@@ -71,9 +71,9 @@
     },
     {
       "name": "AutoAFK",
-      "status": "existing_or_partial",
-      "equivalent": "DisableCallIdle / CustomIdle",
-      "reason": "Idle-disconnect behavior and presence timers exist; does not operate a collection of token accounts."
+      "status": "pending_source_or_compatibility_review",
+      "equivalent": "",
+      "reason": "The public catalog describes a voice-aware automatic presence switch after inactivity. CustomIdle/DisableCallIdle are related idle controls, not a verified implementation of that behavior."
     },
     {
       "name": "AudioLimiter",
@@ -840,6 +840,11 @@
     {
       "url": "https://source.nightcord.st/nightcord/nightcord",
       "finding": "Discovered as another source for further review; its plugins have not been imported or represented as audited."
+    },
+    {
+      "url": "https://resostore.com/plugins",
+      "checked": "2026-12-13",
+      "finding": "Reviewed the public catalog descriptions to correct functional comparisons. A catalog description is not the plugin source code or evidence of runtime compatibility."
     }
   ]
 }

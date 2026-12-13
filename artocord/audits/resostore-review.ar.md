@@ -1,6 +1,15 @@
 # مقارنة صور ريسو
 
-هذه مقارنة للوظيفة المتاحة؛ لا تعني استيراد كود ResoStore أو اختبار كل إضافة بحساب حي. الإضافات التي لم يُراجع مصدر متوافق لها باقية قيد المراجعة، ولم تُضف عشوائيًا. فُحص المستودع العام resocord/Resocord؛ لا يحتوي كتالوج الصور المدفوع كحزمة مستقلة يمكن استيرادها كما هي.
+هذه مقارنة للوظيفة المتاحة؛ لا تعني استيراد كود ResoStore أو اختبار كل إضافة بحساب حي. تمت مراجعة [الوصف العام للكتالوج](https://resostore.com/plugins) في 13 ديسمبر 2026 وتصحيح المقارنات التي لا تطابق وظيفة الإضافة. الوصف العام ليس سورسًا أو إثبات توافق. تُركت الإضافات ذات المصدر أو التوافق غير المتحقق قيد المراجعة.
+
+DoubleEmoji موجودة من فرع v160 السابق؛ والإضافات المحددة كأضيفت هنا هي BetterNotesBox وPanicBlur وStripExif. أُبقيت أسماء المؤلفين وتراخيصهم.
+
+| الحالة | العدد |
+|---|---:|
+| مراجعة المصدر والتوافق لم تكتمل | 81 |
+| موجودة أو جزئية | 37 |
+| أضيفت في حزمة artocord | 3 |
+| مستبعدة | 14 |
 
 | الإضافة | الحالة | المقابل أو السبب |
 |---|---|---|
@@ -9,12 +18,12 @@
 | AIChat | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | AntiLog | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | AntiDMAll | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| AntiDeleteMessage | موجودة أو جزئية | MessageLogger: Stores messages received while enabled; does not retrieve messages already deleted before receipt. |
+| AntiDeleteMessage | مراجعة المصدر والتوافق لم تكتمل | The public catalog describes an own-message deletion notice with optional resend; MessageLogger does not implement that behavior. A matching reviewed implementation has not been imported. |
 | ArabicDiscord | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | AntiStereo | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | AntiNickname | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | AutoCallRecorder | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| AutoAFK | موجودة أو جزئية | DisableCallIdle / CustomIdle: Idle-disconnect behavior and presence timers exist; does not operate a collection of token accounts. |
+| AutoAFK | مراجعة المصدر والتوافق لم تكتمل | The public catalog describes a voice-aware automatic presence switch after inactivity. CustomIdle/DisableCallIdle are related idle controls, not a verified implementation of that behavior. |
 | AudioLimiter | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | AutoJoin | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | AutoDisconnectAndAutoMute | موجودة أو جزئية | VoiceLists / VoiceLock: Existing local voice rules and rejoin tools are retained. Live reconnect repetition needs testing. |
@@ -24,7 +33,7 @@
 | AutoReply | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | BulkFriendRemove | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | BetterNotifications | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| BetterNotesBox | أضيفت أو أعيد تضمينها | BetterNotesBox: Restored the existing GPL plugin from src/plugins/betterNotes into the standalone bundle; hides profile notes or disables their spellcheck, with original authors retained. |
+| BetterNotesBox | أضيفت في حزمة artocord | BetterNotesBox: Restored the existing GPL plugin from src/plugins/betterNotes into the standalone bundle; hides profile notes or disables their spellcheck, with original authors retained. |
 | ClearDMs | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | ClearActivityHistory | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | ChannelWallpaper | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
@@ -84,7 +93,7 @@
 | NoCaps | موجودة أو جزئية | WriteUpperCase / TextReplace: Case transformation tools already exist; names and supported direction differ. |
 | PermanentUnmute | موجودة أو جزئية | AutoUnmute (partial): Only permitted moderation actions are retained; not an override of a moderator's server mute. |
 | PasscodeLock | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| PanicBlur | أضيفت أو أعيد تضمينها | New local whole-window privacy shield; Ctrl+Alt+X, Escape; no continuous blur rendering. |
+| PanicBlur | أضيفت في حزمة artocord | New local whole-window privacy shield; Ctrl+Alt+X, Escape; no continuous blur rendering. |
 | PreviewWebsite | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | PreviewHTML | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | PlatformPlus | موجودة أو جزئية | PlatformIndicators: Shows platform data Discord actually provides; not all console/VR decorations can be verified. |
@@ -126,7 +135,7 @@
 | StealthMode | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | TotpManager | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | Surveillance | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| StripExif | أضيفت أو أعيد تضمينها | GPL metadata parser, bounded serial local upload processing; disabled by default. |
+| StripExif | أضيفت في حزمة artocord | GPL metadata parser, bounded serial local upload processing; disabled by default. |
 | VC-Logger | موجودة أو جزئية | VoiceChannelLog: Current upstream logs received joined-room events and clears its transient tracking on stop. |
 | ValidSearch | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | UIOptimisations | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |

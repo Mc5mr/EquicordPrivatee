@@ -16,10 +16,15 @@ app.whenReady().then(async()=>{
  await wait(()=>admin.webContents.executeJavaScript('!document.getElementById("dashboard").hidden && document.querySelectorAll("#rows tr").length===1'));
  await admin.webContents.executeJavaScript('document.getElementById("count").value="2";document.getElementById("label").value="CI-UI";document.getElementById("create-form").requestSubmit()');
  await wait(()=>admin.webContents.executeJavaScript('!document.getElementById("new-codes").hidden && document.getElementById("codes").value.split("\\n").filter(Boolean).length===2 && document.querySelectorAll("#rows tr").length===3'));
+ await wait(()=>admin.webContents.executeJavaScript('document.getElementById("service-address").value && document.getElementById("service-note").textContent.includes("جهاز الخادم")'));
+ await admin.webContents.executeJavaScript('document.getElementById("search").value="CI-UI";document.getElementById("search-form").requestSubmit()');
+ await wait(()=>admin.webContents.executeJavaScript('document.querySelectorAll("#rows tr").length===2 && document.getElementById("page-status").textContent.includes("2")'));
+ await admin.webContents.executeJavaScript('document.getElementById("search").value="No matching subscriber";document.getElementById("search-form").requestSubmit()');
+ await wait(()=>admin.webContents.executeJavaScript('document.querySelectorAll("#rows tr").length===0 && !document.getElementById("empty").hidden'));
  await admin.webContents.executeJavaScript('document.getElementById("logout").click()');
  await wait(()=>admin.webContents.executeJavaScript('!document.getElementById("login").hidden && document.getElementById("dashboard").hidden'));
  admin.destroy();
- console.log('ARTOCORD_ADMIN_UI_PASSED: login, create codes, list and logout');
+ console.log('ARTOCORD_ADMIN_UI_PASSED: login, create codes, local service address, server-side search, empty results and logout');
  const runtime=require(process.env.ARTOCORD_SMOKE_BUNDLE);
  assert.equal(runtime.isLicensed(),false);
  await runtime.startArtocord({onReady:async()=>{booted++;const anchor=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});await anchor.loadURL("about:blank");}});

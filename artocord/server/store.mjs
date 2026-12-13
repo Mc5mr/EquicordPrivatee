@@ -35,6 +35,23 @@ export class LicenseStore {
         return this.db.prepare('SELECT id,label,created,days,activated,expires,device,epoch,revoked FROM licenses ORDER BY created DESC LIMIT 1000').all()
             .map(row => ({ ...row, status: row.revoked ? 'revoked' : !row.activated ? 'unused' : row.expires <= this.clock() ? 'expired' : 'active' }));
     }
+    page({ offset = 0, limit = 50, search = '' } = {}) {
+        reject(!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000000
+            || !Number.isSafeInteger(limit) || limit < 1 || limit > 100
+            || typeof search !== 'string' || search.length > 160, 'invalid_input');
+        const needle = search.trim().toLowerCase();
+        const filter = 'WHERE instr(lower(label), ?) > 0 OR instr(lower(id), ?) > 0';
+        const total = this.db.prepare('SELECT count(*) AS n FROM licenses ' + filter).get(needle, needle).n;
+        const licenses = this.db.prepare('SELECT id,label,created,days,activated,expires,device,epoch,revoked FROM licenses '
+            + filter + ' ORDER BY created DESC, rowid DESC LIMIT ? OFFSET ?').all(needle, needle, limit, offset)
+            .map(row => ({ ...row, status: row.revoked ? 'revoked' : row.activated == null ? 'unused'
+                : row.expires <= this.clock() ? 'expired' : 'active' }));
+        const summary = this.db.prepare('SELECT count(*) AS total, '
+            + 'coalesce(sum(revoked=0 AND activated IS NOT NULL AND expires>?),0) AS active, '
+            + 'coalesce(sum(revoked=0 AND activated IS NULL),0) AS unused, '
+            + 'coalesce(sum(revoked=1 OR (activated IS NOT NULL AND expires<=?)),0) AS ended FROM licenses').get(this.clock(), this.clock());
+        return { licenses, total, offset, limit, summary };
+    }
     create(count = 1, label = '') {
         reject(!Number.isInteger(count) || count < 1 || count > 100 || typeof label !== 'string' || label.length > 160, 'invalid_input');
         const records = [];
