@@ -1,0 +1,2 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later; artocord compatibility stylesheet */
+.vc-bfr-toolbar,.bfr-toolbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:6px;background:var(--background-secondary);border-radius:6px}.vc-bfr-toolbar button,.bfr-toolbar button{min-width:26px;border:0;border-radius:4px;background:var(--background-tertiary);color:var(--text-normal);padding:4px;cursor:pointer}

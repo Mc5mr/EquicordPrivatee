@@ -1,0 +1,2 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later; artocord compatibility stylesheet */
+.vc-staff-crowns{display:inline-flex;gap:3px;align-items:center;vertical-align:middle;margin-inline-start:4px}.vc-staff-crowns-icon{width:14px;height:14px;color:var(--text-warning);flex-shrink:0}.vc-staff-crowns-profile .vc-staff-crowns-icon{width:18px;height:18px}
