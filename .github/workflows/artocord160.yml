@@ -89,6 +89,9 @@ jobs:
         run: bunx electron-builder --win nsis --x64 --publish never
       - name: Inspect packaged application and compute installer hash
         run: node artocord/scripts/verify-package.mjs desktop
+      - name: Scan the installer with Windows Defender when available
+        shell: pwsh
+        run: ./artocord/scripts/scan-installer.ps1
       - name: Start the actual packaged executable
         run: node artocord/scripts/test-packaged-startup.mjs desktop
       - name: Test installation, desktop shortcut, repair and activation preservation
@@ -107,6 +110,7 @@ jobs:
             artocord/COMPATIBILITY.json
             desktop/dist/artocord160-verification.json
             desktop/dist/packaged-startup.json
+            desktop/dist/antivirus-scan.json
             artocord-release/*.zip
           if-no-files-found: error
       - name: Stage verified standalone release as a draft

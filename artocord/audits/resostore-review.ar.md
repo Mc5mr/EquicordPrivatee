@@ -1,6 +1,6 @@
 # مقارنة صور ريسو
 
-هذه مقارنة للوظيفة المتاحة؛ لا تعني استيراد كود ResoStore أو اختبار كل إضافة بحساب حي. الإضافات التي لم يُراجع مصدر متوافق لها باقية قيد المراجعة، ولم تُضف عشوائيًا.
+هذه مقارنة للوظيفة المتاحة؛ لا تعني استيراد كود ResoStore أو اختبار كل إضافة بحساب حي. الإضافات التي لم يُراجع مصدر متوافق لها باقية قيد المراجعة، ولم تُضف عشوائيًا. فُحص المستودع العام resocord/Resocord؛ لا يحتوي كتالوج الصور المدفوع كحزمة مستقلة يمكن استيرادها كما هي.
 
 | الإضافة | الحالة | المقابل أو السبب |
 |---|---|---|
@@ -24,7 +24,7 @@
 | AutoReply | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | BulkFriendRemove | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | BetterNotifications | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| BetterNotesBox | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
+| BetterNotesBox | أضيفت أو أعيد تضمينها | BetterNotesBox: Restored the existing GPL plugin from src/plugins/betterNotes into the standalone bundle; hides profile notes or disables their spellcheck, with original authors retained. |
 | ClearDMs | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | ClearActivityHistory | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | ChannelWallpaper | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
@@ -84,7 +84,7 @@
 | NoCaps | موجودة أو جزئية | WriteUpperCase / TextReplace: Case transformation tools already exist; names and supported direction differ. |
 | PermanentUnmute | موجودة أو جزئية | AutoUnmute (partial): Only permitted moderation actions are retained; not an override of a moderator's server mute. |
 | PasscodeLock | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| PanicBlur | أضيفت | New local whole-window privacy shield; Ctrl+Alt+X, Escape; no continuous blur rendering. |
+| PanicBlur | أضيفت أو أعيد تضمينها | New local whole-window privacy shield; Ctrl+Alt+X, Escape; no continuous blur rendering. |
 | PreviewWebsite | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | PreviewHTML | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | PlatformPlus | موجودة أو جزئية | PlatformIndicators: Shows platform data Discord actually provides; not all console/VR decorations can be verified. |
@@ -126,7 +126,7 @@
 | StealthMode | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | TotpManager | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | Surveillance | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
-| StripExif | أضيفت | GPL metadata parser, bounded serial local upload processing; disabled by default. |
+| StripExif | أضيفت أو أعيد تضمينها | GPL metadata parser, bounded serial local upload processing; disabled by default. |
 | VC-Logger | موجودة أو جزئية | VoiceChannelLog: Current upstream logs received joined-room events and clears its transient tracking on stop. |
 | ValidSearch | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |
 | UIOptimisations | مراجعة المصدر والتوافق لم تكتمل | No separately verified nonduplicate, compatible open-source implementation added in this change. |

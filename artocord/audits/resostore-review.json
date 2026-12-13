@@ -819,5 +819,27 @@
       "equivalent": "",
       "reason": "No separately verified nonduplicate, compatible open-source implementation added in this change."
     }
+  ],
+  "researchSources": [
+    {
+      "url": "https://github.com/resocord/Resocord",
+      "tree": "8d21807a4aad9659c913bca24cc1dabac26956c8",
+      "license": "GPL-3.0",
+      "finding": "Public source has the standard plugins/equicordplugins roots; premium screenshot entries were not found as a separate plugin catalog in this tree."
+    },
+    {
+      "url": "https://github.com/HENTUX/AtlasXCORD",
+      "finding": "Candidate source inspected; no source imported from AtlasXCORD."
+    },
+    {
+      "url": "https://github.com/pickpocketingapickpocketer/vc-stripexif",
+      "commit": "056b2def5b3c2304f965a40a2cf1521957262435",
+      "license": "GPL-3.0-or-later",
+      "finding": "Metadata parser imported, audited and hardened; bounded upload wrapper replaced."
+    },
+    {
+      "url": "https://source.nightcord.st/nightcord/nightcord",
+      "finding": "Discovered as another source for further review; its plugins have not been imported or represented as audited."
+    }
   ]
 }

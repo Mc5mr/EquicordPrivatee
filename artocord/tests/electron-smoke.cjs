@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-const {app,BrowserWindow,powerMonitor}=require('electron');const assert=require('node:assert/strict');const path=require('node:path');const readline=require('node:readline');
+const {app,BrowserWindow,powerMonitor}=require('electron');const assert=require('node:assert/strict');const path=require('node:path');const fs=require('node:fs');
 app.setName('artocord-smoke');app.setPath('userData',process.env.ARTOCORD_SMOKE_PROFILE);app.commandLine.appendSwitch('disable-gpu');
-const lines=readline.createInterface({input:process.stdin});const messages=[];lines.on('line',line=>messages.push(line));
+
 const wait=async(fn,ms=15000)=>{const start=Date.now();while(!await fn()){if(Date.now()-start>ms)throw Error('Electron smoke timeout');await new Promise(r=>setTimeout(r,75));}};
 let booted=0;
 app.whenReady().then(async()=>{
@@ -19,7 +19,7 @@ app.whenReady().then(async()=>{
  await win.webContents.executeJavaScript('window.Artocord.activate('+JSON.stringify(process.env.ARTOCORD_SMOKE_URL)+','+JSON.stringify(process.env.ARTOCORD_SMOKE_CODE)+')').catch(error=>{if(!runtime.isLicensed()||booted!==1)throw error;});
  await wait(()=>runtime.isLicensed()&&booted===1);
  console.log('ARTOCORD_SMOKE_ACTIVE');
- await wait(()=>messages.includes('revoked'));
+ await wait(()=>fs.existsSync(process.env.ARTOCORD_SMOKE_ACK));
  powerMonitor.emit('resume');
  await wait(()=>!runtime.isLicensed()&&BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('/license/index.html')));
  assert.equal(booted,1);
