@@ -1,0 +1,12 @@
+{
+  "name": "d.zip",
+  "sha256": "45f84aedf3c78a2cf59f7bd3790b902e349eb90ddc90d018a85beef0e439145b",
+  "bytes": 24588377,
+  "entries": 16,
+  "expandedBytes": 58009179,
+  "unsafePaths": 0,
+  "defenderScan": "Windows Defender custom archive scan completed with no threats reported (exit 0). This is not a guarantee.",
+  "executed": false,
+  "included": false,
+  "reason": "Undocumented native Discord binaries, no source or redistribution license. They do not match the standalone WebRTC engine."
+}

@@ -11,7 +11,7 @@ export function createLocalVoiceController(env: Environment) {
         }
         if (mode === "camera") {
             if (!env.video) { env.notice("تحكم الكاميرا غير متاح في اتصالك الحالي."); return false; }
-            if (state.video !== enabled) env.video(); return true;
+            if (state.video !== enabled) { try { Promise.resolve(env.video()).catch(() => env.notice("تعذر تغيير حالة الكاميرا.")); } catch { env.notice("تعذر تغيير حالة الكاميرا."); return false; } } return true;
         }
         if (mode === "deaf" || mode === "both") { if (env.read().selfDeaf !== enabled) env.deaf(); }
         if (mode === "mute" || mode === "both") { if (env.read().selfMute !== enabled) env.mute(); }

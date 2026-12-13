@@ -1,0 +1,6 @@
+# Third-party source and licenses
+artocord is based on Equicord/Vencord and Equibop/Vesktop under GPL-3.0-or-later. Their copyright notices and license files remain in the shipped source. The complete corresponding source is available in this repository and the pinned upstreams in upstreams.json. Users retain their GPL rights, including modifying and redistributing the covered software; the hosted license service does not change those rights.
+
+StripExif metadata parsing: mint, Vendicated and contributors, GPL-3.0-or-later, https://github.com/pickpocketingapickpocketer/vc-stripexif at 056b2def5b3c2304f965a40a2cf1521957262435. Original copyright retained. artocord replaces the upload interceptor to bound reads, serialize work and cancel on logout.
+
+ResoStore screenshots describe functions. No proprietary ResoStore code or branding is copied. AtlasXCORD was inspected for candidate features; no AtlasXCORD source is included in this change.

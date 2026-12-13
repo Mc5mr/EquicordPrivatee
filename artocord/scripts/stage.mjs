@@ -24,6 +24,21 @@ for(const file of walk(path.join(core,'src/userplugins'))){if(/\.(ts|tsx|js|mjs|
 // Excluded native features stay in the repository. Safe dependent UI can reference a disabled plugin declaration.
 for(const [name,reason]of excluded){const folder=folders.find(f=>f.split('.')[0]===name);if(!folder)continue;write(path.join(core,'src/userplugins',sourceName(folder),'index.tsx'),`import definePlugin from "@utils/types";export default definePlugin({name:${JSON.stringify(name)},description:${JSON.stringify(reason)},authors:[{name:"Mc5mr",id:523157034141745153n}],enabledByDefault:false,start(){throw Error(${JSON.stringify(reason)});}});\n`);}
 for(const folder of fs.readdirSync(path.join(home,'plugins'))){copy(path.join(home,'plugins',folder),path.join(core,'src/userplugins',sourceName(folder)));}
+
+// Bridge the retired positional toast API used by existing plugins to the current object API.
+write(path.join(core,'src/utils/artocordToasts.ts'),`/* SPDX-License-Identifier: GPL-3.0-or-later */
+import { showToast as currentToast } from "@webpack/common";
+export const Toasts={Type:{MESSAGE:"default",SUCCESS:"success",FAILURE:"critical",WARNING:"critical",INFO:"default"} as const};
+export function showToast(text: string | {text?: string;message?: string;variant?: "default"|"success"|"critical";type?: string;duration?:number;},type?: string){const data=typeof text==="string"?{text,variant:type}: {text:text.text??text.message??"",variant:text.variant??text.type,duration:text.duration};currentToast({...data,variant:data.variant==="success"?"success":data.variant==="critical"?"critical":"default"});}
+`);
+for(const file of walk(path.join(core,'src/userplugins'))){if(!/\.tsx?$/.test(file))continue;let value=read(file),legacy=false;
+value=value.replace(/import\s*\{([^}]+)\}\s*from\s*["']@webpack\/common["'];/g,(full,group)=>{const names=group.split(',').map(x=>x.trim());if(!names.includes('Toasts'))return full;legacy=true;const keep=names.filter(x=>x!=='Toasts'&&x!=='showToast');return keep.length?'import { '+keep.join(', ')+' } from "@webpack/common";':'';});
+if(legacy)value+='\nimport {showToast,Toasts} from "@utils/artocordToasts";\n';
+if(file.endsWith(path.join('MessageTimestamps.desktop','index.tsx')))value=value.replace('Devs.fagner','{name:"fagner",id:0n}');
+if(file.endsWith(path.join('SilentMessageCore.desktop','index.ts')))value=value.replace('Constants.Endpoints.MESSAGE(message.channel_id, replacementId)','Constants.Endpoints.MESSAGE(message.channel_id, response.body.id)');
+write(file,value);}
+const dock=path.join(core,'src/userplugins/UserAreaTweaks.desktop/index.tsx');
+if(fs.existsSync(dock)){let value=read(dock).replace(/^import .*from "@plugins\/(?:betterMicrophone.desktop\/modals|betterScreenshare.desktop\/modals|philsPluginLibrary)";\r?\n/gm,'');value=value.replace(/^\s*<UserAreaButton[^\n]*(?:openMicrophoneSettingsModal|openScreenshareModal)[^\n]*\r?\n/gm,'');write(dock,value);report.notes.push('Native BetterMicrophone/BetterScreenshare dock buttons are omitted because the standalone engine uses standard WebRTC. Discord voice settings remain available.');}
 const constants=path.join(core,'src/utils/constants.ts');if(!/\bMc5mr\s*:/.test(read(constants)))patch(constants,'export const Devs = /* #__PURE__*/ Object.freeze({','export const Devs = /* #__PURE__*/ Object.freeze({\n    Mc5mr: { name: "Mc5mr", id: 523157034141745153n },');
 const app=JSON.parse(read(path.join(desktop,'package.json')));app.name='artocord';app.desktopName='artocord';app.version=pins.version;app.description='artocord desktop client';app.homepage='https://github.com/Mc5mr/EquicordPrivatee';app.repository={type:'git',url:'https://github.com/Mc5mr/EquicordPrivatee'};
 app.build.appId='com.mc5mr.artocord';app.build.productName='artocord';app.build.executableName='artocord';app.build.win={icon:'build/icon.ico',target:[{target:'nsis',arch:['x64']}]};app.build.nsis={oneClick:false,perMachine:false,allowToChangeInstallationDirectory:true,createDesktopShortcut:true,createStartMenuShortcut:true,shortcutName:'artocord',deleteAppDataOnUninstall:false,runAfterFinish:true,artifactName:'artocord-Setup-${version}.${ext}'};

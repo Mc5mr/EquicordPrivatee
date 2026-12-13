@@ -85,3 +85,12 @@ jobs:
       - name: Build Windows installer
         working-directory: desktop
         run: bunx electron-builder --win nsis --x64 --publish never
+      - name: Preserve installer and compatibility report for verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: artocord160-windows
+          path: |
+            desktop/dist/artocord-Setup-160.0.0.exe
+            desktop/release/artocord-Setup-160.0.0.exe
+            artocord/COMPATIBILITY.json
+          if-no-files-found: error
