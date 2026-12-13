@@ -16,7 +16,8 @@ export function filterLegacySettings(input,pluginNames=[]){
 }
 export function migrateLegacySettings({appData,target,pluginNames=[]}){
  const destination=path.join(target,'settings','settings.json'),marker=path.join(target,'migration-v160.json');
- if(fs.existsSync(destination)||fs.existsSync(marker))return {skipped:true};
+ if(fs.existsSync(destination))return mergeRestoredSettings({appData,target,pluginNames});
+ if(fs.existsSync(marker))return {skipped:true};
  const roots=['Equicord','Vencord','Equibop','Vesktop'],candidates=roots.map(name=>({name,file:path.join(appData,name,'settings','settings.json')})).filter(x=>regular(x.file,2*1024*1024)).sort((a,b)=>fs.statSync(b.file).mtimeMs-fs.statSync(a.file).mtimeMs);
  if(!candidates.length)return {skipped:true};
  const source=candidates[0],settings=filterLegacySettings(JSON.parse(fs.readFileSync(source.file,'utf8')),pluginNames);
@@ -29,4 +30,35 @@ export function migrateLegacySettings({appData,target,pluginNames=[]}){
  const themes=path.join(appData,source.name,'themes'),themeDest=path.join(target,'themes');let total=0;
  try{if(!fs.lstatSync(themes).isSymbolicLink())for(const name of fs.readdirSync(themes).filter(x=>x.endsWith('.css')).slice(0,50)){const from=path.join(themes,name);if(!regular(from,1024*1024))continue;const n=fs.statSync(from).size;if(total+n>10*1024*1024)break;total+=n;fs.mkdirSync(themeDest,{recursive:true});const to=path.join(themeDest,name);if(!fs.existsSync(to)){fs.copyFileSync(from,to,fs.constants.COPYFILE_EXCL);report.copiedCss++;}}}catch{}
  fs.writeFileSync(marker,JSON.stringify(report,null,2),{flag:'wx',mode:0o600});return report;
+}
+
+
+/** Merge only previously absent plugin entries. Credentials and existing user choices never migrate over. */
+export function mergeRestoredSettings({appData,target,pluginNames=[]}){
+ const destination=path.join(target,'settings','settings.json');
+ if(!regular(destination,2*1024*1024))return {skipped:true};
+ const before=fs.readFileSync(destination,'utf8'),current=JSON.parse(before);
+ if(!current||typeof current!=='object'||Array.isArray(current)||current.plugins&&typeof current.plugins!=='object')return {skipped:true};
+ const candidates=['Equicord','Vencord','Equibop','Vesktop'].map(name=>({name,file:path.join(appData,name,'settings','settings.json')})).filter(x=>regular(x.file,2*1024*1024)).sort((a,b)=>fs.statSync(b.file).mtimeMs-fs.statSync(a.file).mtimeMs);
+ let added=0,source='';
+ current.plugins??={};
+ for(const candidate of candidates){
+  const incoming=filterLegacySettings(JSON.parse(fs.readFileSync(candidate.file,'utf8')),pluginNames).plugins;
+  for(const [name,settings]of Object.entries(incoming)){
+   if(Object.hasOwn(current.plugins,name))continue;
+   Object.defineProperty(current.plugins,name,{value:settings,enumerable:true,writable:true,configurable:true});added++;source||=candidate.name;
+  }
+ }
+ if(!added)return {skipped:true};
+ // Abort if another process saved preferences while we inspected the old profile.
+ if(fs.readFileSync(destination,'utf8')!==before)return {skipped:true};
+ const tmp=destination+'.migration-'+process.pid;
+ fs.writeFileSync(tmp,JSON.stringify(current,null,2),{flag:'wx',mode:0o600});
+ try{
+  if(fs.readFileSync(destination,'utf8')!==before){fs.unlinkSync(tmp);return {skipped:true};}
+  fs.renameSync(tmp,destination);
+ }catch(error){try{fs.unlinkSync(tmp);}catch{}throw error;}
+ const report={version:161,source,plugins:added,copiedCss:0};
+ fs.writeFileSync(path.join(target,'migration-v161-restored.json'),JSON.stringify(report,null,2),{mode:0o600});
+ return report;
 }

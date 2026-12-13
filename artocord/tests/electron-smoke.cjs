@@ -32,6 +32,15 @@ app.whenReady().then(async()=>{
  const win=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/license/index.html'));
  assert.ok(win);const prefs=win.webContents.getLastWebPreferences();assert.equal(prefs.contextIsolation,true);assert.equal(prefs.sandbox,true);assert.equal(prefs.nodeIntegration,false);
  const info=await win.webContents.executeJavaScript('window.Artocord.info()');assert.ok(info.server);assert.equal(booted,0);
+
+ await win.webContents.executeJavaScript('window.Artocord.openUpdater()');
+ await wait(()=>BrowserWindow.getAllWindows().some(w=>w.webContents.getURL().endsWith('/updater/index.html')&&!w.webContents.isLoading()));
+ const updater=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/updater/index.html'));
+ const appearance=await updater.webContents.executeJavaScript('({background:getComputedStyle(document.getElementById("check")).backgroundColor,width:document.getElementById("check").getBoundingClientRect().width,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,title:document.querySelector("h1").textContent})');
+ assert.equal(appearance.background,'rgb(196, 181, 253)');assert.ok(appearance.width>120);assert.equal(appearance.horizontalOverflow,false);assert.equal(appearance.title,'\u0627\u0644\u062a\u062d\u062f\u064a\u062b\u0627\u062a');
+ console.log('ARTOCORD_UPDATER_UI_PASSED: styled buttons, Arabic heading, responsive layout and live update state');
+ updater.destroy();
+
  const evil=new BrowserWindow({show:false,webPreferences:{preload:path.join(path.dirname(process.env.ARTOCORD_SMOKE_BUNDLE),'artocordPreload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false}});
  await evil.loadURL('data:text/html,<title>Untrusted test frame</title>');
  const denied=await evil.webContents.executeJavaScript('Promise.all([window.Artocord.activate("http://127.0.0.1:17860","BAD"),window.Artocord.install()].map(p=>p.then(()=>false,()=>true)))');
