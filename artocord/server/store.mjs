@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, randomUUID, createCipheriv, createDecipheriv, verify } from 'node:crypto';
+import { APP_ID, DAY, LEASE_MS, canonical, devicePublicKey, normalizeCode, proofPacket, sha256, signedEnvelope } from '../common/protocol.mjs';
+
+export class ServiceError extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
+const reject = (condition, code, status) => { if (condition) throw new ServiceError(code, status); };
+function randomCode() { const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; return [...randomBytes(32)].map(n => alphabet[n & 31]).join(''); }
+
+export class LicenseStore {
+    constructor(file, config, clock = Date.now) {
+        this.config = config; this.clock = clock; this.db = new DatabaseSync(file);
+        this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+            CREATE TABLE IF NOT EXISTS licenses(id TEXT PRIMARY KEY, code_hash TEXT UNIQUE NOT NULL, encrypted_code TEXT NOT NULL,
+                label TEXT NOT NULL, created INTEGER NOT NULL, days INTEGER NOT NULL DEFAULT 30, activated INTEGER, expires INTEGER,
+                device TEXT, public_key TEXT, epoch INTEGER NOT NULL DEFAULT 1, revoked INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS challenges(id TEXT PRIMARY KEY, nonce TEXT NOT NULL, purpose TEXT NOT NULL,
+                device TEXT NOT NULL, public_key TEXT NOT NULL, expires INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, time INTEGER NOT NULL, action TEXT NOT NULL, license TEXT);`);
+    }
+    seal(code) {
+        const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', Buffer.from(this.config.encryptionKey, 'hex'), iv);
+        return Buffer.concat([iv, c.update(code, 'utf8'), c.final(), c.getAuthTag()]).toString('base64');
+    }
+    unseal(encoded) {
+        const b = Buffer.from(encoded, 'base64'), c = createDecipheriv('aes-256-gcm', Buffer.from(this.config.encryptionKey, 'hex'), b.subarray(0, 12));
+        c.setAuthTag(b.subarray(-16)); return Buffer.concat([c.update(b.subarray(12, -16)), c.final()]).toString('utf8');
+    }
+    audit(action, id = null) {
+        this.db.prepare('INSERT INTO audit(time,action,license) VALUES(?,?,?)').run(this.clock(), action, id);
+        this.db.exec('DELETE FROM audit WHERE id NOT IN (SELECT id FROM audit ORDER BY id DESC LIMIT 10000)');
+    }
+    list() {
+        return this.db.prepare('SELECT id,label,created,days,activated,expires,device,epoch,revoked FROM licenses ORDER BY created DESC LIMIT 1000').all()
+            .map(row => ({ ...row, status: row.revoked ? 'revoked' : !row.activated ? 'unused' : row.expires <= this.clock() ? 'expired' : 'active' }));
+    }
+    create(count = 1, label = '') {
+        reject(!Number.isInteger(count) || count < 1 || count > 100 || typeof label !== 'string' || label.length > 160, 'invalid_input');
+        const records = [];
+        this.db.exec('BEGIN IMMEDIATE');
+        try { for (let i = 0; i < count; i++) {
+            const raw = randomCode(), id = randomUUID();
+            this.db.prepare('INSERT INTO licenses(id,code_hash,encrypted_code,label,created) VALUES(?,?,?,?,?)').run(id, sha256(raw), this.seal(raw), label, this.clock());
+            records.push({ id, code: raw.match(/.{1,4}/g).join('-') }); this.audit('create', id);
+        } this.db.exec('COMMIT'); return records; } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+    }
+    copy(id) { const row = this.db.prepare('SELECT encrypted_code FROM licenses WHERE id=?').get(id); reject(!row, 'not_found', 404); this.audit('copy', id); return this.unseal(row.encrypted_code).match(/.{1,4}/g).join('-'); }
+    change(id, action) {
+        const row = this.db.prepare('SELECT * FROM licenses WHERE id=?').get(id); reject(!row, 'not_found', 404);
+        if (action === 'revoke') this.db.prepare('UPDATE licenses SET revoked=1,epoch=epoch+1 WHERE id=?').run(id);
+        else if (action === 'renew') {
+            if (row.activated) this.db.prepare('UPDATE licenses SET revoked=0,expires=?,epoch=epoch+1 WHERE id=?').run(Math.max(this.clock(), row.expires) + 30 * DAY, id);
+            else this.db.prepare('UPDATE licenses SET revoked=0,days=days+30,epoch=epoch+1 WHERE id=?').run(id);
+        } else if (action === 'reset-device') this.db.prepare('UPDATE licenses SET device=NULL,public_key=NULL,epoch=epoch+1 WHERE id=?').run(id);
+        else throw new ServiceError('invalid_action');
+        this.audit(action, id);
+    }
+    challenge({ device, publicKey, purpose }) {
+        reject(!/^[a-f0-9]{64}$/.test(device ?? '') || !['activate', 'refresh'].includes(purpose), 'invalid_device');
+        try { devicePublicKey(publicKey); } catch { throw new ServiceError('invalid_device'); }
+        const now = this.clock(); this.db.prepare('DELETE FROM challenges WHERE expires<=?').run(now);
+        reject(this.db.prepare('SELECT count(*) AS n FROM challenges').get().n >= 10000, 'busy', 429);
+        const challenge = { id: randomUUID(), nonce: randomBytes(32).toString('base64url'), purpose, device, publicKey, expires: now + 60000 };
+        this.db.prepare('INSERT INTO challenges VALUES(?,?,?,?,?,?)').run(challenge.id, challenge.nonce, purpose, device, publicKey, challenge.expires);
+        return challenge;
+    }
+    activate(body, purpose = 'activate') {
+        const c = this.db.prepare('SELECT id,nonce,purpose,device,public_key AS publicKey,expires FROM challenges WHERE id=?').get(body.challenge ?? '');
+        reject(!c || c.expires <= this.clock() || c.purpose !== purpose, 'invalid_challenge', 401);
+        const raw = purpose === 'activate' ? normalizeCode(body.code) : '', target = purpose === 'activate' ? sha256(raw) : body.license;
+        reject((purpose === 'activate' && !raw) || typeof target !== 'string', 'invalid_code', 401);
+        let proof = false;
+        try { proof = typeof body.signature === 'string' && /^[A-Za-z0-9_-]{86}$/.test(body.signature) && verify(null, proofPacket(c, target), devicePublicKey(c.publicKey), Buffer.from(body.signature, 'base64url')); } catch {}
+        reject(!proof, 'invalid_proof', 401);
+        this.db.exec('BEGIN IMMEDIATE');
+        try {
+            const consumed = this.db.prepare('DELETE FROM challenges WHERE id=?').run(c.id); reject(consumed.changes !== 1, 'invalid_challenge', 401);
+            const row = purpose === 'activate' ? this.db.prepare('SELECT * FROM licenses WHERE code_hash=?').get(target) : this.db.prepare('SELECT * FROM licenses WHERE id=?').get(target);
+            reject(!row || row.revoked, 'license_unavailable', 403);
+            reject(row.activated && row.expires <= this.clock(), 'license_expired', 403);
+            reject(row.device && (row.device !== c.device || row.public_key !== c.publicKey), 'device_already_bound', 403);
+            reject(purpose === 'refresh' && (!row.device || row.public_key !== c.publicKey), 'activation_required', 403);
+            const now = this.clock(), activated = row.activated ?? now, expires = row.expires ?? now + row.days * DAY;
+            this.db.prepare('UPDATE licenses SET activated=?,expires=?,device=?,public_key=? WHERE id=?').run(activated, expires, c.device, c.publicKey, row.id);
+            this.db.exec('COMMIT');
+            return signedEnvelope({ v: 1, app: APP_ID, license: row.id, device: c.device, key: sha256(c.publicKey), epoch: row.epoch,
+                issuedAt: now, validUntil: Math.min(now + LEASE_MS, expires), subscriptionExpiresAt: expires }, this.config.licensePrivateKey);
+        } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+    }
+    close() { this.db.close(); }
+}

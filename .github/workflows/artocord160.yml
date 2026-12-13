@@ -1,0 +1,23 @@
+name: artocord 160 checks
+on:
+  push:
+    branches: [codex/artocord160]
+    paths: ['artocord/**', '.github/workflows/artocord160.yml']
+permissions:
+  contents: read
+concurrency:
+  group: artocord160-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  licensing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Licensing, device binding, admin security and update signature tests
+        working-directory: artocord
+        run: node --test tests/*.test.mjs

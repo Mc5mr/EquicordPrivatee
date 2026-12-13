@@ -1,0 +1,13 @@
+{
+  "name": "artocord",
+  "version": "160.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": { "node": ">=24.10.0" },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "server:setup": "node server/setup.mjs",
+    "server:start": "node server/main.mjs"
+  }
+}
