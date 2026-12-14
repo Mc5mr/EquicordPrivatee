@@ -104,6 +104,9 @@ export async function startArtocord(options) {
     handler('check-update', e => ownDiscord(e) || allowedWindow(e, updaterWindow, 'updater'), async () => updates.check());
     handler('download-update', e => ownDiscord(e) || allowedWindow(e, updaterWindow, 'updater'), () => updates.downloadUpdate());
     handler('install-update', e => isLicensed()&&(ownDiscord(e)||allowedWindow(e, updaterWindow, 'updater')), () => updates.install());
+    handler('apply-update',e=>isLicensed()&&(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater')),async()=>{if(updates.snapshot().state==='available')await updates.downloadUpdate();if(updates.snapshot().state==='ready')await updates.install();return updates.snapshot();});
+    const desktopGuard=e=>isLicensed()&&ownDiscord(e),desktop=()=>{if(!globalThis.__ARTOCORD_DESKTOP)throw Error('Desktop settings are unavailable in this window');return globalThis.__ARTOCORD_DESKTOP;};
+    handler('desktop-settings',desktopGuard,()=>desktop().snapshot());handler('set-desktop-settings',desktopGuard,patch=>desktop().update(patch));handler('set-auto-start',desktopGuard,enabled=>desktop().setAutoStart(enabled));handler('restart-desktop',desktopGuard,()=>desktop().restart());handler('open-settings-folder',desktopGuard,()=>desktop().openFolder());
     handler('discord-update-state',e=>ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'),()=>({available:false}));
     handler('apply-discord-update',e=>(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'))&&isLicensed(),()=>{app.relaunch();app.quit();return true;});
     const companionGuard=e=>isLicensed()&&(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'));

@@ -3,6 +3,7 @@ import {app,BrowserWindow,protocol,net}from 'electron';import fs from 'node:fs';
 import {channelInfo,channelPaths}from './channels.mjs';import {restoreNativeSettings}from './migration.mjs';
 import {findHost,injectHost}from './host-manager.mjs';
 import {retainNativeUpdates}from './host-updates.mjs';
+import {installDesktopControls}from './desktop-controls.mjs';
 export function startNative({coreDirectory,channel,version,startOriginal}){
  const selected=channelInfo(channel),appData=app.getPath('appData'),localAppData=process.env.LOCALAPPDATA??path.join(appData,'..','Local'),paths=channelPaths({appData,localAppData,channel});
  fs.mkdirSync(paths.profile,{recursive:true});app.setName(selected.name);app.setPath('userData',paths.profile);app.setPath('sessionData',paths.profile);app.setAppUserModelId?.(selected.appId);
@@ -16,6 +17,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
  {const file=path.join(paths.profile,'settings/settings.json'),saved=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{plugins:{}};if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(saved,null,2));}}
  protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
+ globalThis.__ARTOCORD_DESKTOP=installDesktopControls({electron:require('electron'),profile:paths.profile,appData,channel,version,coreDirectory});
  const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false,accountOpened=false;
  const retainHost=retainNativeUpdates({root:paths.runtime,channel,coreArchive:coreDirectory});app.on('before-quit',retainHost);
  app.on('before-quit',()=>{try{const host=findHost(paths.runtime,channel);if(host)injectHost({root:paths.runtime,host,coreArchive:coreDirectory});}catch(error){console.error('artocord host update handoff:',error.message);}});
@@ -32,8 +34,6 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
   contents.once('destroyed',()=>{pending.get(contents.id)?.resolve();pending.delete(contents.id);});
  });
  app.on('browser-window-created',(_event,win)=>{
-  win.webContents.on('page-title-updated',(event,title)=>{if(!title||title.startsWith(selected.name+' · '))return;event.preventDefault();win.setTitle(selected.name+' · '+title);});
-  if(process.platform==='win32')try{win.setIcon(path.join(coreDirectory,'artocord/static/icon.ico'));}catch{}
   const own=path.basename(win.webContents.getLastWebPreferences()?.preload??'')==='artocordPreload.js';if(own)return;
   const show=win.show.bind(win),inactive=win.showInactive.bind(win);windows.set(win.id,{win,show});
   win.once('closed',()=>windows.delete(win.id));win.show=()=>{if(runtime.isLicensed())show();};win.showInactive=()=>{if(runtime.isLicensed())inactive();};if(!runtime.isLicensed())win.hide();

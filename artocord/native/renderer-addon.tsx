@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {restoreSettingsLayout}from './settings-layout.mjs';
+import {DesktopSettings}from './desktop-settings';
 declare const e1n:any;declare const m0:Promise<void>;declare const ei:any;
 const __acPlugins=e1n.Plugins.plugins,__acCommon=e1n.Webpack.Common;
 const __acOriginalPlugins=Object.keys(__acPlugins);
@@ -9,7 +11,7 @@ m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
 const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحقق",available:"تحديث متاح",downloading:"جارٍ التحميل",ready:"جاهز للتثبيت",installing:"جارٍ التثبيت",current:"أنت على آخر إصدار",unpublished:"التحديث لم ينشر بعد",error:"تعذر التحديث"};
 function __acPanel(){
- if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"163.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
+ if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"164.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
  React.useEffect(()=>{if(!api)return;void api.updateState().then(setState).catch((e:any)=>setMessage(e.message));void api.companionState().then(setCompanion).catch(()=>{});const off=api.onUpdate(setState),offCompanion=api.onCompanion(setCompanion);return()=>{off();offCompanion();};},[]);
  const run=async(action:string,second=false)=>{try{setMessage("");const value=await api[action]();if(value&&typeof value==='object')(second?setCompanion:setState)(value);}catch(e:any){setMessage(e.message);}};
  const busy=["checking","downloading","installing"].includes(state.state),secondBusy=["checking","downloading","installing"].includes(companion.state);
@@ -20,7 +22,7 @@ function __acPanel(){
   h("div",{className:"ac-native-versions"},h("span",null,"الإصدار المثبّت: ",h("strong",null,state.currentVersion)),h("span",null,"آخر إصدار: ",h("strong",null,state.latestVersion||"—"))),
   h("p",{role:"status"},__acTitles[state.state]||state.state),
   state.state==="downloading"?h("progress",{max:100,value:state.progress||0}):null,
-  h("div",{className:"ac-native-actions"},button("التحقق من التحديثات","checkUpdate",busy),button("تحميل التحديث","downloadUpdate",state.state!=="available"),button("تثبيت وإعادة التشغيل","installUpdate",state.state!=="ready")),
+  h("div",{className:"ac-native-actions"},button("التحقق من التحديثات","checkUpdate",busy),button(state.state==="ready"?"تثبيت وإعادة التشغيل":"تحديث وإعادة التشغيل","applyUpdate",!["available","ready"].includes(state.state))),
   state.notes?h("p",{className:"ac-native-notes"},state.notes):null,
   h("div",{className:"ac-native-companion"},h("h3",null,companion.name||"التطبيق الثاني"),h("p",null,"تطبيق مستقل بحساباته وإعداداته. نفس بلوقناتك واشتراك جهازك."),
    companion.installed?h("p",null,"مثبّت · ",companion.installedVersion):h("p",null,__acTitles[companion.state]||"جاهز للتحميل"),
@@ -30,6 +32,7 @@ function __acPanel(){
   state.error||message?h("p",{role:"alert"},message||state.error):null
  );
 }
+function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi()}):null;}
 function __acIcon(props:any){return __acReact?.createElement("svg",{...props,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8},__acReact.createElement("path",{d:"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M18 17a7 7 0 0 1-12 1l-2-3"}));}
 const __acPrior=__acPlugins.Mc5mrUpdates;
 __acPlugins.Mc5mrUpdates={
@@ -37,15 +40,15 @@ __acPlugins.Mc5mrUpdates={
  settingsAboutComponent:__acPanel,
  start(){
   const settings=__acPlugins.Settings;if(!settings)return;
-  const entry={key:"artocord_updater",title:"Updater",Component:__acPanel,Icon:__acIcon};
+  const entry={key:"artocord_updater",title:"Updater",Component:__acPanel,Icon:__acIcon},desktop={key:"artocord_settings",title:"artocord Settings",Component:__acDesktopPanel,Icon:__acIcon};
   if(typeof settings.buildLayout==="function"){
    const original=settings.buildLayout;settings.buildLayout=function(...args:any[]){
     const layout=original.apply(this,args);if(!Array.isArray(layout))return layout;
     const section=layout.find((value:any)=>value?.key==="equicord_section");
-    if(section&&!section.__artocord){section.__artocord=true;const build=section.buildLayout;section.buildLayout=()=>{const list=build();return [...list.filter((value:any)=>value?.key!=="equicord_updater"&&value?.key!=="artocord_updater"),settings.buildEntry(entry)];};}
+    if(section&&!section.__artocord){section.__artocord=true;const build=section.buildLayout;section.buildLayout=()=>{const list=build();return restoreSettingsLayout(list,settings.buildEntry(entry),settings.buildEntry(desktop));};}
     return layout;
    };
-  }else{settings.customEntries??=[];if(!settings.customEntries.some((value:any)=>value.key===entry.key))settings.customEntries.push(entry);}
+  }else{settings.customEntries??=[];if(!settings.customEntries.some((value:any)=>value.key===entry.key))settings.customEntries.push(entry);if(!settings.customEntries.some((value:any)=>value.key===desktop.key))settings.customEntries.push(desktop);}
   const api=__acApi();if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"artocord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
  },
  stop(){}

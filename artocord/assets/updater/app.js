@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id), api = window.Artocord;
 const titles = { idle: 'جاهز للتحقق من التحديثات', checking: 'جارٍ التحقق من آخر إصدار', unpublished: 'قناة التحديثات جاهزة', current: 'أنت على آخر إصدار', available: 'تحديث جديد بانتظارك', downloading: 'جارٍ تحميل التحديث', ready: 'التحديث جاهز للتثبيت', installing: 'جارٍ تثبيت التحديث', error: 'تعذر إكمال التحديث' };
-const details = { unpublished: 'سيظهر أول تحديث هنا بمجرد نشره. تقدر تتحقق مرة ثانية في أي وقت.', available: 'حمّل الإصدار الجديد، ثم ثبّته وأعد تشغيل artocord.', ready: 'اكتمل التحميل والتحقق. التثبيت يحتفظ بتفعيلك وإعداداتك.', downloading: 'تقدر تتابع استخدام التطبيق أثناء التحميل.', current: 'ما فيه تحديث أحدث متاح حاليًا.' };
+const details = { unpublished: 'سيظهر أول تحديث هنا بمجرد نشره. تقدر تتحقق مرة ثانية في أي وقت.', available: 'اضغط تحديث وإعادة التشغيل. يبقى اشتراكك وإعداداتك محفوظين.', ready: 'اكتمل التحميل والتحقق. التثبيت يحتفظ بتفعيلك وإعداداتك.', downloading: 'تقدر تتابع استخدام التطبيق أثناء التحميل.', current: 'ما فيه تحديث أحدث متاح حاليًا.' };
 function render(s) {
  document.querySelector('.ac-updater').dataset.state = s.state;
  $('app-name').textContent=s.channel==='second'?'artocord 2':'artocord';
@@ -15,9 +15,9 @@ function render(s) {
  $('progress').value=s.progress; $('percent').textContent=s.progress+'%';
  const busy=['checking','downloading','installing'].includes(s.state);
  document.querySelector('.ac-state-icon').classList.toggle('ac-spinning',busy);
- $('check').disabled=busy; $('download').disabled=s.state!=='available'; $('install').hidden=s.state!=='ready';
+ $('check').disabled=busy; $('download').hidden=true; $('install').hidden=!['available','ready'].includes(s.state);$('install').disabled=busy;$('install').textContent='تحديث وإعادة التشغيل';
 }
-for(const [id,method] of [['check','check'],['download','download'],['install','install']]) $(id).addEventListener('click',async()=>{
+for(const [id,method] of [['check','check'],['download','download'],['install','applyUpdate']]) $(id).addEventListener('click',async()=>{
  try { const state=await api[method](); if(state) render(state); } catch(error) { $('detail').textContent=error.message; }
 });
 if(api) { api.onUpdate(render); api.updateState().then(render).catch(error=>{$('detail').textContent=error.message;}); }

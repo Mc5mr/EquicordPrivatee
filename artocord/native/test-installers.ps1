@@ -19,7 +19,15 @@ foreach($channel in @('stable','second')){
     $registry=Get-ItemProperty ('HKCU:\Software\artocord\Channels\'+$channel)
     if($registry.InstallDir -ne $directory -or $registry.Version -ne $version){throw 'Companion registration missing'}
   }
-  $records+=@{channel=$channel;install='passed';repair='passed';registry='passed';version=$version}
+  $shortcutName=if($channel -eq 'stable'){'artocord'}else{'artocord 2'}
+  $shortcut=Join-Path ([Environment]::GetFolderPath('Desktop')) ($shortcutName+'.lnk')
+  if(!(Test-Path $shortcut)){throw 'Independent desktop shortcut missing'}
+  $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+  if($link.TargetPath -ne $exe){throw 'Desktop shortcut points to another app'}
+  $folder=(New-Object -ComObject Shell.Application).NameSpace((Split-Path $shortcut));$item=$folder.ParseName((Split-Path $shortcut -Leaf));$aumi=$item.ExtendedProperty('System.AppUserModel.ID')
+  $expected=if($channel -eq 'stable'){'com.mc5mr.artocord'}else{'com.mc5mr.artocord.second'}
+  if($aumi -ne $expected){throw ('Shortcut application identity mismatch: '+$aumi)}
+  $records+=@{channel=$channel;install='passed';repair='passed';registry='passed';shortcut='passed';appId=$aumi;version=$version}
 }
 if($proofBefore -and ((Get-FileHash $activation -Algorithm SHA256).Hash -ne $proofBefore)){throw 'Installer changed the saved device activation'}
 $records|ConvertTo-Json -Depth 5|Set-Content native-release/artocord-installer-smoke.json -Encoding utf8

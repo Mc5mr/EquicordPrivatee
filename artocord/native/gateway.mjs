@@ -3,7 +3,7 @@ import {app,BrowserWindow,net,protocol,dialog}from 'electron';import fs from 'no
 import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,hostLaunchArguments}from './host-manager.mjs';
 const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
 const appData=app.getPath('appData'),paths=channelPaths({appData,localAppData:process.env.LOCALAPPDATA??path.join(appData,'..','Local'),channel:selected.id}),core=path.join(resources,'artocord.asar'),staticRoot=path.resolve(core,'artocord/static');
-app.setName(selected.name+' Launcher');app.setPath('userData',path.join(appData,'artocord-launcher',selected.id));
+app.setName(selected.name+' Launcher');app.setAppUserModelId(selected.appId);app.on('browser-window-created',(_event,win)=>{win.setAppDetails({appId:selected.appId,appIconPath:path.join(resources,'icon.ico'),appIconIndex:0,relaunchCommand:'\"'+process.execPath+'\"',relaunchDisplayName:selected.name});});app.setPath('userData',path.join(appData,'artocord-launcher',selected.id));
 globalThis.__ARTOCORD_NATIVE={channel:selected.id,version:config.version,profileDirectory:paths.profile,licenseDirectory:paths.license,runtimeRoot:paths.runtime,legacyActivation:selected.id==='stable'?path.join(appData,'artocord/activation.json'):undefined};
 protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 if(!app.requestSingleInstanceLock()){app.quit();}else{
@@ -19,7 +19,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
  async function launchNative(){
   const host=await installHost({root:paths.runtime,channel:selected.id,pin:pins.hosts[selected.id],fetch:net.fetch,progress:value=>void render(value).catch(()=>{})});
   const exe=injectHost({root:paths.runtime,host,coreArchive:core});
-  const child=spawn(exe,hostLaunchArguments(paths.runtime,selected.id),{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
+  const child=spawn(exe,[...hostLaunchArguments(paths.runtime,selected.id),...(process.argv.includes('--start-minimized')?['--start-minimized']:[])],{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();app.quit();
  }
  app.on('second-instance',()=>{if(window&&!window.isDestroyed()){window.show();window.focus();}else runtime?.showActivation();});
