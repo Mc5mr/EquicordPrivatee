@@ -3,7 +3,7 @@ $taskSource=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $taskOut=Join-Path $taskSource '../artocord-cloud-setup'
 $taskStage=Join-Path $taskOut 'service'
 New-Item -ItemType Directory -Path $taskStage -Force | Out-Null
-foreach($entry in @('common','server','assets','cloud','Start-Admin.cmd','Start-Share.cmd','Deploy-Cloud.cmd','CLOUD.ar.md','SHARE.ar.md','README.ar.md','THIRD_PARTY.md','package.json','compose.yml')){
+foreach($entry in @('common','server','assets','cloud','Start-Admin.cmd','Start-Share.cmd','Deploy-Cloud.cmd','Sign-Update.cmd','CLOUD.ar.md','SHARE.ar.md','README.ar.md','THIRD_PARTY.md','package.json','compose.yml')){
  Copy-Item -LiteralPath (Join-Path $taskSource $entry) -Destination $taskStage -Recurse -Force
 }
 foreach($unwanted in @('cloud/.dev.vars','cloud/.wrangler')){

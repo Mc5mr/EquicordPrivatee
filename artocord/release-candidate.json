@@ -1,0 +1,16 @@
+{
+  "app": "com.mc5mr.artocord",
+  "v": 1,
+  "version": "161.0.0",
+  "notes": "إرجاع الإضافات والإعدادات القديمة، وإزالة VoiceCard، وواجهة Stereo Installer بأزرار Install/Patch وUninstall. تحسين واجهة Updater وتنبيهات تحديث artocord وDiscord، مع حفظ التفعيل والإعدادات.",
+  "asset": {
+    "url": "https://github.com/Mc5mr/EquicordPrivate/releases/download/artocord-v161/artocord-Setup-161.0.0.exe",
+    "size": 130280948,
+    "sha256": "08e0a2c713d426303d352a1c252d3b41b882810f180530177e29b2021815bba5"
+  },
+  "review": {
+    "packageInspection": "passed",
+    "embeddedArchiveIntegrity": "passed",
+    "workflowRunId": 49185231044
+  }
+}
