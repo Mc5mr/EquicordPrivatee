@@ -17,12 +17,12 @@ walk(program,node=>{
  if(!ts.isObjectLiteralExpression(node))return;
  for(const prop of node.properties){if(!ts.isPropertyAssignment(prop)||!ts.isObjectLiteralExpression(prop.initializer))continue;
   const fields=new Map(prop.initializer.properties.filter(ts.isPropertyAssignment).map(p=>[p.name.getText(program).replace(/^["']|["']$/g,''),p.initializer]));
-  const folder=fields.get('folderName'),user=fields.get('userPlugin');if(!folder||!ts.isStringLiteralLike(folder)||!user)continue;
+  const folder=fields.get('folderName'),user=fields.get('userPlugin');if(!folder||!ts.isStringLiteralLike(folder))continue;
   let name;if(ts.isComputedPropertyName(prop.name)&&ts.isPropertyAccessExpression(prop.name.expression)){name=names.get(prop.name.expression.expression.getText(program));if(!name)unresolved.push(prop.name.getText(program));}else name=prop.name.getText(program).replace(/^["']|["']$/g,'');
-  if(name&&!/^(Mc5mrVoiceCards|VoiceCards)$/.test(name))catalog.push({name,folder:folder.text,userPlugin:['!0','true'].includes(user.getText(program))});
+  if(name&&!/^(Mc5mrVoiceCards|VoiceCards)$/.test(name))catalog.push({name,folder:folder.text,userPlugin:!!user&&['!0','true'].includes(user.getText(program))});
  }
 });
-const actual=[...new Map(catalog.map(value=>[value.name,value])).values()];if(actual.length<300)throw Error('Original plugin metadata could not be enumerated');
+const actual=[...new Map(catalog.map(value=>[value.name,value])).values()];if(actual.length<300){console.log('NATIVE_METADATA_DIAGNOSTIC',JSON.stringify({names:names.size,actual:actual.length,unresolved:unresolved.slice(0,10),examples:[...originalRenderer.matchAll(/.{0,80}folderName.{0,180}/g)].slice(0,4).map(v=>v[0])}));throw Error('Original plugin metadata could not be enumerated');}
 fs.writeFileSync(path.join(out,'plugin-catalog.json'),JSON.stringify({baseVersion:158,version:pins.version,plugins:actual,total:actual.length,userPlugins:actual.filter(p=>p.userPlugin).length,unresolvedMetadata:unresolved},null,2));
 const addition=await esbuild.build({entryPoints:[path.join(home,'native/renderer-addon.tsx')],bundle:true,write:false,format:'iife',platform:'browser',target:'es2022',minify:true,legalComments:'inline'});
 const marker='qIe();pIe();Q4("Init");';if(originalRenderer.split(marker).length!==2)throw Error('158 initialization marker changed');
