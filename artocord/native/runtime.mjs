@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor } from 'electron';
+import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor, dialog } from 'electron';
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
@@ -11,6 +11,7 @@ import {sharedActivationStore,initializeSharedIdentity}from './shared-activation
 import {proofStorage}from './secure-storage.mjs';
 import {installedCompanion,openCompanion}from './companion.mjs';
 import {launchUpdateInstaller}from './update-handoff.mjs';
+import {stageVoice,voiceStatus} from './voice-install.mjs';
 import {memorySnapshot}from './memory.mjs';
 import { discoverService } from '../common/service-discovery.mjs';
 
@@ -119,9 +120,51 @@ export async function startArtocord(options) {
     handler('open-companion',companionGuard,()=>openCompanion(COMPANION.id));
     handler('native-runtime-root',e=>ownDiscord(e)&&isLicensed(),()=>NATIVE.runtimeRoot);
     const stereo=()=>require(join(__dirname,'..','prod-stereo.cjs')),stereoGuard=e=>ownDiscord(e)&&isLicensed();
-    handler('stereo-state',stereoGuard,()=>stereo().getState(undefined));
+    function stereoState(){
+        const state=stereo().getState(undefined),own=state.clients.find(c=>c.id==='artocord');
+        if(own?.installed){
+            const {backup,result}=voiceStatus(NATIVE.runtimeRoot,own.voice);
+            own.backup ||= backup;
+            if(result){
+                state.operation=result;
+                if(result.status==='completed'){
+                    own.lastPatch=result.action==='patch'?new Date(result.updatedAt).toISOString():'';
+                    own.needsPatch=result.action==='patch'&&!own.patched;
+                }
+            }
+        }
+        return state;
+    }
+    handler('stereo-state',stereoGuard,stereoState);
     handler('stereo-browse',stereoGuard,()=>stereo().browse(undefined));
-    handler('stereo-action',stereoGuard,(id,action)=>stereo().queueAction(undefined,id,action));
+    let choosing=false;
+    handler('stereo-action',stereoGuard,async(id,action)=>{
+        if(id!=='artocord')return stereo().queueAction(undefined,id,action);
+        if(choosing||!['patch','revert'].includes(action))return {success:false,message:'انتظر انتهاء العملية الحالية.'};
+        choosing=true;
+        try{
+            const own=stereoState().clients.find(c=>c.id==='artocord');
+            if(!own?.installed||!installedCompanion(CHANNEL.id))throw Error('لم يتم العثور على التطبيق المثبت أو محرك الصوت.');
+            if(action==='revert'&&!voiceStatus(NATIVE.runtimeRoot,own.voice).backup)
+                return await stereo().queueAction(undefined,id,action);
+            let source;
+            if(action==='patch'){
+                if(own.patched)throw Error('ملفات الستيريو مركّبة. لاستبدالها استعد الأصل أولًا.');
+                const choice=await dialog.showOpenDialog({title:'اختر مجلد PURIFY بعد فك الضغط · يحتوي على discord_voice.node و index.js',properties:['openDirectory']});
+                if(choice.canceled||!choice.filePaths.length)return {success:false,message:'أُلغيت العملية. لم تتغير الملفات.'};
+                source=choice.filePaths[0];
+            }
+            const answer=await dialog.showMessageBox({type:'warning',title:CHANNEL.name+' · StereoInstaller',
+                message:action==='patch'?'تركيب ملفات PURIFY المعدّلة وإعادة التشغيل؟':'استعادة ملفات الصوت الأصلية وإعادة التشغيل؟',
+                detail:(action==='patch'?'هذه حزمة خارجية. بصمة وحدة الصوت لا تطابق توقيع Discord. التحقق من تطابق الملفات الثمانية مع إصدار 158 لا يضمن سلامتها. استخدم فقط مصدرًا تثق به. ':'')+'ستنقطع المكالمة في '+CHANNEL.name+' فقط. سيُعاد تشغيل التطبيق دون حذف بياناته.',
+                buttons:['إلغاء','متابعة وإعادة التشغيل'],defaultId:0,cancelId:0});
+            if(answer.response!==1||!isLicensed())return {success:false,message:'أُلغيت العملية.'};
+            stageVoice(NATIVE.runtimeRoot,own.voice,action,source);
+            setTimeout(()=>desktop().restart(),350);
+            return {success:true,message:'سيُعاد تشغيل التطبيق لتبديل ملفات الصوت.'};
+        }catch(error){return {success:false,message:error.message};}
+        finally{choosing=false;}
+    });
     handler('stereo-open-hub',stereoGuard,()=>stereo().launch(undefined));
     powerMonitor.on('resume',()=>{if(!client)return;const windows=BrowserWindow.getAllWindows().filter(win=>{try{return ['discord.com'].includes(new URL(win.webContents.getURL()).hostname);}catch{return false;}});for(const win of windows)win.hide();client.refresh().then(()=>{arm();for(const win of windows)if(!win.isDestroyed())win.show();}).catch(e=>lock(e.message));});
     app.on('before-quit', () => { clearInterval(refreshTimer); clearTimeout(expiryTimer);clearInterval(updateTimer);clearTimeout(updateStartTimer); });

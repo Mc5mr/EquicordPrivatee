@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,net,protocol,dialog}from 'electron';import fs from 'node:fs';import path from 'node:path';import {spawn}from 'node:child_process';import {pathToFileURL}from 'node:url';
+import {applyVoice,requestRecovery}from './voice-install.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,hostLaunchArguments}from './host-manager.mjs';
 const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
 const appData=app.getPath('appData'),paths=channelPaths({appData,localAppData:process.env.LOCALAPPDATA??path.join(appData,'..','Local'),channel:selected.id}),core=path.join(resources,'artocord.asar'),staticRoot=path.resolve(core,'artocord/static');
@@ -18,6 +19,16 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
  };
  async function launchNative(){
   const host=await installHost({root:paths.runtime,channel:selected.id,pin:pins.hosts[selected.id],fetch:net.fetch,progress:value=>void render(value).catch(()=>{})});
+  try{
+   if(process.argv.includes('--restore-voice')&&!fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json'))){
+    const answer=await dialog.showMessageBox({type:'question',message:'استعادة ملفات الصوت الاحتياطية الخاصة بـ '+selected.name+'؟',buttons:['إلغاء','استعادة'],cancelId:0,defaultId:0});
+    if(answer.response===1)requestRecovery(paths.runtime,host.directory);
+   }
+   await applyVoice(paths.runtime,host.directory);
+  }catch(error){
+   dialog.showErrorBox(selected.name+' · StereoInstaller',error.message);
+   if(fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json')))throw error;
+  }
   const exe=injectHost({root:paths.runtime,host,coreArchive:core});
   const child=spawn(exe,[...hostLaunchArguments(paths.runtime,selected.id),...(process.argv.includes('--start-minimized')?['--start-minimized']:[])],{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();app.quit();

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "discord_voice.node",
+    "size": 14406072,
+    "sha256": "3d4f9416a3ece6e489846b85cbca75676a2f59cad29090ed8ef8514cc559fdef"
+  },
+  {
+    "name": "gpu_encoder_helper.exe",
+    "size": 755128,
+    "sha256": "e631259dea71b6b54e4ee6bcbc687e47ebacc6ff3afbc3e46612e9a1758c2e64"
+  },
+  {
+    "name": "selfie_segmentation.tflite",
+    "size": 249505,
+    "sha256": "9ee168ec7c8f2a16c56fe8e1cfbc514974cbbb7e434051b455635f1bd1462f5c"
+  },
+  {
+    "name": "selfie_segmentation_landscape.tflite",
+    "size": 250145,
+    "sha256": "a77d03f4659b9f6b6c1f5106947bf40e99d7655094b6527f214ea7d451106edd"
+  },
+  {
+    "name": "mediapipe.dll",
+    "size": 8667576,
+    "sha256": "b0eb7c4d2e4a211796ead7c0a78666940d4571c6c78cfa1eb9990a035ec107b3"
+  },
+  {
+    "name": "package.json",
+    "size": 25,
+    "sha256": "4f35fd6a3f2046e09ecc02576752378eeb7cd7b48db490d3358111c27e808866"
+  },
+  {
+    "name": "index.js",
+    "size": 66477,
+    "sha256": "874c3c22135dbc949805e6a161177497493807d695dd6ebd5a01490a92c66a35"
+  },
+  {
+    "name": "manifest.json",
+    "size": 242,
+    "sha256": "38eece999abffb6f3a32a0b4dbc4ff4eb428377d68c28ef7124baf79d50d5e4a"
+  }
+]
