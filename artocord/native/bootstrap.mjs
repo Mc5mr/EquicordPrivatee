@@ -17,7 +17,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
  {const file=path.join(paths.profile,'settings/settings.json'),saved=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{plugins:{}};if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(saved,null,2));}}
  protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
- globalThis.__ARTOCORD_DESKTOP=installDesktopControls({electron:require('electron'),profile:paths.profile,appData,channel,version,coreDirectory});
+ try{globalThis.__ARTOCORD_DESKTOP=installDesktopControls({electron:require('electron'),profile:paths.profile,appData,channel,version,coreDirectory});}catch(error){console.error('Native bootstrap failure:',error.stack);app.exit(1);return;}
  const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false,accountOpened=false;
  const retainHost=retainNativeUpdates({root:paths.runtime,channel,coreArchive:coreDirectory});app.on('before-quit',retainHost);
  app.on('before-quit',()=>{try{const host=findHost(paths.runtime,channel);if(host)injectHost({root:paths.runtime,host,coreArchive:coreDirectory});}catch(error){console.error('artocord host update handoff:',error.message);}});
