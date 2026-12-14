@@ -8,8 +8,8 @@ const reject = (condition, code, status) => { if (condition) throw new ServiceEr
 function randomCode() { const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; return [...randomBytes(32)].map(n => alphabet[n & 31]).join(''); }
 
 export class LicenseStore {
-    constructor(file, config, clock = Date.now) {
-        this.config = config; this.clock = clock; this.db = new DatabaseSync(file);
+    constructor(file, config, clock = Date.now, database) {
+        this.config = config; this.clock = clock; this.db = database ?? new DatabaseSync(file);
         this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
             CREATE TABLE IF NOT EXISTS licenses(id TEXT PRIMARY KEY, code_hash TEXT UNIQUE NOT NULL, encrypted_code TEXT NOT NULL,
                 label TEXT NOT NULL, created INTEGER NOT NULL, days INTEGER NOT NULL DEFAULT 30, activated INTEGER, expires INTEGER,
@@ -18,6 +18,12 @@ export class LicenseStore {
                 device TEXT NOT NULL, public_key TEXT NOT NULL, expires INTEGER NOT NULL, client_nonce TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, time INTEGER NOT NULL, action TEXT NOT NULL, license TEXT);`);
+    }
+    transaction(work) {
+        if (this.db.transactionSync) return this.db.transactionSync(work);
+        this.db.exec('BEGIN IMMEDIATE');
+        try { const result = work(); this.db.exec('COMMIT'); return result; }
+        catch (error) { this.db.exec('ROLLBACK'); throw error; }
     }
     seal(code) {
         const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', Buffer.from(this.config.encryptionKey, 'hex'), iv);
@@ -55,12 +61,11 @@ export class LicenseStore {
     create(count = 1, label = '') {
         reject(!Number.isInteger(count) || count < 1 || count > 100 || typeof label !== 'string' || label.length > 160, 'invalid_input');
         const records = [];
-        this.db.exec('BEGIN IMMEDIATE');
-        try { for (let i = 0; i < count; i++) {
+        return this.transaction(() => { for (let i = 0; i < count; i++) {
             const raw = randomCode(), id = randomUUID();
             this.db.prepare('INSERT INTO licenses(id,code_hash,encrypted_code,label,created) VALUES(?,?,?,?,?)').run(id, sha256(raw), this.seal(raw), label, this.clock());
             records.push({ id, code: raw.match(/.{1,4}/g).join('-') }); this.audit('create', id);
-        } this.db.exec('COMMIT'); return records; } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+        } return records; });
     }
     copy(id) { const row = this.db.prepare('SELECT encrypted_code FROM licenses WHERE id=?').get(id); reject(!row, 'not_found', 404); this.audit('copy', id); return this.unseal(row.encrypted_code).match(/.{1,4}/g).join('-'); }
     change(id, action) {
@@ -90,8 +95,7 @@ export class LicenseStore {
         let proof = false;
         try { proof = typeof body.signature === 'string' && /^[A-Za-z0-9_-]{86}$/.test(body.signature) && verify(null, proofPacket(c, target), devicePublicKey(c.publicKey), Buffer.from(body.signature, 'base64url')); } catch {}
         reject(!proof, 'invalid_proof', 401);
-        this.db.exec('BEGIN IMMEDIATE');
-        try {
+        return this.transaction(() => {
             const consumed = this.db.prepare('DELETE FROM challenges WHERE id=?').run(c.id); reject(consumed.changes !== 1, 'invalid_challenge', 401);
             const row = purpose === 'activate' ? this.db.prepare('SELECT * FROM licenses WHERE code_hash=?').get(target) : this.db.prepare('SELECT * FROM licenses WHERE id=?').get(target);
             reject(!row || row.revoked, 'license_unavailable', 403);
@@ -100,10 +104,9 @@ export class LicenseStore {
             reject(purpose === 'refresh' && (!row.device || row.public_key !== c.publicKey), 'activation_required', 403);
             const now = this.clock(), activated = row.activated ?? now, expires = row.expires ?? now + row.days * DAY;
             this.db.prepare('UPDATE licenses SET activated=?,expires=?,device=?,public_key=? WHERE id=?').run(activated, expires, c.device, c.publicKey, row.id);
-            this.db.exec('COMMIT');
             return signedEnvelope({ v: 1, app: APP_ID, license: row.id, device: c.device, key: sha256(c.publicKey), epoch: row.epoch, clientNonce: c.clientNonce, challenge: c.id,
                 issuedAt: now, validUntil: Math.min(now + LEASE_MS, expires), subscriptionExpiresAt: expires }, this.config.licensePrivateKey);
-        } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+        });
     }
     close() { this.db.close(); }
 }

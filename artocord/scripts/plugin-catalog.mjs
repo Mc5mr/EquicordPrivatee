@@ -2,7 +2,7 @@
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createRequire}from 'node:module';
 const core=path.resolve(process.argv[2]??'client'),out=path.resolve(process.argv[3]??'artocord/plugin-catalog.json');
 const ts=createRequire(path.join(core,'package.json'))('typescript');
-function pluginIdentity(source,file){const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true);let name;function visit(node){if(ts.isCallExpression(node)&&node.expression.getText(ast)==='definePlugin'&&node.arguments[0]&&ts.isObjectLiteralExpression(node.arguments[0])){const prop=node.arguments[0].properties.find(p=>p.name&&['name','\"name\"',\"'name'\"].includes(p.name.getText(ast)));if(prop&&ts.isPropertyAssignment(prop)&&ts.isStringLiteralLike(prop.initializer))name=prop.initializer.text;}if(!name)ts.forEachChild(node,visit);}visit(ast);return name;}
+function pluginIdentity(source,file){const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true);let name;function visit(node){if(ts.isCallExpression(node)&&node.expression.getText(ast)==='definePlugin'&&node.arguments[0]&&ts.isObjectLiteralExpression(node.arguments[0])){const prop=node.arguments[0].properties.find(p=>p.name?.text==='name');if(prop&&ts.isPropertyAssignment(prop)&&ts.isStringLiteralLike(prop.initializer))name=prop.initializer.text;}if(!name)ts.forEachChild(node,visit);}visit(ast);return name;}
 const candidates=['equibop','vesktop','desktop'].map(dir=>path.join(core,'dist',dir,'renderer.js.map'));
 const map=JSON.parse(fs.readFileSync(candidates.find(file=>fs.existsSync(file)),'utf8'));
 const i=map.sources.findIndex(source=>source.includes('import-plugins:~plugins'));assert.ok(i>=0,'Bundled plugin registry source missing');

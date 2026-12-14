@@ -8,14 +8,14 @@ import { promisify } from 'node:util';
 import { sha256 } from '../common/protocol.mjs';
 import { LicenseStore, ServiceError } from './store.mjs';
 const hashPassword = promisify(scrypt);
-const publicDirectory = fileURLToPath(new URL('./public/', import.meta.url));
+const publicDirectory = fileURLToPath(new URL('./public/', import.meta.url || 'file:///artocord/server/main.mjs'));
 const loopback = host => ['127.0.0.1', '[::1]', 'localhost'].includes(host);
 const cookies = value => Object.fromEntries((value ?? '').split(';').map(x => x.trim().split('=')).filter(x => x.length === 2));
-export function createService(config, database, { clock = Date.now } = {}) {
+export function createService(config, database, { clock = Date.now, database: providedDatabase, assets } = {}) {
     const origin = new URL(config.publicUrl);
     if (origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash || (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && loopback(origin.hostname)))) throw Error('PUBLIC_URL must be HTTPS, or localhost for testing');
     if (!/^[a-f0-9]{64}$/.test(config.encryptionKey ?? '') || !/^[a-f0-9]{128}$/.test(config.admin?.hash ?? '')) throw Error('Run server:setup first');
-    const store = new LicenseStore(database, config, clock), rates = new Map();
+    const store = new LicenseStore(database, config, clock, providedDatabase), rates = new Map();
     function limit(req, bucket, maximum) {
         const ip = config.trustProxy ? String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim() : req.socket.remoteAddress;
         const now = clock(), key = bucket + ':' + ip, record = rates.get(key);
@@ -54,7 +54,7 @@ export function createService(config, database, { clock = Date.now } = {}) {
             if (path === '/health' && req.method === 'GET') return json(res, 200, { ok: true, app: 'artocord', protocol: 1, licenseKeyFingerprint: sha256(config.licensePublicKey) });
             if (req.method === 'GET' && ['/admin', '/admin/', '/admin/app.js', '/admin/style.css'].includes(path)) {
                 const name = path.endsWith('.js') ? 'app.js' : path.endsWith('.css') ? 'style.css' : 'index.html';
-                const bytes = readFileSync(join(publicDirectory, name));
+                const bytes = assets?.[name] === undefined ? readFileSync(join(publicDirectory, name)) : Buffer.from(assets[name]);
                 res.writeHead(200, { 'Content-Type': name.endsWith('.js') ? 'text/javascript; charset=utf-8' : name.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8' }); return res.end(bytes);
             }
             if (path === '/v1/challenge' && req.method === 'POST') { limit(req, 'challenge', 60); return json(res, 200, store.challenge(await body(req))); }

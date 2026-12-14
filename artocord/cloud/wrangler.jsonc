@@ -1,0 +1,37 @@
+{
+  "name": "artocord-licenses",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "alias": {
+    "node:sqlite": "./sqlite-unavailable.mjs"
+  },
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.txt"
+      ],
+      "fallthrough": true
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LICENSES",
+        "class_name": "ArtocordLicenseService"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "ArtocordLicenseService"
+      ]
+    }
+  ]
+}
