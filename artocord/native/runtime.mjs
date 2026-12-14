@@ -10,6 +10,7 @@ import {channelInfo}from './channels.mjs';
 import {sharedActivationStore,initializeSharedIdentity}from './shared-activation.mjs';
 import {proofStorage}from './secure-storage.mjs';
 import {installedCompanion,openCompanion}from './companion.mjs';
+import {launchUpdateInstaller}from './update-handoff.mjs';
 import { discoverService } from '../common/service-discovery.mjs';
 
 const NATIVE=globalThis.__ARTOCORD_NATIVE;if(!NATIVE?.channel||!NATIVE?.licenseDirectory)throw Error('Missing native application configuration');
@@ -58,7 +59,7 @@ export function showActivation(message = activationNotice) {
 }
 function lock(reason) {
     client?.clear(); clearInterval(refreshTimer); clearTimeout(expiryTimer); refreshTimer = expiryTimer = undefined;
-    showActivation(reason);
+    showActivation(/ENOSPC/.test(String(reason))?'مساحة القرص غير كافية. فضّ مساحة على قرص C ثم أعد المحاولة؛ التفعيل المحفوظ لم يُحذف.':reason);
     for (const win of BrowserWindow.getAllWindows()) {
         if (win === licenseWindow || win === updaterWindow) continue;
         if(!win.isDestroyed())win.destroy();
@@ -81,14 +82,13 @@ export async function startArtocord(options) {
     const discoveryFile=join(app.getPath('userData'),'service-discovery.json');let cached;try{cached=JSON.parse(readFileSync(discoveryFile,'utf8'));}catch{}
     let bundled;try{bundled=JSON.parse(readFileSync(join(STATIC,'service-discovery.json'),'utf8'));}catch{}
     try{const saved=storageRead();if(saved?.server)defaultServer=serviceOrigin(saved.server);}catch{}
-    const discovery=await discoverService({fetch:network,publicKey:TRUST.licensePublicKey,cached,bundled});if(discovery){defaultServer=discovery.origin;mkdirSync(app.getPath('userData'),{recursive:true});writeFileSync(discoveryFile,JSON.stringify(discovery.envelope));const saved=storageRead();if(saved?.license&&saved.server!==defaultServer)storageWrite({...saved,server:defaultServer});}
+    const discovery=await discoverService({fetch:network,publicKey:TRUST.licensePublicKey,cached,bundled});if(discovery){defaultServer=discovery.origin;mkdirSync(app.getPath('userData'),{recursive:true});try{const value=JSON.stringify(discovery.envelope);if(!existsSync(discoveryFile)||readFileSync(discoveryFile,'utf8')!==value)writeFileSync(discoveryFile,value);}catch(error){console.warn('Service discovery cache:',error.code);}const saved=storageRead();if(saved?.license&&saved.server!==defaultServer)storageWrite({...saved,server:defaultServer});}
     updates = new UpdateManager({
         version: NATIVE.version, channel: CHANNEL.id, publicKey: TRUST.updatePublicKey, feed: discovery?defaultServer+'/updates/'+CHANNEL.id+'.json':FEED.replace('/stable.json','/'+CHANNEL.id+'.json'), allowedOrigins:discovery?[defaultServer]:[],
         directory: join(app.getPath('userData'), 'updates'), fetch: network, notify: publishUpdate,
         launch: async file => {
-            const child = spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true });
-            await new Promise((resolve, reject) => { child.once('spawn', resolve); child.once('error', reject); });
-            child.unref();
+            const installed=installedCompanion(CHANNEL.id);if(!installed)throw Error('ثبّت التطبيق قبل تطبيق تحديث تلقائي.');
+            await launchUpdateInstaller({file,installationDirectory:join(installed.exe,'..'),directory:join(app.getPath('userData'),'updates'),parentPid:process.pid});
         }, quit: () => app.quit()
     });
 

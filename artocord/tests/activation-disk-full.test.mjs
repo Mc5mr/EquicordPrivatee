@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import {generateKeyPairSync}from 'node:crypto';
+import {LicenseClient}from '../common/license-client.mjs';import {APP_ID,sha256,signedEnvelope}from '../common/protocol.mjs';import {sharedActivationStore}from '../native/shared-activation.mjs';
+test('saved subscription refresh validates a new signed lease with no disk writes, even on a full volume',async()=>{
+ const server=generateKeyPairSync('ed25519'),pair=generateKeyPairSync('ed25519'),identity={device:'device',publicKey:pair.publicKey.export({type:'spki',format:'der'}).toString('base64'),privateKey:pair.privateKey.export({type:'pkcs8',format:'pem'})},saved={...identity,license:'license-one',server:'https://service.example'};let challenge,writes=0,revoked=false;
+ const client=new LicenseClient({identity,publicKey:server.publicKey.export({type:'spki',format:'pem'}),storage:{read:()=>saved,write:()=>{writes++;throw Object.assign(Error('full'),{code:'ENOSPC'});}},fetch:async(url,options)=>{const value=JSON.parse(options.body);if(url.endsWith('/challenge')){challenge={...value,id:'request',nonce:'fresh'};return Response.json(challenge);}if(revoked)return Response.json({error:'license_unavailable'},{status:403});const now=Date.now();return Response.json(signedEnvelope({app:APP_ID,v:1,device:identity.device,key:sha256(identity.publicKey),clientNonce:challenge.clientNonce,challenge:challenge.id,license:saved.license,epoch:1,issuedAt:now,validUntil:now+240000,subscriptionExpiresAt:now+86400000},server.privateKey));}});
+ await client.refresh();await client.refresh();assert.equal(client.valid(),true);assert.equal(writes,0);revoked=true;await assert.rejects(()=>client.refresh());assert.equal(client.valid(),false);
+});
+test('failed activation save on a full volume preserves the previous record and removes its partial temporary file',()=>{
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'artocord-disk-'));try{const value={device:'device',publicKey:'public',privateKey:'encrypted',license:'one'},store=sharedActivationStore(directory);store.write(value);const before=fs.readFileSync(store.file);
+ const broken=sharedActivationStore(directory,{fileSystem:{...fs,writeFileSync(file){fs.writeFileSync(file,'partial');throw Object.assign(Error('full'),{code:'ENOSPC'});}}});assert.throws(()=>broken.write({...value,server:'https://service.example'}),{code:'ENOSPC'});assert.deepEqual(fs.readFileSync(store.file),before);assert.deepEqual(fs.readdirSync(directory),['activation.json']);assert.doesNotThrow(()=>broken.write(value));
+ }finally{fs.rmSync(directory,{recursive:true,force:true});}
+});

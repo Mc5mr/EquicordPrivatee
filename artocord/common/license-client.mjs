@@ -56,7 +56,10 @@ export class LicenseClient {
             if (lease.challenge !== challenge.id) throw Error('استجابة التفعيل تخص طلبًا سابقًا.');
             const remaining = lease.validUntil - lease.issuedAt - (this.monotonic() - started);
             if (remaining <= 0) throw Error('انتهت مهلة التحقق. حاول مجددًا.');
-            this.storage.write({ ...this.storage.read(), license: lease.license, server: origin });
+            const saved = this.storage.read();
+            // A verified refresh changes the in-memory lease, not the persisted identity.
+            // Avoid turning a full disk into a subscription failure every minute.
+            if (saved?.license !== lease.license || saved?.server !== origin) this.storage.write({ ...saved, license: lease.license, server: origin });
             this.envelope = envelope; this.lease = lease; this.deadline = this.monotonic() + remaining;
             return { expiresAt: lease.subscriptionExpiresAt, server: origin };
         })();
