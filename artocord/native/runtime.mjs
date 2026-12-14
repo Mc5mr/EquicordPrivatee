@@ -24,7 +24,7 @@ const STORAGE = join(app.getPath('userData'), 'activation.json');
 let client, licenseWindow, updaterWindow, onReady, refreshTimer, expiryTimer, started = false;
 let activationNotice = '';
 let updates,updateTimer,updateStartTimer;let defaultServer='http://127.0.0.1:17860';
-const network = (url,options={}) => {const target=new URL(String(url));if(client?.valid()&&client.envelope&&target.origin===defaultServer&&target.pathname.startsWith('/updates/')){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));options={...options,headers};}if(client?.valid()&&client.envelope&&defaultServer.startsWith('https:')&&target.origin==='https://github.com'&&/^\/Mc5mr\/EquicordPrivate\/releases\/download\/artocord-v\d+\/artocord-(?:Canary-)?Setup-\d+\.\d+\.\d+\.exe$/.test(target.pathname)){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));return net.fetch(defaultServer+'/updates/'+target.pathname.split('/').pop(),{...options,headers});}return net.fetch(url,options);};
+const network = (url,options={}) => {const target=new URL(String(url));if(client?.valid()&&client.envelope&&target.origin===defaultServer&&target.pathname.startsWith('/updates/')){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));options={...options,headers};}if(client?.valid()&&client.envelope&&defaultServer.startsWith('https:')&&target.origin==='https://github.com'&&/^\/Mc5mr\/EquicordPrivate\/releases\/download\/artocord-v\d+\/artocord-(?:Second-)?Setup-\d+\.\d+\.\d+\.exe$/.test(target.pathname)){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));return net.fetch(defaultServer+'/updates/'+target.pathname.split('/').pop(),{...options,headers});}return net.fetch(url,options);};
 function storageRead(){return sharedStore.read();}
 function storageWrite(value){sharedStore.write(value);}
 function hardwareId() {
@@ -38,11 +38,11 @@ export const isLicensed = () => !!client?.valid();
 function allowedWindow(event, window, name) { return !!window && !window.isDestroyed() && event.sender === window.webContents && event.senderFrame === event.sender.mainFrame && event.senderFrame.url === uiURL(name); }
 function ownDiscord(event) {
     if (event.senderFrame !== event.sender.mainFrame || !BrowserWindow.fromWebContents(event.sender)) return false;
-    try { return ['https://discord.com','https://canary.discord.com','https://ptb.discord.com'].includes(new URL(event.senderFrame.url).origin); } catch { return false; }
+    try { return ['https://discord.com'].includes(new URL(event.senderFrame.url).origin); } catch { return false; }
 }
 function handler(name, guard, fn) { ipcMain.handle('artocord:' + name, (event, ...args) => { if (!guard(event)) throw Error('Access denied'); return fn(...args); }); }
-function publishUpdate(update) { for (const window of BrowserWindow.getAllWindows()) { if (window === updaterWindow) { window.webContents.send('artocord:update', update); continue; } try { if (['discord.com','canary.discord.com','ptb.discord.com'].includes(new URL(window.webContents.getURL()).hostname)) window.webContents.send('artocord:update', update); } catch {} } }
-function publishDiscordUpdate(state){for(const win of BrowserWindow.getAllWindows()){if(win===updaterWindow){win.webContents.send('artocord:discord-update',state);continue;}try{if(['discord.com','canary.discord.com','ptb.discord.com'].includes(new URL(win.webContents.getURL()).hostname))win.webContents.send('artocord:discord-update',state);}catch{}}}
+function publishUpdate(update) { for (const window of BrowserWindow.getAllWindows()) { if (window === updaterWindow) { window.webContents.send('artocord:update', update); continue; } try { if (['discord.com'].includes(new URL(window.webContents.getURL()).hostname)) window.webContents.send('artocord:update', update); } catch {} } }
+function publishDiscordUpdate(state){for(const win of BrowserWindow.getAllWindows()){if(win===updaterWindow){win.webContents.send('artocord:discord-update',state);continue;}try{if(['discord.com'].includes(new URL(win.webContents.getURL()).hostname))win.webContents.send('artocord:discord-update',state);}catch{}}}
 async function checkBackgroundUpdates(){if(!isLicensed())return;if(['idle','current','unpublished','error'].includes(updates.snapshot().state))await updates.check();}
 function windowOptions(title) { return { title:CHANNEL.name+' · '+title, width: 620, height: 650, minWidth: 480, minHeight: 500, autoHideMenuBar: true, icon: join(STATIC, 'icon.ico'), backgroundColor: '#0d1015', webPreferences: { preload: join(__dirname, 'artocordPreload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } }; }
 export function showActivation(message = activationNotice) {
@@ -59,7 +59,7 @@ function lock(reason) {
     showActivation(reason);
     for (const win of BrowserWindow.getAllWindows()) {
         if (win === licenseWindow || win === updaterWindow) continue;
-        try { const u = new URL(win.webContents.getURL()); if (['discord.com','canary.discord.com','ptb.discord.com'].includes(u.hostname)) win.destroy(); } catch {}
+        try { const u = new URL(win.webContents.getURL()); if (['discord.com'].includes(u.hostname)) win.destroy(); } catch {}
     }
 }
 function arm() {
@@ -109,7 +109,7 @@ export async function startArtocord(options) {
     handler('install-companion',companionGuard,async()=>{const manager=await companionManager();await manager.install();return companionState();});
     handler('open-companion',companionGuard,()=>openCompanion(COMPANION.id));
     handler('native-runtime-root',e=>ownDiscord(e)&&isLicensed(),()=>NATIVE.runtimeRoot);
-    powerMonitor.on('resume',()=>{if(!client)return;const windows=BrowserWindow.getAllWindows().filter(win=>{try{return ['discord.com','canary.discord.com','ptb.discord.com'].includes(new URL(win.webContents.getURL()).hostname);}catch{return false;}});for(const win of windows)win.hide();client.refresh().then(()=>{arm();for(const win of windows)if(!win.isDestroyed())win.show();}).catch(e=>lock(e.message));});
+    powerMonitor.on('resume',()=>{if(!client)return;const windows=BrowserWindow.getAllWindows().filter(win=>{try{return ['discord.com'].includes(new URL(win.webContents.getURL()).hostname);}catch{return false;}});for(const win of windows)win.hide();client.refresh().then(()=>{arm();for(const win of windows)if(!win.isDestroyed())win.show();}).catch(e=>lock(e.message));});
     app.on('before-quit', () => { clearInterval(refreshTimer); clearTimeout(expiryTimer);clearInterval(updateTimer);clearTimeout(updateStartTimer); });
     if (client && storageRead()?.license) { showActivation('جارٍ التحقق من التفعيل المحفوظ…'); try { await client.refresh(); await unlocked(); return; } catch (e) { error = e.message; } }
     showActivation(error);

@@ -29,7 +29,7 @@ test('official Squirrel ZIP resources are read through bounded PE resource direc
  assert.deepEqual(embeddedSetupZip(pe),data);const invalid=Buffer.from(pe);invalid.writeUInt32LE(0xffffffff,root+0x80);assert.throws(()=>embeddedSetupZip(invalid));
 });
 test('signed update channels cannot install a sibling or renamed executable',()=>{
- const pair=generateKeyPairSync('ed25519'),manifest={app:APP_ID,v:1,channel:'canary',version:'162.0.0',notes:'fixture',asset:{url:'https://github.com/Mc5mr/EquicordPrivate/releases/download/artocord-v162/artocord-Canary-Setup-162.0.0.exe',sha256:'a'.repeat(64),size:5000}},signed=signedEnvelope(manifest,pair.privateKey);
- assert.equal(verifyUpdate(signed,pair.publicKey,'161.0.0',{channel:'canary'}).version,'162.0.0');assert.throws(()=>verifyUpdate(signed,pair.publicKey,'161.0.0'),/channel/);
- assert.throws(()=>verifyUpdate(signedEnvelope({...manifest,asset:{...manifest.asset,url:manifest.asset.url.replace('Canary-','')}},pair.privateKey),pair.publicKey,'161.0.0',{channel:'canary'}));
+ const pair=generateKeyPairSync('ed25519'),manifest={app:APP_ID,v:1,channel:'second',version:'162.0.0',notes:'fixture',asset:{url:'https://github.com/Mc5mr/EquicordPrivate/releases/download/artocord-v162/artocord-Second-Setup-162.0.0.exe',sha256:'a'.repeat(64),size:5000}},signed=signedEnvelope(manifest,pair.privateKey);
+ assert.equal(verifyUpdate(signed,pair.publicKey,'161.0.0',{channel:'second'}).version,'162.0.0');assert.throws(()=>verifyUpdate(signed,pair.publicKey,'161.0.0'),/channel/);
+ assert.throws(()=>verifyUpdate(signedEnvelope({...manifest,asset:{...manifest.asset,url:manifest.asset.url.replace('Second-','')}},pair.privateKey),pair.publicKey,'161.0.0',{channel:'second'}));
 });

@@ -1,9 +1,9 @@
 $ErrorActionPreference='Stop'
 $version=(Get-Content artocord/native/runtime-pins.json -Raw|ConvertFrom-Json).version
 $records=@()
-foreach($channel in @('stable','canary')){
-  $prefix=if($channel -eq 'stable'){'artocord-Setup-'}else{'artocord-Canary-Setup-'}
-  $exeName=if($channel -eq 'stable'){'artocord.exe'}else{'artocord-canary.exe'}
+foreach($channel in @('stable','second')){
+  $prefix=if($channel -eq 'stable'){'artocord-Setup-'}else{'artocord-Second-Setup-'}
+  $exeName=if($channel -eq 'stable'){'artocord.exe'}else{'artocord-second.exe'}
   $installer=(Resolve-Path ('native-release/'+$prefix+$version+'.exe')).Path
   $directory=Join-Path $env:LOCALAPPDATA ('Programs/artocord-native-ci-'+$channel)
   foreach($pass in 1..2){
@@ -20,4 +20,4 @@ foreach($channel in @('stable','canary')){
   $records+=@{channel=$channel;install='passed';repair='passed';registry='passed';version=$version}
 }
 $records|ConvertTo-Json -Depth 5|Set-Content native-release/artocord-installer-smoke.json -Encoding utf8
-Write-Output 'ARTOCORD_NATIVE_INSTALLERS_PASSED stable canary'
+Write-Output 'ARTOCORD_NATIVE_INSTALLERS_PASSED stable second'

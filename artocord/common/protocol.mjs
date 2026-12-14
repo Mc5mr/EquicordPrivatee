@@ -53,13 +53,13 @@ export function compareVersions(a, b) {
 }
 export function verifyUpdate(envelope, publicKey, currentVersion, { allowCurrent = false, allowedOrigins = [], channel = 'stable' } = {}) {
     const manifest = openEnvelope(envelope, publicKey), a = manifest.asset;
-    if(!['stable','canary'].includes(channel)||(manifest.channel??'stable')!==channel)throw Error('Update channel mismatch');
+    if(!['stable','second'].includes(channel)||(manifest.channel??'stable')!==channel)throw Error('Update channel mismatch');
     if (manifest.app !== APP_ID || manifest.v !== 1 || compareVersions(manifest.version, currentVersion) < (allowCurrent ? 0 : 1)
         || typeof manifest.notes !== 'string' || manifest.notes.length > 20000 || !a
         || !/^[a-f0-9]{64}$/.test(a.sha256) || !Number.isSafeInteger(a.size) || a.size < 1024 || a.size > 512 * 1024 * 1024) throw Error('Invalid update manifest');
     const url = new URL(a.url);
-    if(url.protocol!=='https:'||url.hostname!=='github.com'||url.username||url.password||url.port||url.search||url.hash||!/^\/Mc5mr\/(?:EquicordPrivatee|EquicordPrivate)\/releases\/download\/artocord-v\d+\/artocord-(?:Canary-)?Setup-\d+\.\d+\.\d+\.exe$/.test(url.pathname))throw Error('Untrusted update location');
-    const tag='artocord-v'+Number(manifest.version.split('.')[0]),repository=url.pathname.split('/')[2],prefix=channel==='canary'?'artocord-Canary-Setup-':'artocord-Setup-';
+    if(url.protocol!=='https:'||url.hostname!=='github.com'||url.username||url.password||url.port||url.search||url.hash||!/^\/Mc5mr\/(?:EquicordPrivatee|EquicordPrivate)\/releases\/download\/artocord-v\d+\/artocord-(?:Second-)?Setup-\d+\.\d+\.\d+\.exe$/.test(url.pathname))throw Error('Untrusted update location');
+    const tag='artocord-v'+Number(manifest.version.split('.')[0]),repository=url.pathname.split('/')[2],prefix=channel==='second'?'artocord-Second-Setup-':'artocord-Setup-';
     if(url.pathname!=='/Mc5mr/'+repository+'/releases/download/'+tag+'/'+prefix+manifest.version+'.exe')throw Error('Update version does not match asset');
     return manifest;
 }

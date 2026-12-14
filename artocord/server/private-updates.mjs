@@ -17,14 +17,14 @@ export class PrivateUpdateSource {
   if(!response.ok)throw Error('Private update source is unavailable');return response;
  }
  async release(channel='stable'){
-  if(!['stable','canary'].includes(channel))throw Error('Invalid update channel');
+  if(!['stable','second'].includes(channel))throw Error('Invalid update channel');
   this.cached??=new Map();const cached=this.cached.get(channel);if(cached&&Date.now()-cached.at<120000)return cached;
   const response=await this.request('/releases?per_page=50');if(!response)return undefined;
   const raw=await response.text();if(raw.length>1024*1024)throw Error('Invalid release list');
   const releases=JSON.parse(raw).filter(r=>!r.draft&&!r.prerelease&&/^artocord-v[1-9]\d{0,5}$/.test(r.tag_name)).sort((a,b)=>Number(b.tag_name.slice(10))-Number(a.tag_name.slice(10)));
   const release=releases[0];if(!release)return undefined;
-  const version=release.tag_name.slice(10)+'.0.0',prefix=channel==='canary'?'artocord-Canary-Setup-':'artocord-Setup-',suffix=channel==='canary'?'artocord-canary':'artocord',asset=release.assets.find(a=>a.name===prefix+version+'.exe'),reportAsset=release.assets.find(a=>a.name===suffix+'-verification.json'),manifestAsset=release.assets.find(a=>a.name===suffix+'-update.json');
-  if(channel==='canary'&&!asset&&!reportAsset&&!manifestAsset)return undefined;
+  const version=release.tag_name.slice(10)+'.0.0',prefix=channel==='second'?'artocord-Second-Setup-':'artocord-Setup-',suffix=channel==='second'?'artocord-second':'artocord',asset=release.assets.find(a=>a.name===prefix+version+'.exe'),reportAsset=release.assets.find(a=>a.name===suffix+'-verification.json'),manifestAsset=release.assets.find(a=>a.name===suffix+'-update.json');
+  if(channel==='second'&&!asset&&!reportAsset&&!manifestAsset)return undefined;
   if(!asset||!reportAsset||!manifestAsset||!Number.isSafeInteger(manifestAsset.id)||!Number.isSafeInteger(asset.id)||!Number.isSafeInteger(reportAsset.id))throw Error('Verified update files are missing');
   const reportResponse=await this.request('/releases/assets/'+reportAsset.id,'application/octet-stream'),text=await reportResponse.text();if(text.length>20000)throw Error('Invalid verification report');const report=JSON.parse(text);
   if(report.version!==version||report.installer!==asset.name||report.bytes!==asset.size||report.packageInspection!=='passed'||report.embeddedArchiveIntegrity!=='passed'||!/^[a-f0-9]{64}$/.test(report.sha256)||asset.digest&&asset.digest!=='sha256:'+report.sha256)throw Error('Release verification does not match the installer');
@@ -56,7 +56,7 @@ export class PrivateUpdateSource {
   return new Response(response.body,{status:200,headers:{'Content-Type':source?'application/zip':'application/octet-stream','Content-Disposition':'attachment; filename="'+name+'"','Cache-Control':'private,no-store','Referrer-Policy':'no-referrer'}});
  }
  async download(request,name){
-  this.authorize(request);const channel=/^artocord-Canary-Setup-\d+\.\d+\.\d+\.exe$/.test(name)?'canary':'stable',release=await this.release(channel);if(!release)return undefined;
+  this.authorize(request);const channel=/^artocord-Second-Setup-\d+\.\d+\.\d+\.exe$/.test(name)?'second':'stable',release=await this.release(channel);if(!release)return undefined;
   const valid=name===release.asset.name||name==='artocord-corresponding-source-'+release.version.split('.')[0]+'.zip';if(!valid)return undefined;
   const asset=release.assets.find(a=>a.name===name);if(!asset||!Number.isSafeInteger(asset.id)||asset.size>512*1024*1024)return undefined;
   const response=await this.request('/releases/assets/'+asset.id,'application/octet-stream',600000);

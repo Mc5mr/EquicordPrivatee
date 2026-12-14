@@ -7,14 +7,14 @@ m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
 const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحقق",available:"تحديث متاح",downloading:"جارٍ التحميل",ready:"جاهز للتثبيت",installing:"جارٍ التثبيت",current:"أنت على آخر إصدار",unpublished:"التحديث لم ينشر بعد",error:"تعذر التحديث"};
 function __acPanel(){
- if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"162.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord Canary"} as any),[message,setMessage]=React.useState("");
+ if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"162.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
  React.useEffect(()=>{if(!api)return;void api.updateState().then(setState).catch((e:any)=>setMessage(e.message));void api.companionState().then(setCompanion).catch(()=>{});const off=api.onUpdate(setState),offCompanion=api.onCompanion(setCompanion);return()=>{off();offCompanion();};},[]);
  const run=async(action:string,second=false)=>{try{setMessage("");const value=await api[action]();if(value&&typeof value==='object')(second?setCompanion:setState)(value);}catch(e:any){setMessage(e.message);}};
  const busy=["checking","downloading","installing"].includes(state.state),secondBusy=["checking","downloading","installing"].includes(companion.state);
  const h=React.createElement,button=(title:string,action:string,disabled=false,second=false)=>h("button",{type:"button",disabled,className:"ac-native-button",onClick:()=>void run(action,second)},title);
  return h("section",{className:"ac-native-updater",dir:"rtl"},
   h("h2",null,"Updater"),
-  h("p",{className:"ac-native-muted"},state.channel==="canary"?"artocord Canary":"artocord"),
+  h("p",{className:"ac-native-muted"},state.channel==="second"?"artocord 2":"artocord"),
   h("div",{className:"ac-native-versions"},h("span",null,"الإصدار المثبّت: ",h("strong",null,state.currentVersion)),h("span",null,"آخر إصدار: ",h("strong",null,state.latestVersion||"—"))),
   h("p",{role:"status"},__acTitles[state.state]||state.state),
   state.state==="downloading"?h("progress",{max:100,value:state.progress||0}):null,

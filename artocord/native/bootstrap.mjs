@@ -14,7 +14,8 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  let booted=false,runtime;
  app.on('second-instance',()=>{if(!booted)runtime?.showActivation();});
  app.on('window-all-closed',()=>{if(!booted)app.quit();});
- protocol.registerSchemesAsPrivileged(['artocord','vencord','equicord'].map(scheme=>({scheme,privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}})));
+ const legacySchemes=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/native-schemes.json'),'utf8'));
+ protocol.registerSchemesAsPrivileged([...new Map([...legacySchemes,{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}].map(value=>[value.scheme,value])).values()]);
  app.on('browser-window-created',(_event,win)=>{
   win.webContents.on('page-title-updated',(event,title)=>{if(!title||title.startsWith(selected.name+' · '))return;event.preventDefault();win.setTitle(selected.name+' · '+title);});
   if(process.platform==='win32')try{win.setIcon(path.join(coreDirectory,'artocord/static/icon.ico'));}catch{}

@@ -11,7 +11,7 @@ export function findHost(root,channel){
 }
 export async function installHost({root,channel,pin,fetch=globalThis.fetch,progress=()=>{}}){
  const existing=findHost(root,channel);if(existing)return existing;
- const config=channelInfo(channel),url=new URL(pin.url);if(url.protocol!=='https:'||url.hostname!==channel+'.dl2.discordapp.net'||!url.pathname.includes('/'+pin.version+'/'))throw Error('Invalid official runtime pin');
+ const config=channelInfo(channel),url=new URL(pin.url);if(url.protocol!=='https:'||url.hostname!==config.hostChannel+'.dl2.discordapp.net'||!url.pathname.includes('/'+pin.version+'/'))throw Error('Invalid official runtime pin');
  fs.mkdirSync(root,{recursive:true});const stage=childOf(root,path.join(root,'.setup-'+randomUUID())),version=childOf(root,path.join(root,'app-'+pin.version));fs.mkdirSync(stage,{recursive:true});
  try{
   progress({step:'download',percent:0});const response=await fetch(pin.url,{redirect:'error',signal:AbortSignal.timeout(240000)});if(!response.ok||!response.body)throw Error('تعذر تحميل محرك Discord الرسمي.');
