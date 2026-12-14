@@ -11,7 +11,7 @@ const hashPassword = promisify(scrypt);
 const publicDirectory = fileURLToPath(new URL('./public/', import.meta.url || 'file:///artocord/server/main.mjs'));
 const loopback = host => ['127.0.0.1', '[::1]', 'localhost'].includes(host);
 const cookies = value => Object.fromEntries((value ?? '').split(';').map(x => x.trim().split('=')).filter(x => x.length === 2));
-export function createService(config, database, { clock = Date.now, database: providedDatabase, assets } = {}) {
+export function createService(config, database, { clock = Date.now, database: providedDatabase, assets, updates } = {}) {
     const origin = new URL(config.publicUrl);
     if (origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash || (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && loopback(origin.hostname)))) throw Error('PUBLIC_URL must be HTTPS, or localhost for testing');
     if (!/^[a-f0-9]{64}$/.test(config.encryptionKey ?? '') || !/^[a-f0-9]{128}$/.test(config.admin?.hash ?? '')) throw Error('Run server:setup first');
@@ -92,6 +92,8 @@ export function createService(config, database, { clock = Date.now, database: pr
             if (path === '/admin/api/licenses' && req.method === 'POST') {
                 session(req, true); const input = await body(req); return json(res, 200, { licenses: store.create(input.count ?? 1, input.label ?? '') });
             }
+            if(path==='/admin/api/update-source'&&req.method==='GET'){session(req);return json(res,200,updates?.status()??{available:false});}
+            if(path==='/admin/api/update-source'&&req.method==='POST'){session(req,true);if(!updates)throw new ServiceError('not_available',404);const input=await body(req);try{return json(res,200,await updates.connect(input.token));}catch{throw new ServiceError('github_access_denied',403);}}
             const match = path.match(/^\/admin\/api\/licenses\/([a-f0-9-]{36})\/(revoke|renew|reset-device|copy)$/);
             if (match && req.method === 'POST') {
                 session(req, true);

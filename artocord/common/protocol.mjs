@@ -51,15 +51,16 @@ export function compareVersions(a, b) {
     for (let i = 0; i < 3; i++) if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
     return 0;
 }
-export function verifyUpdate(envelope, publicKey, currentVersion, { allowCurrent = false } = {}) {
+export function verifyUpdate(envelope, publicKey, currentVersion, { allowCurrent = false, allowedOrigins = [] } = {}) {
     const manifest = openEnvelope(envelope, publicKey), a = manifest.asset;
     if (manifest.app !== APP_ID || manifest.v !== 1 || compareVersions(manifest.version, currentVersion) < (allowCurrent ? 0 : 1)
         || typeof manifest.notes !== 'string' || manifest.notes.length > 20000 || !a
         || !/^[a-f0-9]{64}$/.test(a.sha256) || !Number.isSafeInteger(a.size) || a.size < 1024 || a.size > 512 * 1024 * 1024) throw Error('Invalid update manifest');
     const url = new URL(a.url);
-    if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || url.port || url.search || url.hash
-        || !/^\/Mc5mr\/EquicordPrivatee\/releases\/download\/artocord-v\d+\/artocord-Setup-\d+\.\d+\.\d+\.exe$/.test(url.pathname)) throw Error('Untrusted update location');
+    const hosted=allowedOrigins.includes(url.origin);
+    if (url.protocol !== 'https:' || (!hosted&&url.hostname !== 'github.com') || url.username || url.password || url.port || url.search || url.hash
+        || (!hosted&&!/^\/Mc5mr\/EquicordPrivatee\/releases\/download\/artocord-v\d+\/artocord-Setup-\d+\.\d+\.\d+\.exe$/.test(url.pathname))) throw Error('Untrusted update location');
     const tag = 'artocord-v' + Number(manifest.version.split('.')[0]);
-    if (url.pathname !== '/Mc5mr/EquicordPrivatee/releases/download/' + tag + '/artocord-Setup-' + manifest.version + '.exe') throw Error('Update version does not match asset');
+    if (url.pathname !== (hosted?'/updates/artocord-Setup-'+manifest.version+'.exe':'/Mc5mr/EquicordPrivatee/releases/download/' + tag + '/artocord-Setup-' + manifest.version + '.exe')) throw Error('Update version does not match asset');
     return manifest;
 }

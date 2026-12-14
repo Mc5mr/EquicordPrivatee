@@ -8,8 +8,8 @@ import { downloadVerified } from './download.mjs';
 const busy = new Set(['checking', 'downloading', 'installing']);
 export class UpdateManager {
     constructor({ version, publicKey, feed, directory, fetch = globalThis.fetch, launch, quit,
-        notify = () => {}, download = downloadVerified }) {
-        Object.assign(this, { publicKey, feed, directory, fetch, launch, quit, notify, download });
+        notify = () => {}, download = downloadVerified, allowedOrigins = [] }) {
+        Object.assign(this, { publicKey, feed, directory, fetch, launch, quit, notify, download, allowedOrigins });
         this.value = { currentVersion: version, latestVersion: '', state: 'idle', progress: 0, notes: '', error: '' };
     }
     snapshot() { return { ...this.value }; }
@@ -29,7 +29,7 @@ export class UpdateManager {
             if (!response.ok) throw Error('تعذر الاتصال بخادم التحديث.');
             const text = await response.text();
             if (text.length > 100000) throw Error('استجابة التحديث غير صالحة.');
-            const manifest = verifyUpdate(JSON.parse(text), this.publicKey, this.value.currentVersion, { allowCurrent: true });
+            const manifest = verifyUpdate(JSON.parse(text), this.publicKey, this.value.currentVersion, { allowCurrent: true, allowedOrigins: this.allowedOrigins });
             if (manifest.version === this.value.currentVersion) return this.set({
                 state: 'current', latestVersion: manifest.version, notes: manifest.notes
             });
@@ -42,7 +42,7 @@ export class UpdateManager {
         this.set({ state: 'downloading', progress: 0, error: '' });
         try {
             this.downloaded = await this.download(this.manifest.asset, this.directory, {
-                fetch: this.fetch, progress: progress => this.set({ progress })
+                fetch: this.fetch, allowedOrigins: this.allowedOrigins, progress: progress => this.set({ progress })
             });
             return this.set({ state: 'ready', progress: 100 });
         } catch (error) {

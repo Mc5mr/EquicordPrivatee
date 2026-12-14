@@ -4,6 +4,6 @@
   "type": "module",
   "private": true,
   "dependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "4.173.1"
   }
 }

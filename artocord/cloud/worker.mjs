@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {DurableObject}from 'cloudflare:workers';import {httpServerHandler}from 'cloudflare:node';
 import {timingSafeEqual}from 'node:crypto';
+import {PrivateUpdateSource}from '../server/private-updates.mjs';
+import {LicenseStore}from '../server/store.mjs';
 import {createService}from '../server/main.mjs';import {DurableSqlite}from './sqlite.mjs';
 import {sha256,normalizeCode,signedEnvelope,APP_ID,DAY}from '../common/protocol.mjs';
 import html from './static/index.txt';import js from './static/app.txt';import css from './static/style.txt';
@@ -12,13 +14,16 @@ export class ArtocordLicenseService extends DurableObject {
   if(this.service)return;
   if(!this.env.ARTOCORD_CONFIG)throw Error('Service configuration is missing');
   this.config={...JSON.parse(this.env.ARTOCORD_CONFIG),publicUrl:origin,bind:'127.0.0.1',trustProxy:true};
-  this.service=createService(this.config,':durable:',{database:this.database,assets});
+  this.updateStore=new LicenseStore(':durable:',this.config,Date.now,this.database);this.updates=new PrivateUpdateSource(this.updateStore,this.config);
+  this.service=createService(this.config,':durable:',{database:this.database,assets,updates:this.updates});
   this.handler=httpServerHandler(this.service.server);
   this.database.exec('CREATE TABLE IF NOT EXISTS setup_state(key TEXT PRIMARY KEY,value TEXT NOT NULL)');
  }
  async fetch(request){
   try{this.initialize(new URL(request.url).origin);}catch{return response(503,'setup_required');}
   const path=new URL(request.url).pathname;
+  if(path==='/updates/stable.json'&&request.method==='GET'){try{const manifest=await this.updates.manifest(this.config.publicUrl);return manifest?Response.json(manifest,{headers:{'Cache-Control':'no-store'}}):response(404,'updates_not_connected');}catch{return response(503,'update_source_unavailable');}}
+  if(path.startsWith('/updates/')&&request.method==='GET'){try{return await this.updates.download(request,path.slice(9))??response(404,'not_found');}catch{return response(403,'active_license_required');}}
   if(path==='/v1/discovery'&&request.method==='GET')return Response.json(signedEnvelope({app:APP_ID,v:1,purpose:'service-discovery',origin:this.config.publicUrl,issuedAt:Date.now(),validUntil:Date.now()+180*DAY},this.config.licensePrivateKey),{headers:{'Cache-Control':'no-store'}});
   if(path==='/_setup/import'){
    if(request.method!=='POST')return response(404,'not_found');

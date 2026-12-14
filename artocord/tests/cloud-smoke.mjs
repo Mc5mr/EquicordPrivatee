@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import {spawn}from 'node:child_process';import {fileURLToPath}from 'node:url';import assert from 'node:assert/strict';import {generateKeyPairSync,randomBytes}from 'node:crypto';
 import {createConfig}from '../server/setup.mjs';import {LicenseStore}from '../server/store.mjs';import {LicenseClient}from '../common/license-client.mjs';import {sha256,openEnvelope}from '../common/protocol.mjs';
+await import('../cloud/prepare.mjs');
 const home=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),cloud=path.join(home,'cloud'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'artocord-worker-'));
 const configFile=path.join(cloud,'.dev.vars'),{config,password}=createConfig(),token=randomBytes(32).toString('hex');
 fs.writeFileSync(configFile,"ARTOCORD_CONFIG='"+JSON.stringify(config)+"'\nARTOCORD_MIGRATION_TOKEN="+token+"\n");

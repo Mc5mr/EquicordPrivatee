@@ -24,7 +24,7 @@ export class LicenseClient {
         Object.assign(this, { identity, publicKey, storage, secureStorage, fetch, monotonic }); this.lease = undefined; this.deadline = 0; this.inflight = undefined;
     }
     valid() { return !!this.lease && this.monotonic() < this.deadline; }
-    clear() { this.lease = undefined; this.deadline = 0; }
+    clear() { this.envelope = undefined; this.lease = undefined; this.deadline = 0; }
     async json(origin, path, value) {
         const response = await this.fetch(origin + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value), redirect: 'error', signal: AbortSignal.timeout(15000) });
         const text = await response.text(); if (text.length > 20000) throw Error('استجابة الخادم غير صالحة.');
@@ -57,7 +57,7 @@ export class LicenseClient {
             const remaining = lease.validUntil - lease.issuedAt - (this.monotonic() - started);
             if (remaining <= 0) throw Error('انتهت مهلة التحقق. حاول مجددًا.');
             this.storage.write({ ...this.storage.read(), license: lease.license, server: origin });
-            this.lease = lease; this.deadline = this.monotonic() + remaining;
+            this.envelope = envelope; this.lease = lease; this.deadline = this.monotonic() + remaining;
             return { expiresAt: lease.subscriptionExpiresAt, server: origin };
         })();
         this.inflight = job;

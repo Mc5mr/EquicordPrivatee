@@ -3,14 +3,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 const hosts = new Set(['github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com']);
-export async function downloadVerified(asset, directory, { fetch = globalThis.fetch, progress = () => {} } = {}) {
+export async function downloadVerified(asset, directory, { fetch = globalThis.fetch, progress = () => {}, allowedOrigins = [] } = {}) {
     await mkdir(directory, { recursive: true });
     const temporary = join(directory, randomUUID() + '.part'), destination = join(directory, randomUUID() + '.exe');
     let file, response, url = new URL(asset.url);
     try {
         for (let redirect = 0; redirect <= 5; redirect++) {
-            if (url.protocol !== 'https:' || !hosts.has(url.hostname) || url.username || url.password || url.port) throw Error('Untrusted download redirect');
-            response = await fetch(url.href, { redirect: 'manual', signal: AbortSignal.timeout(120000) });
+            if (url.protocol !== 'https:' || (!hosts.has(url.hostname)&&!allowedOrigins.includes(url.origin)) || url.username || url.password || url.port) throw Error('Untrusted download redirect');
+            response = await fetch(url.href, { redirect: 'manual', signal: AbortSignal.timeout(600000) });
             if (![301,302,303,307,308].includes(response.status)) break;
             const next = response.headers.get('location'); await response.body?.cancel();
             if (!next || redirect === 5) throw Error('Too many download redirects'); url = new URL(next, url);

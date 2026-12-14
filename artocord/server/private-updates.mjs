@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import {APP_ID,LEASE_MS,openEnvelope,sha256,signedEnvelope}from '../common/protocol.mjs';
+const repository='Mc5mr/EquicordPrivate';
+export class PrivateUpdateSource {
+ constructor(store,config,{fetch=globalThis.fetch}={}){this.store=store;this.config=config;this.fetch=fetch;store.db.exec('CREATE TABLE IF NOT EXISTS update_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)');}
+ status(){return {available:true,connected:!!this.store.db.prepare("SELECT value FROM update_settings WHERE key='github'").get(),repository};}
+ token(){const row=this.store.db.prepare("SELECT value FROM update_settings WHERE key='github'").get();return row&&this.store.unseal(row.value);}
+ async connect(token){
+  if(typeof token!=='string'||!/^github_pat_[A-Za-z0-9_]{20,240}$/.test(token))throw Error('Use a fine-grained GitHub token with Contents: read for EquicordPrivate.');
+  const response=await this.fetch('https://api.github.com/repos/'+repository,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'artocord-updates'},signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error('The token cannot read the private release repository.');
+  this.store.db.prepare("INSERT INTO update_settings(key,value) VALUES('github',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(this.store.seal(token));this.cached=undefined;return this.status();
+ }
+ async request(path,accept='application/vnd.github+json',timeout=15000){
+  const token=this.token();if(!token)return undefined;
+  const response=await this.fetch('https://api.github.com/repos/'+repository+path,{headers:{Authorization:'Bearer '+token,Accept:accept,'User-Agent':'artocord-updates'},signal:AbortSignal.timeout(timeout)});
+  if(!response.ok)throw Error('Private update source is unavailable');return response;
+ }
+ async release(){
+  if(this.cached&&Date.now()-this.cached.at<120000)return this.cached;
+  const response=await this.request('/releases?per_page=50');if(!response)return undefined;
+  const raw=await response.text();if(raw.length>1024*1024)throw Error('Invalid release list');
+  const releases=JSON.parse(raw).filter(r=>!r.draft&&!r.prerelease&&/^artocord-v[1-9]\d{0,5}$/.test(r.tag_name)).sort((a,b)=>Number(b.tag_name.slice(10))-Number(a.tag_name.slice(10)));
+  const release=releases[0];if(!release)return undefined;
+  const version=release.tag_name.slice(10)+'.0.0',asset=release.assets.find(a=>a.name==='artocord-Setup-'+version+'.exe'),reportAsset=release.assets.find(a=>a.name==='artocord-verification.json');
+  if(!asset||!reportAsset||!Number.isSafeInteger(asset.id)||!Number.isSafeInteger(reportAsset.id))throw Error('Verified update files are missing');
+  const reportResponse=await this.request('/releases/assets/'+reportAsset.id,'application/octet-stream'),text=await reportResponse.text();if(text.length>20000)throw Error('Invalid verification report');const report=JSON.parse(text);
+  if(report.version!==version||report.installer!==asset.name||report.bytes!==asset.size||report.packageInspection!=='passed'||report.embeddedArchiveIntegrity!=='passed'||!/^[a-f0-9]{64}$/.test(report.sha256)||asset.digest&&asset.digest!=='sha256:'+report.sha256)throw Error('Release verification does not match the installer');
+  this.cached={at:Date.now(),version,asset,assets:release.assets,sha256:report.sha256,notes:String(release.body||'').slice(0,20000)};return this.cached;
+ }
+ async manifest(origin){const release=await this.release();if(!release)return undefined;return signedEnvelope({app:APP_ID,v:1,version:release.version,notes:release.notes,asset:{url:origin+'/updates/'+release.asset.name,size:release.asset.size,sha256:release.sha256}},this.config.updatePrivateKey);}
+ authorize(request){
+  const token=request.headers.get('Authorization')?.replace(/^Bearer /,'');if(typeof token!=='string'||token.length>12000)throw Error('License required');
+  const lease=openEnvelope(JSON.parse(Buffer.from(token,'base64url').toString('utf8')),this.config.licensePublicKey),now=Date.now();
+  const row=this.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(lease.license??'');
+  if(lease.app!==APP_ID||lease.v!==1||!row||row.revoked||row.expires<=now||lease.device!==row.device||lease.key!==sha256(row.public_key??'')||lease.epoch!==row.epoch||!Number.isSafeInteger(lease.issuedAt)||!Number.isSafeInteger(lease.validUntil)||lease.issuedAt>now+30000||lease.validUntil<=now||lease.validUntil-lease.issuedAt>LEASE_MS)throw Error('License required');
+ }
+ async download(request,name){
+  this.authorize(request);const release=await this.release();if(!release)return undefined;
+  const valid=name===release.asset.name||name==='artocord-corresponding-source-'+release.version.split('.')[0]+'.zip';if(!valid)return undefined;
+  const asset=release.assets.find(a=>a.name===name);if(!asset||!Number.isSafeInteger(asset.id)||asset.size>512*1024*1024)return undefined;
+  const response=await this.request('/releases/assets/'+asset.id,'application/octet-stream',600000);
+  return new Response(response.body,{status:200,headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+name+'"','Cache-Control':'private, no-store'}});
+ }
+}

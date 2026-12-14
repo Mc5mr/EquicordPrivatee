@@ -23,7 +23,7 @@ function controls() {
 function view(authenticated) {
     $('login').hidden = authenticated; $('dashboard').hidden = !authenticated; $('logout').hidden = !authenticated;
     if (!authenticated) {
-        licenses = []; csrf = ''; offset = total = 0; search = ''; $('search').value = '';
+        $('github-release-token').value='';$('update-service').hidden=true;licenses = []; csrf = ''; offset = total = 0; search = ''; $('search').value = '';
         $('rows').replaceChildren(); $('codes').value = ''; $('new-codes').hidden = true;
         $('service-address').value = ''; $('service-note').textContent = '';
     }
@@ -76,7 +76,8 @@ async function status() {
         ? 'هذا العنوان يعمل على جهاز الخادم فقط. تشغيل الاشتراكات على أجهزة الناس يحتاج عنوان HTTPS عامًا ثابتًا.'
         : 'أرسل للمشترك عنوان التفعيل أعلاه والرمز فقط. أبقِ كلمة الإدارة والمفاتيح خاصة.';
 }
-async function dashboard() { view(true); await status(); await refresh(); }
+async function updateSourceStatus(){try{const value=await api('update-source');$('update-service').hidden=!value.available;$('update-source-status').textContent=value.connected?'مصدر التحديثات مربوط. تظهر الإصدارات المنشورة للمشتركين تلقائيًا.':'لم يتم ربط مصدر التحديثات بعد.';}catch{$('update-service').hidden=true;}}
+async function dashboard() { view(true); await status(); await refresh(); await updateSourceStatus(); }
 async function run(task) {
     if (busy) return; busy = true; controls();
     try { await task(); }
@@ -100,3 +101,5 @@ $('next').addEventListener('click', () => run(async () => { const previous = off
 $('refresh').addEventListener('click', () => run(refresh));
 $('logout').addEventListener('click', () => run(async () => { await api('logout', { method: 'POST', body: '{}' }); view(false); message('تم تسجيل الخروج.'); }));
 run(async () => { try { csrf = (await api('session')).csrf; await dashboard(); } catch { view(false); } });
+
+$('update-source-form').addEventListener('submit',event=>{event.preventDefault();void run(async()=>{const input=$('github-release-token');try{await api('update-source',{method:'POST',body:JSON.stringify({token:input.value.trim()})});message('تم ربط التحديثات الخاصة.');await updateSourceStatus();}finally{input.value='';}});});

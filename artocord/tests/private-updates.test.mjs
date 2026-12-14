@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import test from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync}from 'node:crypto';
+import {createConfig}from '../server/setup.mjs';import {LicenseStore}from '../server/store.mjs';import {PrivateUpdateSource}from '../server/private-updates.mjs';import {LicenseClient}from '../common/license-client.mjs';import {APP_ID,DAY,sha256,signedEnvelope,verifyUpdate}from '../common/protocol.mjs';import {verifyServiceDiscovery,discoverService}from '../common/service-discovery.mjs';
+test('Private releases remain server-authenticated, signed and restricted to active device leases',async()=>{
+ const {config}=createConfig(),store=new LicenseStore(':memory:',config),bytes=Buffer.alloc(2048,9),token='github_pat_'+'x'.repeat(50),origin='https://artocord-licenses.example.workers.dev';
+ const report={version:'162.0.0',installer:'artocord-Setup-162.0.0.exe',bytes:bytes.length,sha256:sha256(bytes),packageInspection:'passed',embeddedArchiveIntegrity:'passed'};
+ const asset={id:1,name:report.installer,size:bytes.length,digest:'sha256:'+report.sha256},reportAsset={id:2,name:'artocord-verification.json'},seen=[];
+ const source=new PrivateUpdateSource(store,config,{fetch:async(url,options)=>{
+  seen.push(options.headers.Authorization);
+  if(url.endsWith('/releases?per_page=50'))return Response.json([{tag_name:'artocord-v162',draft:false,prerelease:false,body:'Release notes',assets:[asset,reportAsset]}]);
+  if(url.endsWith('/releases/assets/2'))return Response.json(report);
+  if(url.endsWith('/releases/assets/1'))return new Response(bytes);
+  return Response.json({private:true});
+ }});
+ try{
+  await source.connect(token);assert.equal(source.status().connected,true);assert.ok(!JSON.stringify(store.db.prepare('SELECT * FROM update_settings').all()).includes(token));
+  const manifest=await source.manifest(origin);assert.throws(()=>verifyUpdate(manifest,config.updatePublicKey,'161.0.0'));
+  assert.equal(verifyUpdate(manifest,config.updatePublicKey,'161.0.0',{allowedOrigins:[origin]}).version,'162.0.0');
+  await assert.rejects(()=>source.download(new Request(origin+'/updates/'+asset.name),asset.name));
+  const [record]=store.create();const pair=generateKeyPairSync('ed25519');let saved={};
+  const client=new LicenseClient({identity:{device:sha256('update-fixture'),publicKey:pair.publicKey.export({type:'spki',format:'der'}).toString('base64'),privateKey:pair.privateKey.export({type:'pkcs8',format:'pem'})},publicKey:config.licensePublicKey,storage:{read:()=>saved,write:v=>saved=v},fetch:async(url,options)=>{const input=JSON.parse(options.body);return Response.json(url.endsWith('/challenge')?store.challenge(input):store.activate(input,url.endsWith('/refresh')?'refresh':'activate'));}});
+  await client.activate(origin,record.code);
+  const request=new Request(origin+'/updates/'+asset.name,{headers:{Authorization:'Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url')}});
+  const response=await source.download(request,asset.name);assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+  store.change(record.id,'revoke');await assert.rejects(()=>source.download(request,asset.name));assert.ok(seen.every(value=>value==='Bearer '+token));
+ }finally{store.close();}
+});
+test('Server discovery requires the original signing key, HTTPS and an unexpired lifetime',async()=>{
+ const{config}=createConfig(),now=Date.now(),value={app:APP_ID,v:1,purpose:'service-discovery',origin:'https://artocord.example.workers.dev',issuedAt:now,validUntil:now+180*DAY},envelope=signedEnvelope(value,config.licensePrivateKey);
+ assert.equal(verifyServiceDiscovery(envelope,config.licensePublicKey,now).origin,value.origin);
+ assert.throws(()=>verifyServiceDiscovery(signedEnvelope({...value,origin:'http://127.0.0.1'},config.licensePrivateKey),config.licensePublicKey,now));
+ assert.throws(()=>verifyServiceDiscovery(envelope,config.licensePublicKey,now+181*DAY));
+ const cached=await discoverService({fetch:async()=>{throw Error('offline');},publicKey:config.licensePublicKey,cached:envelope,now});assert.equal(cached.origin,value.origin);
+});
