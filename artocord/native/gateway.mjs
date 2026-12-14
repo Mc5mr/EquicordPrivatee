@@ -27,6 +27,6 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
  app.whenReady().then(async()=>{
   protocol.handle('artocord',request=>{const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});return net.fetch(pathToFileURL(file).href);});
   runtime=require(path.join(core,'artocord/runtime.cjs'));
-  await runtime.startArtocord({onReady:async()=>{if(launching)return;launching=true;void launchNative().catch(error=>{launching=false;if(window&&!window.isDestroyed())window.destroy();window=undefined;loading=undefined;lastProgress='';runtime.showActivation('تعذر تجهيز التطبيق: '+error.message+' · جرّب إعادة التحقق أو افتح Updater.');});}});
+  await runtime.startArtocord({onReady:async()=>{if(launching)return;launching=true;void launchNative().catch(error=>{if(window&&!window.isDestroyed())window.destroy();window=undefined;loading=undefined;lastProgress='';launching=false;runtime.showActivation('تعذر تجهيز التطبيق: '+error.message+' · جرّب إعادة التحقق أو افتح Updater.');});}});
  }).catch(error=>{dialog.showErrorBox(selected.name,'تعذر تجهيز التطبيق: '+error.message);app.exit(1);});
 }

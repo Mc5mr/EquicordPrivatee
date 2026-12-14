@@ -9,6 +9,9 @@ __acBridge.exposeInMainWorld('ArtocordNative',{
 });
 var __acExpose=__acBridge.exposeInMainWorld;
 __acBridge.exposeInMainWorld=function(name,api){
+ if(name==='VencordNative'&&api.pluginHelpers&&api.pluginHelpers.Mc5mrUpdates){
+  api=Object.assign({},api,{pluginHelpers:Object.assign({},api.pluginHelpers,{Mc5mrUpdates:Object.assign({},api.pluginHelpers.Mc5mrUpdates,{check:async function(){var state=await __acIpc.invoke('artocord:update-state');return {state:'current',version:state.currentVersion,message:'تحديثات التطبيق والبلوقنات من Updater داخل إعدادات artocord.'};}})})});
+ }
  if(name==='VencordNative'&&api.pluginHelpers&&api.pluginHelpers.ProdHallowStereo){
   api=Object.assign({},api,{pluginHelpers:Object.assign({},api.pluginHelpers,{ProdHallowStereo:{
    getState:function(){return __acIpc.invoke('artocord:stereo-state');},browse:function(){return __acIpc.invoke('artocord:stereo-browse');},queueAction:function(id,action){return __acIpc.invoke('artocord:stereo-action',id,action);},launch:function(){return __acIpc.invoke('artocord:stereo-open-hub');}
