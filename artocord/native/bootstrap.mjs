@@ -38,7 +38,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
   const show=win.show.bind(win),inactive=win.showInactive.bind(win);windows.set(win.id,{win,show});
   win.once('closed',()=>windows.delete(win.id));win.show=()=>{if(runtime.isLicensed())show();};win.showInactive=()=>{if(runtime.isLicensed())inactive();};if(!runtime.isLicensed())win.hide();
  });
- app.on('second-instance',()=>{if(!runtime.isLicensed())runtime.showActivation();});
+ app.on('second-instance',()=>{if(!runtime.isLicensed())runtime.showActivation();else globalThis.__ARTOCORD_DESKTOP?.showMainWindow();});
  const staticRoot=path.resolve(coreDirectory,'artocord/static');
  app.whenReady().then(async()=>{
   protocol.handle('artocord',request=>{const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});return net.fetch(pathToFileURL(file).href);});
