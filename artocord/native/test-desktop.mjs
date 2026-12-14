@@ -17,6 +17,7 @@ try{
  for(const [index,channel]of ['stable','second'].entries()){
   const runtimeRoot=path.join(profiles,'Local','artocord-native',channel,'Discord'),port=9333+index;
   const host=await installHost({root:runtimeRoot,channel,pin:pins.hosts[channel],progress:p=>{if(p.percent===100&&p.step!=='download')console.log('NATIVE_HOST',channel,p.step);}});
+  if(channel==='stable'){const vendor=path.join(host.resource,'app.asar');for(const name of asar.listPackage(vendor)){if(!name.endsWith('.js'))continue;const source=asar.extractFile(vendor,name.replace(/^[/\\]/,'')).toString('utf8'),at=source.indexOf('registerSchemesAsPrivileged');if(at>=0)console.log('ARTOCORD_OFFICIAL_PROTOCOL_SOURCE',name,source.slice(Math.max(0,at-350),at+2200));}}
   const stage=path.join(root,channel,'test-core');asar.extractAll(path.join(root,channel,'desktop.asar'),stage);
   const trustFile=path.join(stage,'artocord/static/trust.json'),trust=JSON.parse(fs.readFileSync(trustFile));trust.licensePublicKey=config.licensePublicKey;fs.writeFileSync(trustFile,JSON.stringify(trust));
   const patcher=path.join(stage,'patcher.js'),prefix='require("electron").app.setPath("appData",'+JSON.stringify(path.join(profiles,'Roaming'))+');process.env.LOCALAPPDATA='+JSON.stringify(path.join(profiles,'Local'))+';\n';fs.writeFileSync(patcher,prefix+fs.readFileSync(patcher,'utf8'));
@@ -27,12 +28,13 @@ try{
   if(channel==='stable'){
    const target=await wait(async()=>{if(child.exitCode!==null)throw Error('Native process exited: '+output);return (await targets(port)).find(t=>t.url==='artocord://static/license/index.html');},90000).catch(error=>{console.error(output.slice(-18000));throw error;});
    const page=await connect(target);await wait(()=>page.evaluate('typeof window.Artocord==="object"'),20000);
-   try{await page.evaluate('window.Artocord.activate('+JSON.stringify(config.publicUrl)+','+JSON.stringify(record.code)+')');}catch(error){if(!/target closed|evaluation timed out/.test(error.message))throw error;}page.close();
+   try{await page.evaluate('window.Artocord.activate('+JSON.stringify(config.publicUrl)+','+JSON.stringify(record.code)+')');}catch(error){if(!/target closed|evaluation timed out/.test(error.message)){console.error(output.slice(-18000));throw error;}}page.close();
   }
   const target=await wait(async()=>{if(child.exitCode!==null)throw Error('Native original process exited: '+output);return (await targets(port)).find(t=>/^https:\/\/discord\.com\//.test(t.url));},480000).catch(error=>{console.error(output.slice(-18000));throw error;});
   const page=await connect(target);
-  const details=await wait(()=>page.evaluate('typeof Vencord!=="undefined"&&Vencord.Plugins?.plugins&&({plugins:Object.keys(Vencord.Plugins.plugins),native:!!window.DiscordNative?.nativeModules,ownerUpdater:!!window.ArtocordNative,href:location.href})'),60000);
+  const details=await wait(()=>page.evaluate('typeof Vencord!=="undefined"&&Vencord.Plugins?.plugins&&({plugins:Object.keys(Vencord.Plugins.plugins),restoration:window.__ARTOCORD_PLUGIN_RESTORATION,native:!!window.DiscordNative?.nativeModules,ownerUpdater:!!window.ArtocordNative,href:location.href})'),60000);
   assert.equal(details.native,true,'Original Discord native modules missing');assert.equal(details.ownerUpdater,true,'Signed updater bridge missing');assert.ok(!details.plugins.includes('Mc5mrVoiceCards'));assert.ok(details.plugins.includes('StereoInstaller'));assert.ok(details.plugins.includes('UserAreaTweaks'));
+  assert.equal(details.restoration.baseVersion,158);for(const name of details.restoration.original)if(!details.restoration.removed.includes(name))assert.ok(details.plugins.includes(name),'Missing original 158 plugin: '+name);assert.ok(details.restoration.removed.every(name=>['Mc5mrVoiceCards','VoiceCards'].includes(name)));
   const state=await page.evaluate('window.ArtocordNative.updateState()');assert.equal(state.currentVersion,pins.version);assert.equal(state.channel,channel);
   const license=service.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(record.id);assert.ok(license.activated&&license.device&&license.public_key);
   const saved=JSON.parse(fs.readFileSync(path.join(profiles,'Roaming/artocord-license/activation.json'),'utf8'));assert.equal(saved.license,record.id);

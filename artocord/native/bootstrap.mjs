@@ -37,7 +37,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
    booted=true;
    const late=(name,listener)=>{if(name==='ready'&&app.isReady()){queueMicrotask(()=>listener.call(app));return true;}return false;};
    const on=app.on,once=app.once;app.on=function(name,listener){return late(name,listener)?this:on.call(this,name,listener);};app.once=function(name,listener){return late(name,listener)?this:once.call(this,name,listener);};
-   startOriginal();
+   try{startOriginal();}catch(error){console.error('Native bootstrap failure:',error.stack);throw error;}
    const {ipcMain}=require('electron');
    for(const name of ['VencordFetchUpdate','VencordApplyUpdate']){ipcMain.removeHandler(name);ipcMain.handle(name,()=>{throw Error('استخدم Updater داخل artocord لتحديث التطبيق والبلوقنات.');});}
   }});
