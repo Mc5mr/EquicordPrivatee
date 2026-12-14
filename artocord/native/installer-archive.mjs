@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-import {inflateRawSync}from 'node:zlib';import fs from 'node:fs';import path from 'node:path';
+import {inflateRawSync}from 'node:zlib';import fs from './runtime-fs.mjs';import path from 'node:path';
 function bounds(bytes,at,size){if(!Number.isSafeInteger(at)||!Number.isSafeInteger(size)||at<0||size<0||at+size>bytes.length)throw Error('Truncated runtime package');}
 const table=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?(0xedb88320^(n>>>1)):(n>>>1);return n>>>0;});
 export function crc32(bytes){let value=0xffffffff;for(const byte of bytes)value=table[(value^byte)&255]^(value>>>8);return (value^0xffffffff)>>>0;}

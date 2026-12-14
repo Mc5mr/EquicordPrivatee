@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-import fs from 'node:fs';import path from 'node:path';import {createHash,randomUUID}from 'node:crypto';
+import fs from './runtime-fs.mjs';import path from 'node:path';import {createHash,randomUUID}from 'node:crypto';
 import {embeddedSetupZip,zipEntries,extractZipPrefix}from './installer-archive.mjs';import {channelInfo}from './channels.mjs';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 function childOf(root,target){const value=path.resolve(target),base=path.resolve(root);if(!value.startsWith(base+path.sep))throw Error('Invalid runtime path');return value;}

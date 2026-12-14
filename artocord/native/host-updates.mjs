@@ -3,7 +3,7 @@
  * Vendicated and contributors. artocord retains its licensed core only inside
  * its own isolated runtime directory.
  */
-import Module from 'node:module';import fs from 'node:fs';import path from 'node:path';import {injectHost}from './host-manager.mjs';import {channelInfo}from './channels.mjs';
+import Module from 'node:module';import fs from './runtime-fs.mjs';import path from 'node:path';import {injectHost}from './host-manager.mjs';import {channelInfo}from './channels.mjs';
 export function retainNativeUpdates({root,channel,coreArchive}){
  const info=channelInfo(channel),attached=new WeakSet();let updater;
  function retain(){try{

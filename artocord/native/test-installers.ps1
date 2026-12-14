@@ -1,6 +1,8 @@
 $ErrorActionPreference='Stop'
 $version=(Get-Content artocord/native/runtime-pins.json -Raw|ConvertFrom-Json).version
 $records=@()
+$activation=Join-Path $env:APPDATA 'artocord-license/activation.json'
+$proofBefore=if(Test-Path $activation){(Get-FileHash $activation -Algorithm SHA256).Hash}else{$null}
 foreach($channel in @('stable','second')){
   $prefix=if($channel -eq 'stable'){'artocord-Setup-'}else{'artocord-Second-Setup-'}
   $exeName=if($channel -eq 'stable'){'artocord.exe'}else{'artocord-second.exe'}
@@ -19,5 +21,6 @@ foreach($channel in @('stable','second')){
   }
   $records+=@{channel=$channel;install='passed';repair='passed';registry='passed';version=$version}
 }
+if($proofBefore -and ((Get-FileHash $activation -Algorithm SHA256).Hash -ne $proofBefore)){throw 'Installer changed the saved device activation'}
 $records|ConvertTo-Json -Depth 5|Set-Content native-release/artocord-installer-smoke.json -Encoding utf8
 Write-Output 'ARTOCORD_NATIVE_INSTALLERS_PASSED stable second'

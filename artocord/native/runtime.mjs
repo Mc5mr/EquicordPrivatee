@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from '
 import { join } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
-import { createIdentity, LicenseClient } from '../common/license-client.mjs';
+import { createIdentity, LicenseClient, serviceOrigin } from '../common/license-client.mjs';
 import { UpdateManager } from '../common/update-manager.mjs';
 import {channelInfo}from './channels.mjs';
 import {sharedActivationStore,initializeSharedIdentity}from './shared-activation.mjs';
@@ -79,7 +79,9 @@ async function unlocked() {
 export async function startArtocord(options) {
     if (started) return; started = true; onReady = options.onReady;
     const discoveryFile=join(app.getPath('userData'),'service-discovery.json');let cached;try{cached=JSON.parse(readFileSync(discoveryFile,'utf8'));}catch{}
-    const discovery=await discoverService({fetch:network,publicKey:TRUST.licensePublicKey,cached});if(discovery){defaultServer=discovery.origin;mkdirSync(app.getPath('userData'),{recursive:true});writeFileSync(discoveryFile,JSON.stringify(discovery.envelope));const saved=storageRead();if(saved?.license&&saved.server!==defaultServer)storageWrite({...saved,server:defaultServer});}
+    let bundled;try{bundled=JSON.parse(readFileSync(join(STATIC,'service-discovery.json'),'utf8'));}catch{}
+    try{const saved=storageRead();if(saved?.server)defaultServer=serviceOrigin(saved.server);}catch{}
+    const discovery=await discoverService({fetch:network,publicKey:TRUST.licensePublicKey,cached,bundled});if(discovery){defaultServer=discovery.origin;mkdirSync(app.getPath('userData'),{recursive:true});writeFileSync(discoveryFile,JSON.stringify(discovery.envelope));const saved=storageRead();if(saved?.license&&saved.server!==defaultServer)storageWrite({...saved,server:defaultServer});}
     updates = new UpdateManager({
         version: NATIVE.version, channel: CHANNEL.id, publicKey: TRUST.updatePublicKey, feed: discovery?defaultServer+'/updates/'+CHANNEL.id+'.json':FEED.replace('/stable.json','/'+CHANNEL.id+'.json'), allowedOrigins:discovery?[defaultServer]:[],
         directory: join(app.getPath('userData'), 'updates'), fetch: network, notify: publishUpdate,
@@ -94,7 +96,7 @@ export async function startArtocord(options) {
     let error = '';
     try { const initialized=await initializeSharedIdentity({directory:NATIVE.licenseDirectory,secureStorage:SECURE,device:hardwareId(),legacyFile:NATIVE.legacyActivation});sharedStore=initialized.store;const identity=initialized.identity;if(discovery&&storageRead()?.license&&storageRead().server!==defaultServer)storageWrite({...storageRead(),server:defaultServer}); client = new LicenseClient({ identity, storage: store, secureStorage: SECURE, publicKey: TRUST.licensePublicKey, fetch: network }); }
     catch (e) { error = e.message; }
-    handler('license-info', e => allowedWindow(e, licenseWindow, 'license'), () => ({ server: defaultServer, error: activationNotice || error }));
+    handler('license-info', e => allowedWindow(e, licenseWindow, 'license'), () => ({ server: defaultServer, error: activationNotice || error, licensed:isLicensed(), savedActivation:!!storageRead()?.license }));
     handler('activate', e => allowedWindow(e, licenseWindow, 'license'), async (url, code) => { if (!client) throw Error(error || 'تعذر فتح هوية الجهاز.'); const result = await client.activate(url, code); await unlocked(); return result; });
     handler('retry-license', e => allowedWindow(e, licenseWindow, 'license'), async () => { if (!client) throw Error(error); await client.refresh(); await unlocked(); });
     handler('open-updater', e => ownDiscord(e) || allowedWindow(e, licenseWindow, 'license'), () => showArtocordUpdater());
@@ -118,7 +120,7 @@ export async function startArtocord(options) {
     handler('stereo-open-hub',stereoGuard,()=>stereo().launch(undefined));
     powerMonitor.on('resume',()=>{if(!client)return;const windows=BrowserWindow.getAllWindows().filter(win=>{try{return ['discord.com'].includes(new URL(win.webContents.getURL()).hostname);}catch{return false;}});for(const win of windows)win.hide();client.refresh().then(()=>{arm();for(const win of windows)if(!win.isDestroyed())win.show();}).catch(e=>lock(e.message));});
     app.on('before-quit', () => { clearInterval(refreshTimer); clearTimeout(expiryTimer);clearInterval(updateTimer);clearTimeout(updateStartTimer); });
-    if (client && storageRead()?.license) { showActivation('جارٍ التحقق من التفعيل المحفوظ…'); try { await client.refresh(); await unlocked(); return; } catch (e) { error = e.message; } }
+    if (client && storageRead()?.license) { try { await client.refresh(); await unlocked(); return; } catch (e) { error = e.message; } }
     showActivation(error);
 }
 export function showArtocordUpdater() {
