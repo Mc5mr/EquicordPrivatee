@@ -60,8 +60,12 @@ if(legacy)value+='\nimport {showToast,Toasts} from "@utils/artocordToasts";\n';
 if(file.endsWith(path.join('MessageTimestamps.desktop','index.tsx')))value=value.replace('Devs.fagner','{name:"fagner",id:0n}');
 if(file.endsWith(path.join('SilentMessageCore.desktop','index.ts')))value=value.replace('Constants.Endpoints.MESSAGE(message.channel_id, replacementId)','Constants.Endpoints.MESSAGE(message.channel_id, response.body.id)');
 write(file,value);}
+// Restore the 158 microphone/screenshare panels with browser media adapters.
+copy(path.join(home,'core-overrides'),path.join(core,'src'));
+for(const name of ['media-preferences.mjs','media-preferences.d.mts','stereo.mjs'])copy(path.join(home,'common',name),path.join(core,'src/utils/artocordMedia',name));
 const dock=path.join(core,'src/userplugins/UserAreaTweaks.desktop/index.tsx');
-if(fs.existsSync(dock)){let value=read(dock).replace(/^import .*from "@plugins\/(?:betterMicrophone.desktop\/modals|betterScreenshare.desktop\/modals|philsPluginLibrary)";\r?\n/gm,'');value=value.replace(/^\s*<UserAreaButton[^\n]*(?:openMicrophoneSettingsModal|openScreenshareModal)[^\n]*\r?\n/gm,'');write(dock,value);report.notes.push('Native BetterMicrophone/BetterScreenshare dock buttons are omitted because the standalone engine uses standard WebRTC. Discord voice settings remain available.');}
+if(fs.existsSync(dock)){let value=read(dock).replace('dependencies: ["FakeVoiceCore"]','dependencies: ["FakeVoiceCore", "BetterMicrophone", "BetterScreenshare"]');write(dock,value);}
+report.notes.push('Restored both original 158 microphone/screenshare dock buttons and profile panels. Browser adapters preserve capture devices, constrain outgoing media and avoid native voice modules.');
 const constants=path.join(core,'src/utils/constants.ts');if(!/\bMc5mr\s*:/.test(read(constants)))patch(constants,'export const Devs = /* #__PURE__*/ Object.freeze({','export const Devs = /* #__PURE__*/ Object.freeze({\n    Mc5mr: { name: "Mc5mr", id: 523157034141745153n },');
 const compatibleNames=[];
 for(const root of ['plugins','equicordplugins','esharqplugins','userplugins']){const directory=path.join(core,'src',root);if(!fs.existsSync(directory))continue;for(const file of walk(directory)){if(!/index\.tsx?$/.test(file))continue;const value=read(file),start=value.indexOf('definePlugin({');if(start<0)continue;const name=value.slice(start).match(/\bname:\s*["']([^"']+)["']/)?.[1];if(name&&!excluded.has(name))compatibleNames.push(name);}}

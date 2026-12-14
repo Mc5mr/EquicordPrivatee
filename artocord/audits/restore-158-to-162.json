@@ -1,0 +1,26 @@
+{
+  "release": 162,
+  "reference": 158,
+  "baseline": 155,
+  "source": "release-v158-data/build.mjs",
+  "restored": [
+    "UserAreaTweaks: Microphone Settings + Screenshare Settings above account",
+    "BetterMicrophone: original profile panel and saved preferences",
+    "BetterScreenshare: original resolution/frame-rate/bitrate/codec/audio profile panel",
+    "StereoInstaller: original compact installer layout, patch/revert/refresh and status"
+  ],
+  "excludedAtOwnerRequest": [
+    "Mc5mrVoiceCards"
+  ],
+  "runtime": "Standalone artocord WebRTC; no proprietary discord_voice files are copied",
+  "nativeOnlySettingsReadOnly": [
+    "microphone sample frequency / packet size",
+    "native HDR and forced keyframe interval"
+  ],
+  "verification": [
+    "type checks",
+    "media lifecycle and microphone device preservation",
+    "six actual staged user-area controls and stereo panel in Electron",
+    "existing licensing and installer checks"
+  ]
+}
