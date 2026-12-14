@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawn,execFileSync}from 'node:child_process';import {createRequire}from 'node:module';
-import {createConfig}from '../server/setup.mjs';import {createService}from '../server/main.mjs';import {installHost,injectHost}from './host-manager.mjs';
+import {createConfig}from '../server/setup.mjs';import {createService}from '../server/main.mjs';import {installHost,injectHost,hostLaunchArguments}from './host-manager.mjs';
 const require=createRequire(path.resolve('native-tools/package.json')),asar=require('@electron/asar'),root=path.resolve('native-build'),profiles=path.join(root,'test-profiles'),pins=JSON.parse(fs.readFileSync('artocord/native/runtime-pins.json','utf8'));
 const {config}=createConfig();config.publicUrl='http://127.0.0.1:17860';config.port=17860;config.bind='127.0.0.1';const service=createService(config,path.join(root,'native-test.db'));await new Promise(r=>service.server.listen(config.port,config.bind,r));const [record]=service.store.create(1,'native-test-only');
 const children=[];
-async function wait(fn,timeout=300000){const start=Date.now();let last;for(;;){try{const result=await fn();if(result)return result;}catch(error){last=error.message;}if(Date.now()-start>timeout)throw Error('Native desktop timeout: '+(last??''));await new Promise(r=>setTimeout(r,500));}}
+async function wait(fn,timeout=300000){const start=Date.now();let last;for(;;){try{const result=await fn();if(result)return result;}catch(error){if(error.fatal)throw error;last=error.message;}if(Date.now()-start>timeout)throw Error('Native desktop timeout: '+(last??''));await new Promise(r=>setTimeout(r,500));}}
+function fatal(message){const error=Error(message);error.fatal=true;throw error;}
 async function targets(port){return (await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(2000)})).json();}
 async function connect(target){
  const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});let next=0;const pending=new Map();
@@ -22,16 +23,16 @@ try{
   const trustFile=path.join(stage,'artocord/static/trust.json'),trust=JSON.parse(fs.readFileSync(trustFile));trust.licensePublicKey=config.licensePublicKey;fs.writeFileSync(trustFile,JSON.stringify(trust));
   const patcher=path.join(stage,'patcher.js'),prefix='require("electron").app.setPath("appData",'+JSON.stringify(path.join(profiles,'Roaming'))+');require("electron").app.commandLine.appendSwitch("remote-debugging-port",'+JSON.stringify(String(port))+');process.env.LOCALAPPDATA='+JSON.stringify(path.join(profiles,'Local'))+';\n';fs.writeFileSync(patcher,prefix+fs.readFileSync(patcher,'utf8'));
   const core=path.join(root,channel,'test-desktop.asar');await asar.createPackage(stage,core);injectHost({root:runtimeRoot,host,coreArchive:core});
-  const child=spawn(host.exe,['--remote-debugging-port='+port,'--disable-gpu'],{cwd:host.directory,env:{...process.env,ELECTRON_ENABLE_LOGGING:'1'},stdio:['ignore','pipe','pipe'],windowsHide:true});children.push(child);let output='';
-  const capture=part=>{const text=part.toString();output=(output+text).slice(-30000);};child.stdout.on('data',capture);child.stderr.on('data',capture);
+  const child=spawn(host.exe,[...hostLaunchArguments(runtimeRoot,channel),'--remote-debugging-port='+port,'--disable-gpu'],{cwd:host.directory,env:{...process.env,ELECTRON_ENABLE_LOGGING:'1'},stdio:['ignore','pipe','pipe'],windowsHide:true});children.push(child);let output='',fatalOutput=false;
+  const capture=part=>{const text=part.toString();output=(output+text).slice(-30000);if(/fatal: Error:|Native bootstrap failure:|artocord native startup:/i.test(output))fatalOutput=true;};child.stdout.on('data',capture);child.stderr.on('data',capture);
   child.once('exit',code=>console.log('NATIVE_HOST_EXIT',channel,code));
   if(channel==='stable'){
-   const target=await wait(async()=>{if(child.exitCode!==null)throw Error('Native process exited: '+output);return (await targets(port)).find(t=>t.url==='artocord://static/license/index.html');},90000).catch(error=>{console.error(output.slice(-18000));throw error;});
+   const target=await wait(async()=>{if(fatalOutput||child.exitCode!==null)fatal('Native process failed: '+output);return (await targets(port)).find(t=>t.url==='artocord://static/license/index.html');},90000).catch(error=>{console.error(output.slice(-18000));throw error;});
    const page=await connect(target);await wait(()=>page.evaluate('typeof window.Artocord==="object"'),20000);
    assert.ok(!(await targets(port)).some(value=>/^https:\/\/discord\.com\//.test(value.url)),'Discord account page loaded before activation');result.accountPageBlockedBeforeActivation=true;
    try{await page.evaluate('window.Artocord.activate('+JSON.stringify(config.publicUrl)+','+JSON.stringify(record.code)+')');}catch(error){if(!/target closed|evaluation timed out/.test(error.message)){console.error(output.slice(-18000));throw error;}}page.close();
   }
-  const target=await wait(async()=>{if(child.exitCode!==null&&child.exitCode!==0)throw Error('Native original process exited: '+output);return (await targets(port)).find(t=>/^https:\/\/discord\.com\//.test(t.url));},480000).catch(error=>{console.error(output.slice(-18000));throw error;});
+  const target=await wait(async()=>{if(fatalOutput||child.exitCode!==null&&child.exitCode!==0)fatal('Native original process failed: '+output);return (await targets(port)).find(t=>/^https:\/\/discord\.com\//.test(t.url));},480000).catch(error=>{console.error(output.slice(-18000));throw error;});
   const page=await connect(target);
   const details=await wait(()=>page.evaluate('typeof Vencord!=="undefined"&&Vencord.Plugins?.plugins&&({plugins:Object.keys(Vencord.Plugins.plugins),restoration:window.__ARTOCORD_PLUGIN_RESTORATION,native:!!window.DiscordNative?.nativeModules,ownerUpdater:!!window.ArtocordNative,href:location.href})'),60000);
   assert.equal(details.native,true,'Original Discord native modules missing');assert.equal(details.ownerUpdater,true,'Signed updater bridge missing');assert.ok(!details.plugins.includes('Mc5mrVoiceCards'));assert.ok(details.plugins.includes('StereoInstaller'));assert.ok(details.plugins.includes('UserAreaTweaks'));
@@ -40,6 +41,7 @@ try{
   const state=await page.evaluate('window.ArtocordNative.updateState()');assert.equal(state.currentVersion,pins.version);assert.equal(state.channel,channel);
   const entries=await wait(()=>page.evaluate('(()=>{const p=Vencord.Plugins.plugins.Settings,s=p.buildLayout({key:"$Root",buildLayout:()=>[]}).find(v=>v.key==="equicord_section");const keys=s?.buildLayout().map(v=>v.key);return keys?.includes("artocord_updater")?keys:null;})()'),60000);assert.ok(!entries.includes('equicord_updater'),'Unsigned stock updater remained visible');assert.ok(entries.some(key=>/stereo/i.test(key)),'Original StereoInstaller settings entry missing');
   const stereo=await page.evaluate('VencordNative.pluginHelpers.StereoInstaller.clients()');assert.equal(stereo[0].root.toLowerCase(),runtimeRoot.toLowerCase());assert.equal(stereo[0].name,channel==='stable'?'artocord':'artocord 2');
+  const voice=await page.evaluate('VencordNative.pluginHelpers.StereoInstaller.inspect('+JSON.stringify(runtimeRoot)+')');assert.ok(voice.file,'Native voice module was not resolved');result.channelsReadyForStereo??=[];result.channelsReadyForStereo.push({channel,moduleResolved:true,nativePatchSupported:!!voice.nativePatchSupported});
   const license=service.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(record.id);assert.ok(license.activated&&license.device&&license.public_key);
   const saved=JSON.parse(fs.readFileSync(path.join(profiles,'Roaming/artocord-license/activation.json'),'utf8'));assert.equal(saved.license,record.id);
   result.channels.push({channel,nativeBridge:true,updaterBridge:true,pluginCount:details.plugins.length,userPluginCount:actualCatalog.filter(item=>item.userPlugin).length,onlyVoiceCardRemoved:true,profile:channel==='stable'?'artocord-desktop':'artocord-second-desktop',sharedProofKey:saved.publicKey===license.public_key});page.close();

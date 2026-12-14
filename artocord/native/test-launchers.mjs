@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawn,execFileSync}from 'node:child_process';import {channelInfo}from './channels.mjs';
+async function wait(job,timeout=90000){const start=Date.now();let last;for(;;){try{const value=await job();if(value)return value;}catch(error){last=error;}if(Date.now()-start>timeout)throw last??Error('Packaged launcher did not open');await new Promise(resolve=>setTimeout(resolve,300));}}
+async function connect(target){const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});let next=0;const pending=new Map();socket.addEventListener('message',event=>{const value=JSON.parse(event.data),job=pending.get(value.id);if(!job)return;pending.delete(value.id);clearTimeout(job.timer);value.error?job.reject(Error(value.error.message)):job.resolve(value.result);});return{close:()=>socket.close(),async evaluate(expression){const id=++next,result=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Packaged launcher evaluation timed out')),15000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}));});if(result.exceptionDetails)throw Error(result.exceptionDetails.text);return result.result.value;}};}
+const report=[];let proofKey;
+for(const[index,channel]of ['stable','second'].entries()){
+ const selected=channelInfo(channel),exe=path.resolve('native-build',channel,'dist/win-unpacked',selected.executable),port=9440+index,child=spawn(exe,['--remote-debugging-port='+port,'--disable-gpu'],{stdio:'ignore',windowsHide:true});
+ const targets=async()=>await(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1500)})).json();let page,updater;
+ try{
+  const target=await wait(async()=>{if(child.exitCode!==null)throw Error('Packaged launcher exited early');return(await targets()).find(value=>value.url==='artocord://static/license/index.html');});page=await connect(target);
+  const info=await page.evaluate('window.Artocord.info()');assert.ok(typeof info.server==='string');assert.deepEqual(await page.evaluate('({require:typeof window.require,process:typeof window.process,bridge:typeof window.Artocord})'),{require:'undefined',process:'undefined',bridge:'object'});
+  assert.equal(await page.evaluate('window.Artocord.install().then(()=>false,()=>true)'),true,'Unlicensed launcher could install an update');await page.evaluate('window.Artocord.openUpdater()');
+  updater=await connect(await wait(async()=>(await targets()).find(value=>value.url==='artocord://static/updater/index.html')));const state=await updater.evaluate('window.Artocord.updateState()');assert.equal(state.currentVersion,'162.0.0');assert.equal(state.channel,channel);assert.equal(await updater.evaluate('window.Artocord.companionState().then(()=>false,()=>true)'),true);
+  const identity=JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'artocord-license/activation.json')));proofKey??=identity.publicKey;assert.equal(identity.publicKey,proofKey);assert.ok(!identity.license);
+  report.push({channel,packagedActivation:'passed',sandbox:'passed',updater:'passed',unlicensedInstallBlocked:true,sharedProofKey:true});console.log('ARTOCORD_PACKAGED_LAUNCHER_PASSED',channel);
+ }finally{page?.close();updater?.close();if(child.exitCode===null)try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore',windowsHide:true});}catch{}}
+}
+fs.writeFileSync('native-release/artocord-launcher-smoke.json',JSON.stringify(report,null,2));

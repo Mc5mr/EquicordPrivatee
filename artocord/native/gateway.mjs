@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,net,protocol,dialog}from 'electron';import fs from 'node:fs';import path from 'node:path';import {spawn}from 'node:child_process';import {pathToFileURL}from 'node:url';
-import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost}from './host-manager.mjs';
+import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,hostLaunchArguments}from './host-manager.mjs';
 const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
 const appData=app.getPath('appData'),paths=channelPaths({appData,localAppData:process.env.LOCALAPPDATA??path.join(appData,'..','Local'),channel:selected.id}),core=path.join(resources,'native-core/desktop.asar'),staticRoot=path.resolve(core,'artocord/static');
 app.setName(selected.name+' Launcher');app.setPath('userData',path.join(appData,'artocord-launcher',selected.id));
@@ -19,7 +19,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
  async function launchNative(){
   const host=await installHost({root:paths.runtime,channel:selected.id,pin:pins.hosts[selected.id],fetch:net.fetch,progress:value=>void render(value).catch(()=>{})});
   const exe=injectHost({root:paths.runtime,host,coreArchive:core});
-  const child=spawn(exe,[],{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
+  const child=spawn(exe,hostLaunchArguments(paths.runtime,selected.id),{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();app.quit();
  }
  app.on('second-instance',()=>{if(window&&!window.isDestroyed()){window.show();window.focus();}else runtime?.showActivation();});
