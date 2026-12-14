@@ -130,7 +130,7 @@ async function companionManager(){
  const installed=installedCompanion(COMPANION.id);
  companionUpdates=new UpdateManager({version:installed?.version??'0.0.0',channel:COMPANION.id,publicKey:TRUST.updatePublicKey,feed:defaultServer+'/updates/'+COMPANION.id+'.json',directory:join(app.getPath('userData'),'updates',COMPANION.id),fetch:network,
   notify:()=>{for(const win of BrowserWindow.getAllWindows())win.webContents.send('artocord:companion',companionState());},
-  launch:async file=>{const child=spawn(file,['/S','--force-run'],{detached:true,stdio:'ignore',windowsHide:true});await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();},quit:()=>{}
+  launch:async file=>{const child=spawn(file,['/S','--force-run'],{stdio:'ignore',windowsHide:true});await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(Error('تعذر تثبيت التطبيق الثاني. رمز الخروج: '+code)));});const installed=installedCompanion(COMPANION.id);if(!installed)throw Error('اكتمل المثبت لكن لم يتم العثور على التطبيق الثاني.');companionUpdates.set({state:'current',currentVersion:installed.version,latestVersion:installed.version,progress:100,error:''});},quit:()=>{}
  });
  return companionUpdates;
 }
