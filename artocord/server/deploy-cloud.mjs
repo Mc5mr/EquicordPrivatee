@@ -2,22 +2,24 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath}from 'node:url';import {spawn}from 'node:child_process';import {randomBytes}from 'node:crypto';import {DatabaseSync}from 'node:sqlite';
 import {loadOwnerConfig}from './launcher.mjs';import {sha256}from '../common/protocol.mjs';import {verifyServiceDiscovery}from '../common/service-discovery.mjs';
 const home=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),directory=path.join(home,'private'),cloud=path.join(home,'cloud'),cli=path.join(cloud,'node_modules/wrangler/bin/wrangler.js');
-function command(args,{interactive=false}={}){
+function command(args,{interactive=false,outputFile}={}){
  return new Promise((resolve,reject)=>{
-  const child=spawn(process.execPath,[cli,...args],{cwd:cloud,env:{...process.env,WRANGLER_SEND_METRICS:'false',...(interactive?{}:{CI:'1'})},stdio:interactive?'inherit':['ignore','pipe','pipe'],windowsHide:true});let output='';
+  const child=spawn(process.execPath,[cli,...args],{cwd:cloud,env:{...process.env,WRANGLER_SEND_METRICS:'false',...(interactive?{}:{CI:'1'}),...(outputFile?{WRANGLER_OUTPUT_FILE_PATH:outputFile}:{})},stdio:interactive?'inherit':['ignore','pipe','pipe'],windowsHide:true});let output='';
   if(!interactive){const write=chunk=>{const value=chunk.toString();output+=value;process.stdout.write(value);};child.stdout.on('data',write);child.stderr.on('data',write);}
   child.once('error',reject);child.once('exit',code=>code===0?resolve(output):reject(Error('Cloudflare command failed ('+code+').')));
  });
 }
 async function health(origin){try{const r=await fetch(origin+'/health',{signal:AbortSignal.timeout(5000)});if(r.ok)return await r.json();}catch{}return undefined;}
-let secretFile;
+let secretFile,deployOutput;
 try{
  await import('../cloud/prepare.mjs');
  const config=loadOwnerConfig(directory,path.join(home,'assets/trust.json'));
  if(!fs.existsSync(cli))throw Error('Extract the complete license-service ZIP, including the cloud folder.');
  console.log('Sign in to your own Cloudflare account in the browser window. No domain purchase is needed.');
  await command(['login'],{interactive:true});
- const result=await command(['deploy','--config','wrangler.jsonc']);
+ deployOutput=path.join(directory,'.cloud-deploy-'+process.pid+'.ndjson');
+ await command(['deploy','--config','wrangler.jsonc'],{interactive:true,outputFile:deployOutput});
+ const result=fs.readFileSync(deployOutput,'utf8');fs.unlinkSync(deployOutput);deployOutput=undefined;
  const match=result.match(/https:\/\/artocord-licenses\.[a-z0-9-]+\.workers\.dev/);
  if(!match)throw Error('Cloudflare did not return the worker address. See the deployment output above.');
  const origin=match[0],previous=await health(origin);
@@ -43,4 +45,4 @@ try{
  console.log('\nCloud setup complete:\n'+origin+'\nAdmin panel:\n'+origin+'/admin/');
  console.log('Use the same administrator password. Generate a separate code for each friend.');
  console.log('Public server discovery is saved in artocord-service.json. It contains no private keys.');
-}catch(error){console.error(error.message);process.exitCode=1;}finally{if(secretFile)try{fs.unlinkSync(secretFile);}catch{}}
+}catch(error){console.error(error.message);process.exitCode=1;}finally{if(secretFile)try{fs.unlinkSync(secretFile);}catch{}if(deployOutput)try{fs.unlinkSync(deployOutput);}catch{}}

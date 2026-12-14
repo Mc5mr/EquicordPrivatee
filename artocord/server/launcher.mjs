@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createPublicKey } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createService } from './main.mjs';
+import { verifyServiceDiscovery } from '../common/service-discovery.mjs';
 import { sha256 } from '../common/protocol.mjs';
 
 const home = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -64,7 +65,10 @@ export async function startLocalAdmin({ directory = resolve(process.env.ARTOCORD
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     try {
-        const service = await startLocalAdmin();
+        let hosted;
+        try{const config=loadOwnerConfig(join(home,'private'),join(home,'assets/trust.json'));const envelope=JSON.parse(readFileSync(join(home,'artocord-service.json'),'utf8'));hosted=verifyServiceDiscovery(envelope,config.licensePublicKey).origin;}catch{}
+        if(hosted){console.log('artocord admin:',hosted+'/admin/');openBrowser(hosted+'/admin/');}
+        const service = hosted?undefined:await startLocalAdmin();
         if (service) for (const signal of ['SIGINT', 'SIGTERM'])
             process.once(signal, () => service.close().then(() => process.exit(0)));
     } catch (error) { console.error(error.message); process.exitCode = 1; }
