@@ -88,7 +88,7 @@ export async function startArtocord(options) {
         directory: join(app.getPath('userData'), 'updates'), fetch: network, notify: publishUpdate,
         launch: async file => {
             const installed=installedCompanion(CHANNEL.id);if(!installed)throw Error('ثبّت التطبيق قبل تطبيق تحديث تلقائي.');
-            await launchUpdateInstaller({file,installationDirectory:join(installed.exe,'..'),directory:join(app.getPath('userData'),'updates'),parentPid:process.pid});
+            await launchUpdateInstaller({file,installationDirectory:join(installed.exe,'..'),directory:join(app.getPath('userData'),'updates'),parentPid:process.pid,helperSource:join(STATIC,'update-helper.exe')});
         }, quit: () => app.quit()
     });
 
