@@ -1,0 +1,54 @@
+name: Verify the deployed artocord service
+on:
+  push:
+    branches: [codex/artocord161-ui]
+    paths: ['.github/workflows/artocord-service-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: artocord
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Verify public health and the original signing key
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {sha256} from './artocord/common/protocol.mjs';
+          import {verifyServiceDiscovery} from './artocord/common/service-discovery.mjs';
+          const origin='https://artocord-licenses.haim-artocord.workers.dev';
+          const trust=JSON.parse(fs.readFileSync('artocord/assets/trust.json','utf8'));
+          let ready=false;
+          for(let i=0;i<18;i++){
+            try{
+              const r=await fetch(origin+'/health',{redirect:'error',signal:AbortSignal.timeout(5000)});
+              const text=await r.text();console.log('Public health attempt '+(i+1)+': HTTP '+r.status+' '+text.slice(0,500));
+              if(r.ok){
+                const value=JSON.parse(text);
+                if(value.ok && value.licenseKeyFingerprint===sha256(trust.licensePublicKey)){ready=true;break;}
+                throw Error('The deployed public key does not match this application');
+              }
+            }catch(e){console.log('Public health: '+e.message);}
+            if(i<17)await new Promise(r=>setTimeout(r,5000));
+          }
+          if(!ready)throw Error('Hosted service is not ready; no discovery file was published');
+          const r=await fetch(origin+'/v1/discovery',{redirect:'error',signal:AbortSignal.timeout(10000)});
+          if(!r.ok)throw Error('Discovery HTTP '+r.status);
+          const raw=await r.text();if(raw.length>10000)throw Error('Discovery too large');
+          const signed=JSON.parse(raw),value=verifyServiceDiscovery(signed,trust.licensePublicKey);
+          if(value.origin!==origin)throw Error('Unexpected signed service origin');
+          fs.writeFileSync('artocord-service.json',JSON.stringify(signed,null,2)+'\n');
+          console.log('ARTOCORD_VERIFIED_SERVICE_DISCOVERY='+JSON.stringify(signed));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-public-service-discovery
+          path: artocord-service.json
