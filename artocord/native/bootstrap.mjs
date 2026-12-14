@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,protocol,net}from 'electron';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL}from 'node:url';
 import {channelInfo,channelPaths}from './channels.mjs';import {restoreNativeSettings}from './migration.mjs';
+import {findHost,injectHost}from './host-manager.mjs';
 export function startNative({coreDirectory,channel,version,startOriginal}){
  const selected=channelInfo(channel),appData=app.getPath('appData'),localAppData=process.env.LOCALAPPDATA??path.join(appData,'..','Local'),paths=channelPaths({appData,localAppData,channel});
  fs.mkdirSync(paths.profile,{recursive:true});app.setName(selected.name);app.setPath('userData',paths.profile);app.setPath('sessionData',paths.profile);app.setAppUserModelId?.(selected.appId);
@@ -15,6 +16,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  try{const file=path.join(paths.profile,'settings/settings.json');if(fs.existsSync(file)){const saved=JSON.parse(fs.readFileSync(file,'utf8'));if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.writeFileSync(file,JSON.stringify(saved,null,2));}}}catch{}
  protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
  const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false,accountOpened=false;
+ app.on('before-quit',()=>{try{const host=findHost(paths.runtime,channel);if(host)injectHost({root:paths.runtime,host,coreArchive:coreDirectory});}catch(error){console.error('artocord host update handoff:',error.message);}});
  const emit=app.emit;app.emit=function(name,...args){if(name==='window-all-closed'&&!accountOpened)return false;return emit.call(this,name,...args);};
  const discordURL=value=>{try{return new URL(value).origin==='https://discord.com';}catch{return false;}};
  app.on('web-contents-created',(_event,contents)=>{

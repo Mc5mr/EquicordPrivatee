@@ -4,15 +4,15 @@ import {embeddedSetupZip,zipEntries,extractZipPrefix}from './installer-archive.m
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 function childOf(root,target){const value=path.resolve(target),base=path.resolve(root);if(!value.startsWith(base+path.sep))throw Error('Invalid runtime path');return value;}
 export function findHost(root,channel){
- const config=channelInfo(channel);let folders=[];try{folders=fs.readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&/^app-\d+\.\d+\.\d+$/.test(e.name)).map(e=>e.name);}catch{}
- folders.sort((a,b)=>{const left=a.slice(4).split('.').map(Number),right=b.slice(4).split('.').map(Number);for(let i=0;i<3;i++)if(left[i]!==right[i])return right[i]-left[i];return 0;});
- for(const name of folders){const directory=childOf(root,path.join(root,name)),exe=path.join(directory,config.discordExecutable),resource=path.join(directory,'resources');if(fs.existsSync(exe)&&(fs.existsSync(path.join(resource,'app.asar'))||fs.existsSync(path.join(resource,'_app.asar'))))return {directory,exe,resource,version:name.slice(4)};}
+ const config=channelInfo(channel);let folders=[];try{folders=fs.readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&/^(?:app|bootstrap)-\d+\.\d+\.\d+$/.test(e.name)).map(e=>e.name);}catch{}
+ folders.sort((a,b)=>{if(a.startsWith('app-')!==b.startsWith('app-'))return a.startsWith('app-')?-1:1;const left=a.slice(a.indexOf('-')+1).split('.').map(Number),right=b.slice(b.indexOf('-')+1).split('.').map(Number);for(let i=0;i<3;i++)if(left[i]!==right[i])return right[i]-left[i];return 0;});
+ for(const name of folders){const directory=childOf(root,path.join(root,name)),exe=path.join(directory,config.discordExecutable),resource=path.join(directory,'resources');if(fs.existsSync(exe)&&(fs.existsSync(path.join(resource,'app.asar'))||fs.existsSync(path.join(resource,'_app.asar'))))return {directory,exe,resource,version:name.slice(name.indexOf('-')+1)};}
  return undefined;
 }
 export async function installHost({root,channel,pin,fetch=globalThis.fetch,progress=()=>{}}){
  const existing=findHost(root,channel);if(existing)return existing;
  const config=channelInfo(channel),url=new URL(pin.url);if(url.protocol!=='https:'||url.hostname!==config.hostChannel+'.dl2.discordapp.net'||!url.pathname.includes('/'+pin.version+'/'))throw Error('Invalid official runtime pin');
- fs.mkdirSync(root,{recursive:true});const stage=childOf(root,path.join(root,'.setup-'+randomUUID())),version=childOf(root,path.join(root,'app-'+pin.version));fs.mkdirSync(stage,{recursive:true});
+ fs.mkdirSync(root,{recursive:true});const stage=childOf(root,path.join(root,'.setup-'+randomUUID())),version=childOf(root,path.join(root,'bootstrap-'+pin.version));fs.mkdirSync(stage,{recursive:true});
  try{
   progress({step:'download',percent:0});const response=await fetch(pin.url,{redirect:'error',signal:AbortSignal.timeout(240000)});if(!response.ok||!response.body)throw Error('تعذر تحميل محرك Discord الرسمي.');
   const chunks=[],hash=createHash('sha256');let length=0;for await(const part of response.body){const chunk=Buffer.from(part);length+=chunk.length;if(length>pin.size)throw Error('Official runtime exceeded its pinned size');hash.update(chunk);chunks.push(chunk);progress({step:'download',percent:Math.round(length/pin.size*100)});}
