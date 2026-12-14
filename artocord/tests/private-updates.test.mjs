@@ -21,10 +21,11 @@ test('Private releases remain server-authenticated, signed and restricted to act
   await assert.rejects(()=>source.download(new Request(origin+'/updates/'+asset.name),asset.name));
   const [record]=store.create();const pair=generateKeyPairSync('ed25519');let saved={};
   const client=new LicenseClient({identity:{device:sha256('update-fixture'),publicKey:pair.publicKey.export({type:'spki',format:'der'}).toString('base64'),privateKey:pair.privateKey.export({type:'pkcs8',format:'pem'})},publicKey:config.licensePublicKey,storage:{read:()=>saved,write:v=>saved=v},fetch:async(url,options)=>{const input=JSON.parse(options.body);return Response.json(url.endsWith('/challenge')?store.challenge(input):store.activate(input,url.endsWith('/refresh')?'refresh':'activate'));}});
+  const link=await source.share(record.id,origin),ticket=link.url.split('/').pop();const shared=await source.sharedDownload(ticket);assert.deepEqual(Buffer.from(await shared.arrayBuffer()),bytes);
   await client.activate(origin,record.code);
   const request=new Request(origin+'/updates/'+asset.name,{headers:{Authorization:'Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url')}});
   const response=await source.download(request,asset.name);assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
-  store.change(record.id,'revoke');await assert.rejects(()=>source.download(request,asset.name));assert.ok(seen.every(value=>value==='Bearer '+token));
+  store.change(record.id,'revoke');await assert.rejects(()=>source.sharedDownload(ticket));await assert.rejects(()=>source.download(request,asset.name));assert.ok(seen.every(value=>value==='Bearer '+token));
  }finally{store.close();}
 });
 test('Server discovery requires the original signing key, HTTPS and an unexpired lifetime',async()=>{

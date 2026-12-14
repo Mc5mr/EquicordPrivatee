@@ -94,9 +94,10 @@ export function createService(config, database, { clock = Date.now, database: pr
             }
             if(path==='/admin/api/update-source'&&req.method==='GET'){session(req);return json(res,200,updates?.status()??{available:false});}
             if(path==='/admin/api/update-source'&&req.method==='POST'){session(req,true);if(!updates)throw new ServiceError('not_available',404);const input=await body(req);try{return json(res,200,await updates.connect(input.token));}catch{throw new ServiceError('github_access_denied',403);}}
-            const match = path.match(/^\/admin\/api\/licenses\/([a-f0-9-]{36})\/(revoke|renew|reset-device|copy)$/);
+            const match = path.match(/^\/admin\/api\/licenses\/([a-f0-9-]{36})\/(revoke|renew|reset-device|copy|installer)$/);
             if (match && req.method === 'POST') {
                 session(req, true);
+                if(match[2]==='installer'){if(!updates)throw new ServiceError('not_available',404);try{return json(res,200,{...await updates.share(match[1],origin.origin),code:store.copy(match[1])});}catch{throw new ServiceError('release_not_ready',409);}}
                 if (match[2] === 'copy') return json(res, 200, { code: store.copy(match[1]) });
                 store.change(match[1], match[2]); return json(res, 200, { ok: true });
             }

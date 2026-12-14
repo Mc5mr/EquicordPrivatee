@@ -22,6 +22,7 @@ export class ArtocordLicenseService extends DurableObject {
  async fetch(request){
   try{this.initialize(new URL(request.url).origin);}catch{return response(503,'setup_required');}
   const path=new URL(request.url).pathname;
+  if(path.startsWith('/download/')&&request.method==='GET'){const match=path.match(/^\/download\/([A-Za-z0-9_-]+)(\/source)?$/);if(!match)return response(404,'not_found');try{return await this.updates.sharedDownload(match[1],!!match[2])??response(404,'not_found');}catch{return response(403,'download_link_expired');}}
   if(path==='/updates/stable.json'&&request.method==='GET'){try{const manifest=await this.updates.manifest(this.config.publicUrl);return manifest?Response.json(manifest,{headers:{'Cache-Control':'no-store'}}):response(404,'updates_not_connected');}catch{return response(503,'update_source_unavailable');}}
   if(path.startsWith('/updates/')&&request.method==='GET'){try{return await this.updates.download(request,path.slice(9))??response(404,'not_found');}catch{return response(403,'active_license_required');}}
   if(path==='/v1/discovery'&&request.method==='GET')return Response.json(signedEnvelope({app:APP_ID,v:1,purpose:'service-discovery',origin:this.config.publicUrl,issuedAt:Date.now(),validUntil:Date.now()+180*DAY},this.config.licensePrivateKey),{headers:{'Cache-Control':'no-store'}});

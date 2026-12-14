@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 'use strict';
 const $ = id => document.getElementById(id);
+let cloudUpdates=false;
 let csrf = '', licenses = [], busy = false, offset = 0, total = 0, search = '';
 const pageSize = 50, labels = { active: 'نشط', unused: 'غير مستخدم', expired: 'منتهٍ', revoked: 'ملغى' };
 function message(value) { $('message').textContent = value; }
@@ -49,13 +50,14 @@ function render(summary) {
         const status = document.createElement('span'); status.className = 'status ' + license.status; status.textContent = labels[license.status]; cell('').append(status);
         cell(date(license.activated)); cell(date(license.expires)); cell(license.device ? license.device.slice(0, 12) + '…' : 'غير مرتبط');
         const actions = cell(''); actions.className = 'actions';
-        for (const [action, title] of [['copy','نسخ'],['renew','تجديد 30 يومًا'],['reset-device','تعيين الجهاز'],['revoke','إلغاء']]) {
+        for (const [action, title] of [['copy','نسخ'],...(cloudUpdates?[['installer','نسخ النسخة والرمز']]:[]),['renew','تجديد 30 يومًا'],['reset-device','تعيين الجهاز'],['revoke','إلغاء']]) {
             const button = document.createElement('button'); button.type = 'button'; button.textContent = title;
             if (action === 'revoke') button.className = 'danger';
             button.addEventListener('click', () => run(async () => {
                 if (action === 'reset-device' && !confirm('فك ارتباط الجهاز الحالي؟ سيحتاج المشترك لتفعيل الرمز مجددًا، وتبقى مدة الاشتراك الحالية كما هي.')) return;
                 if (action === 'revoke' && !confirm('إلغاء هذا الاشتراك؟')) return;
                 const result = await api('licenses/' + license.id + '/' + action, { method: 'POST', body: '{}' });
+                if(action==='installer'){await copyText('تحميل artocord:\n'+result.url+'\n\nرمز الاشتراك:\n'+result.code+'\n\nالسورس المرافق:\n'+result.sourceUrl);return;}
                 if (action === 'copy') await copyText(result.code);
                 else { await refresh(); message('تم تنفيذ الإجراء.'); }
             }));
@@ -76,8 +78,8 @@ async function status() {
         ? 'هذا العنوان يعمل على جهاز الخادم فقط. تشغيل الاشتراكات على أجهزة الناس يحتاج عنوان HTTPS عامًا ثابتًا.'
         : 'أرسل للمشترك عنوان التفعيل أعلاه والرمز فقط. أبقِ كلمة الإدارة والمفاتيح خاصة.';
 }
-async function updateSourceStatus(){try{const value=await api('update-source');$('update-service').hidden=!value.available;$('update-source-status').textContent=value.connected?'مصدر التحديثات مربوط. تظهر الإصدارات المنشورة للمشتركين تلقائيًا.':'لم يتم ربط مصدر التحديثات بعد.';}catch{$('update-service').hidden=true;}}
-async function dashboard() { view(true); await status(); await refresh(); await updateSourceStatus(); }
+async function updateSourceStatus(){try{const value=await api('update-source');cloudUpdates=!!value.connected;$('update-service').hidden=!value.available;$('update-source-status').textContent=value.connected?'مصدر التحديثات مربوط. تظهر الإصدارات المنشورة للمشتركين تلقائيًا.':'لم يتم ربط مصدر التحديثات بعد.';}catch{$('update-service').hidden=true;}}
+async function dashboard() { view(true); await status(); await updateSourceStatus(); await refresh(); }
 async function run(task) {
     if (busy) return; busy = true; controls();
     try { await task(); }
@@ -102,4 +104,4 @@ $('refresh').addEventListener('click', () => run(refresh));
 $('logout').addEventListener('click', () => run(async () => { await api('logout', { method: 'POST', body: '{}' }); view(false); message('تم تسجيل الخروج.'); }));
 run(async () => { try { csrf = (await api('session')).csrf; await dashboard(); } catch { view(false); } });
 
-$('update-source-form').addEventListener('submit',event=>{event.preventDefault();void run(async()=>{const input=$('github-release-token');try{await api('update-source',{method:'POST',body:JSON.stringify({token:input.value.trim()})});message('تم ربط التحديثات الخاصة.');await updateSourceStatus();}finally{input.value='';}});});
+$('update-source-form').addEventListener('submit',event=>{event.preventDefault();void run(async()=>{const input=$('github-release-token');try{await api('update-source',{method:'POST',body:JSON.stringify({token:input.value.trim()})});message('تم ربط التحديثات الخاصة.');await updateSourceStatus();await refresh();}finally{input.value='';}});});

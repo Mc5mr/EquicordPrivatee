@@ -17,6 +17,9 @@ Copy-Item -LiteralPath $taskNode -Destination (Join-Path $taskRuntime 'node.exe'
 $taskNodeVersion=& $taskNode -p process.version
 $taskLicense=Join-Path (Split-Path -Parent $taskNode) 'LICENSE'
 if(Test-Path -LiteralPath $taskLicense){Copy-Item -LiteralPath $taskLicense -Destination (Join-Path $taskRuntime 'LICENSE')}else{Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/nodejs/node/"+$taskNodeVersion+"/LICENSE") -OutFile (Join-Path $taskRuntime 'LICENSE')}
+$env:WRANGLER_SEND_METRICS='false'
+& (Join-Path $taskRuntime 'node.exe') (Join-Path $taskStage 'cloud/node_modules/wrangler/bin/wrangler.js') --version
+if($LASTEXITCODE -ne 0){throw 'Packaged cloud deployment runtime did not start'}
 $taskZip=Join-Path $taskOut 'artocord-license-service-161.zip'
 $taskEntries=@(Get-ChildItem -LiteralPath $taskStage -Force | ForEach-Object FullName)
 Compress-Archive -LiteralPath $taskEntries -DestinationPath $taskZip -Force

@@ -14,7 +14,7 @@ Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/plugin-catalog.json') -D
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'desktop/dist/stereo-smoke.json') -Destination $outPath
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/README.ar.md') -Destination (Join-Path $outPath 'README.ar.md')
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'artocord/audits/resostore-review.ar.md') -Destination $outPath
-$serverFiles = @('common','server','assets','Start-Admin.cmd','Start-Share.cmd','SHARE.ar.md','compose.yml','package.json','README.ar.md','THIRD_PARTY.md') | ForEach-Object { Join-Path $sourceRoot ('artocord/' + $_) }
+$serverFiles = @('common','server','assets','cloud','Start-Admin.cmd','Start-Share.cmd','Deploy-Cloud.cmd','CLOUD.ar.md','SHARE.ar.md','compose.yml','package.json','README.ar.md','THIRD_PARTY.md') | ForEach-Object { Join-Path $sourceRoot ('artocord/' + $_) }
 $serviceStage = Join-Path $outPath 'license-service'
 New-Item -ItemType Directory -Path $serviceStage -Force | Out-Null
 foreach ($entry in $serverFiles) { Copy-Item -LiteralPath $entry -Destination $serviceStage -Recurse -Force }
@@ -48,9 +48,9 @@ foreach ($projectName in @('client','desktop','artocord')) {
     $projectStage = Join-Path $stagingPath $projectName
     New-Item -ItemType Directory -Path $projectStage -Force | Out-Null
     foreach ($item in Get-ChildItem -LiteralPath $projectRoot -Force) {
-        if ($item.Name -in @('.git','node_modules','dist','.artocord-smoke')) { continue }
+        if ($item.Name -in @('.git','node_modules','dist','.artocord-smoke','.artocord-stereo-smoke','.artocord-desktop-smoke','.wrangler')) { continue }
         if ($item.PSIsContainer) {
-            & robocopy $item.FullName (Join-Path $projectStage $item.Name) /E /XD .git node_modules dist .artocord-smoke private /XF .env .env.local /NFL /NDL /NJH /NJS /NP | Out-Null
+            & robocopy $item.FullName (Join-Path $projectStage $item.Name) /E /XD .git node_modules dist .artocord-smoke .artocord-stereo-smoke .artocord-desktop-smoke .wrangler private /XF .env .env.local /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -gt 7) { throw 'Failed to copy corresponding source' }
         } else { Copy-Item -LiteralPath $item.FullName -Destination $projectStage -Force }
     }

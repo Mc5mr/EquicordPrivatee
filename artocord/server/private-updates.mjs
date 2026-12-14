@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-import {APP_ID,LEASE_MS,openEnvelope,sha256,verifyUpdate}from '../common/protocol.mjs';
+import {APP_ID,LEASE_MS,DAY,openEnvelope,sha256,signedEnvelope,verifyUpdate}from '../common/protocol.mjs';
 const repository='Mc5mr/EquicordPrivate';
 export class PrivateUpdateSource {
  constructor(store,config,{fetch=globalThis.fetch}={}){this.store=store;this.config=config;this.fetch=fetch;store.db.exec('CREATE TABLE IF NOT EXISTS update_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)');}
@@ -36,6 +36,22 @@ export class PrivateUpdateSource {
   const lease=openEnvelope(JSON.parse(Buffer.from(token,'base64url').toString('utf8')),this.config.licensePublicKey),now=Date.now();
   const row=this.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(lease.license??'');
   if(lease.app!==APP_ID||lease.v!==1||!row||row.revoked||row.expires<=now||lease.device!==row.device||lease.key!==sha256(row.public_key??'')||lease.epoch!==row.epoch||!Number.isSafeInteger(lease.issuedAt)||!Number.isSafeInteger(lease.validUntil)||lease.issuedAt>now+30000||lease.validUntil<=now||lease.validUntil-lease.issuedAt>LEASE_MS)throw Error('License required');
+ }
+ async share(id,origin){
+  const row=this.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(id);if(!row||row.revoked||row.expires&&row.expires<=Date.now())throw Error('Subscription unavailable');
+  const release=await this.release();if(!release)throw Error('Publish a verified release first');
+  const token=Buffer.from(JSON.stringify(signedEnvelope({app:APP_ID,v:1,purpose:'installer-share',license:id,issuedAt:Date.now(),validUntil:Date.now()+DAY},this.config.licensePrivateKey))).toString('base64url');
+  return{url:origin+'/download/'+token,sourceUrl:origin+'/download/'+token+'/source'};
+ }
+ async sharedDownload(token,source=false){
+  if(typeof token!=='string'||token.length>12000)throw Error('Invalid download link');
+  const ticket=openEnvelope(JSON.parse(Buffer.from(token,'base64url').toString('utf8')),this.config.licensePublicKey),now=Date.now(),row=this.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(ticket.license??'');
+  if(ticket.app!==APP_ID||ticket.v!==1||ticket.purpose!=='installer-share'||!Number.isSafeInteger(ticket.issuedAt)||!Number.isSafeInteger(ticket.validUntil)||ticket.issuedAt>now+30000||ticket.validUntil<=now||ticket.validUntil-ticket.issuedAt>DAY||!row||row.revoked||row.expires&&row.expires<=now)throw Error('Invalid download link');
+  const release=await this.release();if(!release)return undefined;
+  const name=source?'artocord-corresponding-source-'+release.version.split('.')[0]+'.zip':release.asset.name,asset=release.assets.find(a=>a.name===name);
+  if(!asset||!Number.isSafeInteger(asset.id)||asset.size>512*1024*1024)return undefined;
+  const response=await this.request('/releases/assets/'+asset.id,'application/octet-stream',600000);
+  return new Response(response.body,{status:200,headers:{'Content-Type':source?'application/zip':'application/octet-stream','Content-Disposition':'attachment; filename="'+name+'"','Cache-Control':'private,no-store','Referrer-Policy':'no-referrer'}});
  }
  async download(request,name){
   this.authorize(request);const release=await this.release();if(!release)return undefined;
