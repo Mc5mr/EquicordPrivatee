@@ -12,6 +12,7 @@ const program=ts.createSourceFile('renderer.js',originalRenderer,ts.ScriptTarget
 function walk(node,fn){fn(node);ts.forEachChild(node,child=>walk(child,fn));}
 function namedObject(node){if(!ts.isObjectLiteralExpression(node))return;const props=new Map(node.properties.filter(ts.isPropertyAssignment).map(p=>[p.name.getText(program).replace(/^["']|["']$/g,''),p.initializer]));if(!props.has('description')||!props.has('name')||!ts.isStringLiteralLike(props.get('name')))return;return props.get('name').text;}
 walk(program,node=>{if(!ts.isVariableDeclaration(node)||!ts.isIdentifier(node.name)||!node.initializer)return;let found;walk(node.initializer,child=>{found??=namedObject(child);});if(found)names.set(node.name.text,found);});
+walk(program,node=>{if(!ts.isBinaryExpression(node)||node.operatorToken.kind!==ts.SyntaxKind.EqualsToken||!ts.isIdentifier(node.left))return;let found;walk(node.right,child=>{found??=namedObject(child);});if(found)names.set(node.left.text,found);});
 const catalog=[],unresolved=[];
 walk(program,node=>{
  if(!ts.isObjectLiteralExpression(node))return;

@@ -35,3 +35,29 @@ test('Server discovery requires the original signing key, HTTPS and an unexpired
  assert.throws(()=>verifyServiceDiscovery(envelope,config.licensePublicKey,now+181*DAY));
  const cached=await discoverService({fetch:async()=>{throw Error('offline');},publicKey:config.licensePublicKey,cached:envelope,now});assert.equal(cached.origin,value.origin);
 });
+
+test('Private Stable and Canary feeds keep independent signed assets and caches',async()=>{
+ const {config}=createConfig(),store=new LicenseStore(':memory:',config),payload=Buffer.alloc(4096,5),digest=sha256(payload),assets=[],responses=new Map();
+ for(const [index,channel]of ['stable','canary'].entries()){
+  const prefix=channel==='stable'?'artocord':'artocord-canary',name=channel==='stable'?'artocord-Setup-162.0.0.exe':'artocord-Canary-Setup-162.0.0.exe',id=10+index*3;
+  assets.push({id,name,size:payload.length,digest:'sha256:'+digest},{id:id+1,name:prefix+'-verification.json'},{id:id+2,name:prefix+'-update.json'});
+  responses.set(id,payload);responses.set(id+1,{version:'162.0.0',installer:name,bytes:payload.length,sha256:digest,packageInspection:'passed',embeddedArchiveIntegrity:'passed'});
+  responses.set(id+2,signedEnvelope({app:APP_ID,v:1,version:'162.0.0',channel,notes:'native',asset:{url:'https://github.com/Mc5mr/EquicordPrivate/releases/download/artocord-v162/'+name,size:payload.length,sha256:digest}},config.updatePrivateKey));
+ }
+ const hosted={...config};delete hosted.updatePrivateKey;
+ const source=new PrivateUpdateSource(store,hosted,{fetch:async url=>{
+  if(url.endsWith('/releases?per_page=50'))return Response.json([{tag_name:'artocord-v162',draft:false,prerelease:false,assets}]);
+  const id=Number(url.match(/assets\/(\d+)$/)?.[1]);if(responses.has(id)){const value=responses.get(id);return Buffer.isBuffer(value)?new Response(value):Response.json(value);}
+  return Response.json({private:true});
+ }});
+ try{
+  await source.connect('github_pat_'+'a'.repeat(50));
+  const stable=await source.manifest('', 'stable'),canary=await source.manifest('', 'canary');
+  assert.equal(verifyUpdate(stable,config.updatePublicKey,'161.0.0',{channel:'stable'}).channel,'stable');
+  assert.equal(verifyUpdate(canary,config.updatePublicKey,'161.0.0',{channel:'canary'}).channel,'canary');
+  assert.throws(()=>verifyUpdate(canary,config.updatePublicKey,'161.0.0',{channel:'stable'}));
+  assert.equal((await source.release('stable')).asset.name,'artocord-Setup-162.0.0.exe');
+  assert.equal((await source.release('canary')).asset.name,'artocord-Canary-Setup-162.0.0.exe');
+  assert.equal(source.cached.size,2);
+ }finally{store.close();}
+});
