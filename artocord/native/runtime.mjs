@@ -109,6 +109,11 @@ export async function startArtocord(options) {
     handler('install-companion',companionGuard,async()=>{const manager=await companionManager();await manager.install();return companionState();});
     handler('open-companion',companionGuard,()=>openCompanion(COMPANION.id));
     handler('native-runtime-root',e=>ownDiscord(e)&&isLicensed(),()=>NATIVE.runtimeRoot);
+    const stereo=()=>require(join(__dirname,'..','prod-stereo.cjs')),stereoGuard=e=>ownDiscord(e)&&isLicensed();
+    handler('stereo-state',stereoGuard,()=>stereo().getState(undefined));
+    handler('stereo-browse',stereoGuard,()=>stereo().browse(undefined));
+    handler('stereo-action',stereoGuard,(id,action)=>stereo().queueAction(undefined,id,action));
+    handler('stereo-open-hub',stereoGuard,()=>stereo().launch(undefined));
     powerMonitor.on('resume',()=>{if(!client)return;const windows=BrowserWindow.getAllWindows().filter(win=>{try{return ['discord.com'].includes(new URL(win.webContents.getURL()).hostname);}catch{return false;}});for(const win of windows)win.hide();client.refresh().then(()=>{arm();for(const win of windows)if(!win.isDestroyed())win.show();}).catch(e=>lock(e.message));});
     app.on('before-quit', () => { clearInterval(refreshTimer); clearTimeout(expiryTimer);clearInterval(updateTimer);clearTimeout(updateStartTimer); });
     if (client && storageRead()?.license) { showActivation('جارٍ التحقق من التفعيل المحفوظ…'); try { await client.refresh(); await unlocked(); return; } catch (e) { error = e.message; } }

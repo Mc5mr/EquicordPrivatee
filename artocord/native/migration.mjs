@@ -10,6 +10,7 @@ export function restoreNativeSettings({appData,target,channel,pluginNames}){
  if(!source)return {skipped:true};
  const raw=JSON.parse(fs.readFileSync(source.file,'utf8'));if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid original settings');const value=clean(raw);value.plugins=Object.create(null);
  for(const[name,settings]of Object.entries(raw.plugins??{}))if(!['__proto__','prototype','constructor'].includes(name)&&!/^Mc5mrVoiceCards$|^VoiceCards$/i.test(name)&&settings&&typeof settings==='object'&&!Array.isArray(settings))value.plugins[name]=clean(settings);
+ if(value.plugins.ProdHallowStereo)value.plugins.ProdHallowStereo.clientId='artocord';
  value.autoUpdate=false;fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(value,null,2),{flag:'wx',mode:0o600});
  const nativeSource=path.join(source.directory,'settings/native-settings.json'),nativeTarget=path.join(target,'settings/native-settings.json');if(regular(nativeSource)&&!fs.existsSync(nativeTarget))try{fs.writeFileSync(nativeTarget,JSON.stringify(clean(JSON.parse(fs.readFileSync(nativeSource,'utf8')))),{flag:'wx',mode:0o600});}catch{}
  const quick=path.join(source.directory,'settings/quickCss.css'),dest=path.join(target,'settings/quickCss.css');if(regular(quick,1024*1024)&&!fs.existsSync(dest))fs.copyFileSync(quick,dest,fs.constants.COPYFILE_EXCL);
