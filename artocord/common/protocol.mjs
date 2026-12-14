@@ -57,10 +57,8 @@ export function verifyUpdate(envelope, publicKey, currentVersion, { allowCurrent
         || typeof manifest.notes !== 'string' || manifest.notes.length > 20000 || !a
         || !/^[a-f0-9]{64}$/.test(a.sha256) || !Number.isSafeInteger(a.size) || a.size < 1024 || a.size > 512 * 1024 * 1024) throw Error('Invalid update manifest');
     const url = new URL(a.url);
-    const hosted=allowedOrigins.includes(url.origin);
-    if (url.protocol !== 'https:' || (!hosted&&url.hostname !== 'github.com') || url.username || url.password || url.port || url.search || url.hash
-        || (!hosted&&!/^\/Mc5mr\/EquicordPrivatee\/releases\/download\/artocord-v\d+\/artocord-Setup-\d+\.\d+\.\d+\.exe$/.test(url.pathname))) throw Error('Untrusted update location');
-    const tag = 'artocord-v' + Number(manifest.version.split('.')[0]);
-    if (url.pathname !== (hosted?'/updates/artocord-Setup-'+manifest.version+'.exe':'/Mc5mr/EquicordPrivatee/releases/download/' + tag + '/artocord-Setup-' + manifest.version + '.exe')) throw Error('Update version does not match asset');
+    if(url.protocol!=='https:'||url.hostname!=='github.com'||url.username||url.password||url.port||url.search||url.hash||!/^\/Mc5mr\/(?:EquicordPrivatee|EquicordPrivate)\/releases\/download\/artocord-v\d+\/artocord-Setup-\d+\.\d+\.\d+\.exe$/.test(url.pathname))throw Error('Untrusted update location');
+    const tag='artocord-v'+Number(manifest.version.split('.')[0]),repository=url.pathname.split('/')[2];
+    if(url.pathname!=='/Mc5mr/'+repository+'/releases/download/'+tag+'/artocord-Setup-'+manifest.version+'.exe')throw Error('Update version does not match asset');
     return manifest;
 }

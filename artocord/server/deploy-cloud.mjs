@@ -24,7 +24,8 @@ try{
  if(previous?.ok&&previous.licenseKeyFingerprint!==sha256(config.licensePublicKey))throw Error('This Cloudflare worker uses different keys. Original keys and subscriptions were preserved; stop and check the account.');
  const migrationToken=randomBytes(32).toString('hex');
  secretFile=path.join(directory,'.cloud-secrets-'+process.pid+'.json');
- fs.writeFileSync(secretFile,JSON.stringify({ARTOCORD_CONFIG:JSON.stringify(config),ARTOCORD_MIGRATION_TOKEN:migrationToken}),{flag:'wx',mode:0o600});
+ const hostedConfig={...config};delete hostedConfig.updatePrivateKey;
+ fs.writeFileSync(secretFile,JSON.stringify({ARTOCORD_CONFIG:JSON.stringify(hostedConfig),ARTOCORD_MIGRATION_TOKEN:migrationToken}),{flag:'wx',mode:0o600});
  console.log('Saving the existing signing keys as private Cloudflare secrets...');
  await command(['secret','bulk',secretFile,'--config','wrangler.jsonc']);fs.unlinkSync(secretFile);secretFile=undefined;
  let active=false;for(let i=0;i<30;i++){const value=await health(origin);if(value?.ok&&value.licenseKeyFingerprint===sha256(config.licensePublicKey)){active=true;break;}await new Promise(resolve=>setTimeout(resolve,1000));}

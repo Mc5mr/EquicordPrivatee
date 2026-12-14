@@ -4,7 +4,8 @@ import {createConfig}from '../server/setup.mjs';import {LicenseStore}from '../se
 await import('../cloud/prepare.mjs');
 const home=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),cloud=path.join(home,'cloud'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'artocord-worker-'));
 const configFile=path.join(cloud,'.dev.vars'),{config,password}=createConfig(),token=randomBytes(32).toString('hex');
-fs.writeFileSync(configFile,"ARTOCORD_CONFIG='"+JSON.stringify(config)+"'\nARTOCORD_MIGRATION_TOKEN="+token+"\n");
+const hostedConfig={...config};delete hostedConfig.updatePrivateKey;
+fs.writeFileSync(configFile,"ARTOCORD_CONFIG='"+JSON.stringify(hostedConfig)+"'\nARTOCORD_MIGRATION_TOKEN="+token+"\n");
 const old=new LicenseStore(':memory:',config),[record]=old.create(1,'existing-owner');
 const cli=path.join(cloud,'node_modules/wrangler/bin/wrangler.js'),url='http://127.0.0.1:17870';let child,output='';
 try{

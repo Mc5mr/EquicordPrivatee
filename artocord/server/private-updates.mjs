@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-import {APP_ID,LEASE_MS,openEnvelope,sha256,signedEnvelope}from '../common/protocol.mjs';
+import {APP_ID,LEASE_MS,openEnvelope,sha256,verifyUpdate}from '../common/protocol.mjs';
 const repository='Mc5mr/EquicordPrivate';
 export class PrivateUpdateSource {
  constructor(store,config,{fetch=globalThis.fetch}={}){this.store=store;this.config=config;this.fetch=fetch;store.db.exec('CREATE TABLE IF NOT EXISTS update_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)');}
@@ -22,13 +22,15 @@ export class PrivateUpdateSource {
   const raw=await response.text();if(raw.length>1024*1024)throw Error('Invalid release list');
   const releases=JSON.parse(raw).filter(r=>!r.draft&&!r.prerelease&&/^artocord-v[1-9]\d{0,5}$/.test(r.tag_name)).sort((a,b)=>Number(b.tag_name.slice(10))-Number(a.tag_name.slice(10)));
   const release=releases[0];if(!release)return undefined;
-  const version=release.tag_name.slice(10)+'.0.0',asset=release.assets.find(a=>a.name==='artocord-Setup-'+version+'.exe'),reportAsset=release.assets.find(a=>a.name==='artocord-verification.json');
-  if(!asset||!reportAsset||!Number.isSafeInteger(asset.id)||!Number.isSafeInteger(reportAsset.id))throw Error('Verified update files are missing');
+  const version=release.tag_name.slice(10)+'.0.0',asset=release.assets.find(a=>a.name==='artocord-Setup-'+version+'.exe'),reportAsset=release.assets.find(a=>a.name==='artocord-verification.json'),manifestAsset=release.assets.find(a=>a.name==='artocord-update.json');
+  if(!asset||!reportAsset||!manifestAsset||!Number.isSafeInteger(manifestAsset.id)||!Number.isSafeInteger(asset.id)||!Number.isSafeInteger(reportAsset.id))throw Error('Verified update files are missing');
   const reportResponse=await this.request('/releases/assets/'+reportAsset.id,'application/octet-stream'),text=await reportResponse.text();if(text.length>20000)throw Error('Invalid verification report');const report=JSON.parse(text);
   if(report.version!==version||report.installer!==asset.name||report.bytes!==asset.size||report.packageInspection!=='passed'||report.embeddedArchiveIntegrity!=='passed'||!/^[a-f0-9]{64}$/.test(report.sha256)||asset.digest&&asset.digest!=='sha256:'+report.sha256)throw Error('Release verification does not match the installer');
-  this.cached={at:Date.now(),version,asset,assets:release.assets,sha256:report.sha256,notes:String(release.body||'').slice(0,20000)};return this.cached;
+  const signedResponse=await this.request('/releases/assets/'+manifestAsset.id,'application/octet-stream'),signedText=await signedResponse.text();if(signedText.length>100000)throw Error('Invalid signed update');const envelope=JSON.parse(signedText),manifest=verifyUpdate(envelope,this.config.updatePublicKey,'0.0.0',{allowCurrent:true});
+  if(manifest.version!==version||manifest.asset.sha256!==report.sha256||manifest.asset.size!==asset.size||manifest.asset.url!=='https://github.com/'+repository+'/releases/download/'+release.tag_name+'/'+asset.name)throw Error('Offline update signature does not match the release');
+  this.cached={at:Date.now(),version,asset,assets:release.assets,sha256:report.sha256,envelope};return this.cached;
  }
- async manifest(origin){const release=await this.release();if(!release)return undefined;return signedEnvelope({app:APP_ID,v:1,version:release.version,notes:release.notes,asset:{url:origin+'/updates/'+release.asset.name,size:release.asset.size,sha256:release.sha256}},this.config.updatePrivateKey);}
+ async manifest(){const release=await this.release();return release?.envelope;}
  authorize(request){
   const token=request.headers.get('Authorization')?.replace(/^Bearer /,'');if(typeof token!=='string'||token.length>12000)throw Error('License required');
   const lease=openEnvelope(JSON.parse(Buffer.from(token,'base64url').toString('utf8')),this.config.licensePublicKey),now=Date.now();

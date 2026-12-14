@@ -5,16 +5,18 @@ test('Private releases remain server-authenticated, signed and restricted to act
  const {config}=createConfig(),store=new LicenseStore(':memory:',config),bytes=Buffer.alloc(2048,9),token='github_pat_'+'x'.repeat(50),origin='https://artocord-licenses.example.workers.dev';
  const report={version:'162.0.0',installer:'artocord-Setup-162.0.0.exe',bytes:bytes.length,sha256:sha256(bytes),packageInspection:'passed',embeddedArchiveIntegrity:'passed'};
  const asset={id:1,name:report.installer,size:bytes.length,digest:'sha256:'+report.sha256},reportAsset={id:2,name:'artocord-verification.json'},seen=[];
- const source=new PrivateUpdateSource(store,config,{fetch:async(url,options)=>{
+ const envelope=signedEnvelope({app:APP_ID,v:1,version:report.version,notes:'Release notes',asset:{url:'https://github.com/Mc5mr/EquicordPrivate/releases/download/artocord-v162/'+asset.name,size:asset.size,sha256:report.sha256}},config.updatePrivateKey);const hostedConfig={...config};delete hostedConfig.updatePrivateKey;
+ const source=new PrivateUpdateSource(store,hostedConfig,{fetch:async(url,options)=>{
   seen.push(options.headers.Authorization);
-  if(url.endsWith('/releases?per_page=50'))return Response.json([{tag_name:'artocord-v162',draft:false,prerelease:false,body:'Release notes',assets:[asset,reportAsset]}]);
+  if(url.endsWith('/releases?per_page=50'))return Response.json([{tag_name:'artocord-v162',draft:false,prerelease:false,body:'Release notes',assets:[asset,reportAsset,{id:3,name:'artocord-update.json'}]}]);
   if(url.endsWith('/releases/assets/2'))return Response.json(report);
   if(url.endsWith('/releases/assets/1'))return new Response(bytes);
+  if(url.endsWith('/releases/assets/3'))return Response.json(envelope);
   return Response.json({private:true});
  }});
  try{
   await source.connect(token);assert.equal(source.status().connected,true);assert.ok(!JSON.stringify(store.db.prepare('SELECT * FROM update_settings').all()).includes(token));
-  const manifest=await source.manifest(origin);assert.throws(()=>verifyUpdate(manifest,config.updatePublicKey,'161.0.0'));
+  const manifest=await source.manifest(origin);assert.equal(verifyUpdate(manifest,config.updatePublicKey,'161.0.0').asset.url.includes('/EquicordPrivate/'),true);
   assert.equal(verifyUpdate(manifest,config.updatePublicKey,'161.0.0',{allowedOrigins:[origin]}).version,'162.0.0');
   await assert.rejects(()=>source.download(new Request(origin+'/updates/'+asset.name),asset.name));
   const [record]=store.create();const pair=generateKeyPairSync('ed25519');let saved={};
