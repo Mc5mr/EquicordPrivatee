@@ -49,7 +49,7 @@ function windowOptions(title) { return { title:CHANNEL.name+' · '+title, width:
 export function showActivation(message = activationNotice) {
     activationNotice = String(message);
     if (licenseWindow && !licenseWindow.isDestroyed()) { if (!licenseWindow.webContents.isLoading()) licenseWindow.webContents.send('artocord:notice', activationNotice); licenseWindow.show(); licenseWindow.focus(); return; }
-    licenseWindow = new BrowserWindow(windowOptions('artocord · التفعيل'));
+    licenseWindow = new BrowserWindow(windowOptions('التفعيل'));
     licenseWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     licenseWindow.webContents.on('will-navigate', event => event.preventDefault());
     licenseWindow.on('closed', () => { licenseWindow = undefined; if(!isLicensed())app.quit(); });
@@ -123,7 +123,7 @@ export async function startArtocord(options) {
 }
 export function showArtocordUpdater() {
     if (updaterWindow && !updaterWindow.isDestroyed()) { updaterWindow.show(); updaterWindow.focus(); return; }
-    updaterWindow = new BrowserWindow(windowOptions('artocord · Updater'));
+    updaterWindow = new BrowserWindow(windowOptions('Updater'));
     updaterWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); updaterWindow.webContents.on('will-navigate', event => event.preventDefault());
     updaterWindow.on('closed', () => { updaterWindow = undefined; }); updaterWindow.loadURL(uiURL('updater')).catch(error => { console.error('artocord updater window error:', error.message); if (updaterWindow && !updaterWindow.isDestroyed()) updaterWindow.destroy(); });
 }
