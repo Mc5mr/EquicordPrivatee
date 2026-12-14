@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import {app,BrowserWindow,net,protocol,dialog}from 'electron';import fs from 'node:fs';import path from 'node:path';import {spawn}from 'node:child_process';import {pathToFileURL}from 'node:url';
+import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost}from './host-manager.mjs';
+const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
+const appData=app.getPath('appData'),paths=channelPaths({appData,localAppData:process.env.LOCALAPPDATA??path.join(appData,'..','Local'),channel:selected.id}),core=path.join(resources,'native-core/desktop.asar'),staticRoot=path.resolve(core,'artocord/static');
+app.setName(selected.name+' Launcher');app.setPath('userData',path.join(appData,'artocord-launcher',selected.id));
+globalThis.__ARTOCORD_NATIVE={channel:selected.id,version:config.version,profileDirectory:paths.profile,licenseDirectory:paths.license,runtimeRoot:paths.runtime,legacyActivation:selected.id==='stable'?path.join(appData,'artocord/activation.json'):undefined};
+protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
+if(!app.requestSingleInstanceLock()){app.quit();}else{
+ let window,loading,lastProgress='',launching=false,runtime;
+ const show=()=>{window??=new BrowserWindow({width:540,height:240,resizable:false,autoHideMenuBar:true,title:selected.name,icon:path.join(resources,'icon.ico'),backgroundColor:'#17171a',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});return window;};
+ const render=async progress=>{
+  const key=progress.step+':'+progress.percent;if(key===lastProgress)return;lastProgress=key;
+  if(!window){show();loading=window.loadFile(path.join(resources,'setup/index.html'));}
+  await loading;if(window.isDestroyed())return;
+  const detail=progress.step==='download'?'تحميل محرك Discord الرسمي…':progress.step==='extract'?'تجهيز ملفات التطبيق…':'جاهز للتشغيل';
+  await window.webContents.executeJavaScript('document.getElementById("title").textContent='+JSON.stringify(selected.name)+';document.getElementById("detail").textContent='+JSON.stringify(detail)+';document.getElementById("progress").value='+Number(progress.percent||0));
+ };
+ async function launchNative(){
+  const host=await installHost({root:paths.runtime,channel:selected.id,pin:pins.hosts[selected.id],fetch:net.fetch,progress:value=>void render(value).catch(()=>{})});
+  const exe=injectHost({root:paths.runtime,host,coreArchive:core});
+  const child=spawn(exe,[],{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
+  await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();app.quit();
+ }
+ app.on('second-instance',()=>{if(window&&!window.isDestroyed()){window.show();window.focus();}else runtime?.showActivation();});
+ app.on('window-all-closed',()=>{if(!launching)app.quit();});
+ app.whenReady().then(async()=>{
+  protocol.handle('artocord',request=>{const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});return net.fetch(pathToFileURL(file).href);});
+  runtime=require(path.join(core,'artocord/runtime.cjs'));
+  await runtime.startArtocord({onReady:async()=>{if(launching)return;launching=true;void launchNative().catch(error=>{launching=false;if(window&&!window.isDestroyed())window.destroy();window=undefined;loading=undefined;lastProgress='';runtime.showActivation('تعذر تجهيز محرك Discord: '+error.message+' · جرّب إعادة التحقق أو افتح Updater.');});}});
+ }).catch(error=>{dialog.showErrorBox(selected.name,'تعذر تجهيز التطبيق: '+error.message);app.exit(1);});
+}

@@ -21,3 +21,18 @@ for(const [id,method] of [['check','check'],['download','download'],['install','
 });
 if(api) { api.onUpdate(render); api.updateState().then(render).catch(error=>{$('detail').textContent=error.message;}); }
 else { $('check').disabled=true; $('detail').textContent='تعذر الوصول إلى خدمة التحديث داخل التطبيق.'; }
+
+function renderCompanion(s){
+ $('companion-name').textContent=s.name||'التطبيق الثاني';
+ $('companion-status').textContent=s.error||(s.installed?'مثبّت · '+s.installedVersion:titles[s.state]||titles.idle);
+ const busy=['checking','downloading','installing'].includes(s.state);
+ $('companion-check').hidden=!!s.installed;$('companion-check').disabled=busy;
+ $('companion-download').hidden=!!s.installed;$('companion-download').disabled=s.state!=='available';
+ $('companion-install').hidden=s.state!=='ready'||s.installed;$('companion-open').hidden=!s.installed;
+ $('companion-progress').hidden=s.state!=='downloading';$('companion-progress').value=s.progress||0;
+}
+if(api?.companionState){
+ api.companionState().then(renderCompanion).catch(()=>{$('companion-status').textContent='فعّل اشتراكك أولًا.';});
+ api.onCompanion(renderCompanion);
+ for(const [id,method]of [['companion-check','checkCompanion'],['companion-download','downloadCompanion'],['companion-install','installCompanion'],['companion-open','openCompanion']])$(id).addEventListener('click',async()=>{try{const state=await api[method]();if(state&&typeof state==='object')renderCompanion(state);}catch(error){$('companion-status').textContent=error.message;}});
+}else $('companion').hidden=true;

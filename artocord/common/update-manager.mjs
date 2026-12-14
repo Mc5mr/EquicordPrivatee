@@ -8,9 +8,9 @@ import { downloadVerified } from './download.mjs';
 const busy = new Set(['checking', 'downloading', 'installing']);
 export class UpdateManager {
     constructor({ version, publicKey, feed, directory, fetch = globalThis.fetch, launch, quit,
-        notify = () => {}, download = downloadVerified, allowedOrigins = [] }) {
-        Object.assign(this, { publicKey, feed, directory, fetch, launch, quit, notify, download, allowedOrigins });
-        this.value = { currentVersion: version, latestVersion: '', state: 'idle', progress: 0, notes: '', error: '' };
+        notify = () => {}, download = downloadVerified, allowedOrigins = [], channel = 'stable' }) {
+        Object.assign(this, { publicKey, feed, directory, fetch, launch, quit, notify, download, allowedOrigins, channel });
+        this.value = { currentVersion: version, latestVersion: '', state: 'idle', progress: 0, notes: '', error: '', channel };
     }
     snapshot() { return { ...this.value }; }
     set(patch) { Object.assign(this.value, patch); this.notify(this.snapshot()); return this.snapshot(); }
@@ -29,7 +29,7 @@ export class UpdateManager {
             if (!response.ok) throw Error('تعذر الاتصال بخادم التحديث.');
             const text = await response.text();
             if (text.length > 100000) throw Error('استجابة التحديث غير صالحة.');
-            const manifest = verifyUpdate(JSON.parse(text), this.publicKey, this.value.currentVersion, { allowCurrent: true, allowedOrigins: this.allowedOrigins });
+            const manifest = verifyUpdate(JSON.parse(text), this.publicKey, this.value.currentVersion, { allowCurrent: true, allowedOrigins: this.allowedOrigins, channel: this.channel });
             if (manifest.version === this.value.currentVersion) return this.set({
                 state: 'current', latestVersion: manifest.version, notes: manifest.notes
             });
