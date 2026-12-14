@@ -3,7 +3,7 @@ import {APP_ID,LEASE_MS,DAY,openEnvelope,sha256,signedEnvelope,verifyUpdate}from
 const repository='Mc5mr/EquicordPrivate';
 export class UpdateSourceError extends Error{constructor(code,status){super(code);this.code=code;this.status=status;}}
 export class PrivateUpdateSource {
- constructor(store,config,{fetch=globalThis.fetch}={}){this.store=store;this.config=config;this.fetch=fetch;store.db.exec('CREATE TABLE IF NOT EXISTS update_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)');}
+ constructor(store,config,{fetch=globalThis.fetch}={}){this.store=store;this.config=config;this.fetch=(input,init)=>fetch(input,init);store.db.exec('CREATE TABLE IF NOT EXISTS update_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)');}
  status(){return {available:true,connected:!!this.store.db.prepare("SELECT value FROM update_settings WHERE key='github'").get(),repository};}
  token(){const row=this.store.db.prepare("SELECT value FROM update_settings WHERE key='github'").get();return row&&this.store.unseal(row.value);}
  async connect(token){

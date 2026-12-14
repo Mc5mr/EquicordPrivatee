@@ -3,6 +3,12 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {PrivateUpdateSource}from '../server/private-updates.mjs';
 const token='github_pat_'+'x'.repeat(60);
 function store({saveFails=false}={}){let stored;return{db:{exec(){},prepare(sql){return{get:()=>stored?{value:stored}:undefined,run:value=>{if(saveFails)throw Error('storage failure');stored=value;}};}},seal:value=>'encrypted:'+value};}
+test('Cloudflare fetch receives a valid global receiver during connect and later private requests',async()=>{
+ let calls=0;const fixture=store();fixture.unseal=value=>value.slice('encrypted:'.length);
+ async function strictFetch(){if(this!==undefined&&this!==globalThis)throw TypeError('Illegal invocation');calls++;return Response.json([]);}
+ const source=new PrivateUpdateSource(fixture,{},{fetch:strictFetch});
+ assert.equal((await source.connect(token)).connected,true);assert.deepEqual(await(await source.request('/releases?per_page=50')).json(),[]);assert.equal(calls,2);
+});
 test('connecting distinguishes invalid tokens, GitHub HTTP errors, network and storage failures without echoing secrets',async()=>{
  for(const [status,code]of [[401,'github_token_rejected'],[403,'github_api_denied'],[404,'github_repository_denied'],[500,'github_unavailable']]){
   const source=new PrivateUpdateSource(store(),{},{fetch:async()=>new Response('',{status})});
