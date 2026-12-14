@@ -169,15 +169,9 @@ export const ScreenshareSettingsModal = (props: ScreenshareSettingsModalProps) =
     }, [width, height, framerate, keyframeInterval]);
 
     useEffect(() => {
-        (async () => {
-            const mediaEngine = MediaEngineStore.getMediaEngine();
-
-            const stringifiedCodecs: types.CodecCapabilities[] = JSON.parse(
-                await new Promise(res => mediaEngine.getCodecCapabilities(res))
-            );
-
-            setVideoCodecs(stringifiedCodecs);
-        })();
+        const codecs = globalThis.RTCRtpSender?.getCapabilities?.("video")?.codecs ?? [];
+        const names = [...new Set(codecs.map(value => value.mimeType.replace(/^video\\//i, "").toUpperCase()).filter(name => /^(VP8|VP9|H264|H265|AV1)$/.test(name)))];
+        setVideoCodecs(names.map(codec => ({ codec })) as types.CodecCapabilities[]);
     }, []);
 
     const settingsCardResolutionSimple =

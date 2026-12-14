@@ -28,16 +28,16 @@ export function screenPreferences(constraints,profile={},legacy=false){
  return changed?{...constraints,video:next}:constraints;
 }
 export function createMediaPreferences(scope,options){
- let active=true;const restores=new Set(),peers=new Set(),tracks=new Set(),kinds=new WeakMap(),senderPeers=new WeakMap(),owned=new Map();
+ let active=true;const restores=new Set(),peers=new Set(),tracks=new Set(),baselines=new WeakMap(),kinds=new WeakMap(),senderPeers=new WeakMap(),owned=new Map();
  const profile=kind=>kind==='microphone'?options.microphone?.()??{}:kind==='screen-audio'?options.screenAudio?.()??{}:options.screenshare?.()??{};
  const patch=(obj,key,make)=>{if(typeof obj?.[key]!=='function')return;const original=obj[key],wrapped=make(original);obj[key]=wrapped;restores.add(()=>{if(obj[key]===wrapped)obj[key]=original;});};
- function remember(track,kind){
-  if(!track||kinds.has(track))return;for(const value of tracks)if(value.readyState==='ended')tracks.delete(value);tracks.add(track);kinds.set(track,kind);
+ function remember(track,kind,baseline){
+  if(!track||kinds.has(track))return;for(const value of tracks)if(value.readyState==='ended')tracks.delete(value);tracks.add(track);kinds.set(track,kind);baselines.set(track,baseline??track.getConstraints?.()??{});
   const original=track.clone;
-  if(typeof original==='function'){const clone=function(){const result=original.call(this);remember(result,kind);return result;};track.clone=clone;track.addEventListener?.('ended',()=>{tracks.delete(track);if(track.clone===clone)track.clone=original;},{once:true});}
+  if(typeof original==='function'){const clone=function(){const result=original.call(this);remember(result,kind,baselines.get(track));return result;};track.clone=clone;track.addEventListener?.('ended',()=>{tracks.delete(track);if(track.clone===clone)track.clone=original;},{once:true});}
  }
- function rememberStream(stream,screen){
-  for(const track of stream.getTracks()){if(track.kind==='video'&&!screen)continue;remember(track,track.kind==='video'?'screen':screen?'screen-audio':'microphone');}
+ function rememberStream(stream,screen,constraints){
+  for(const track of stream.getTracks()){if(track.kind==='video'&&!screen)continue;remember(track,track.kind==='video'?'screen':screen?'screen-audio':'microphone',typeof (track.kind==='video'?constraints?.video:constraints?.audio)==='object'?(track.kind==='video'?constraints.video:constraints.audio):{});}
   return stream;
  }
  function forget(sender,record){
@@ -97,13 +97,13 @@ export function createMediaPreferences(scope,options){
   const adjusted=screen?screenPreferences(constraints,profile('screen'),!!source):audioPreferences(constraints,profile('microphone'));
   let stream;
   try{stream=await original.call(this,adjusted);}catch(error){if(adjusted===constraints||error.name!=='OverconstrainedError')throw error;stream=await original.call(this,constraints);}
-  if(active)rememberStream(stream,screen);return stream;
+  if(active)rememberStream(stream,screen,constraints);return stream;
  });
  return {reapply(){
   if(!active)return;
   for(const track of tracks){if(track.readyState==='ended'){tracks.delete(track);continue;}const kind=kinds.get(track);let value;
-   if(kind==='microphone')value=audioPreferences({audio:track.getConstraints?.()??{}},profile(kind)).audio;
-   if(kind==='screen')value=screenPreferences({video:track.getConstraints?.()??{}},profile(kind)).video;
+   if(kind==='microphone')value=audioPreferences({audio:baselines.get(track)??{}},profile(kind)).audio;
+   if(kind==='screen')value=screenPreferences({video:baselines.get(track)??{}},profile(kind)).video;
    if(value&&track.applyConstraints)void track.applyConstraints(value).catch(()=>{});
   }
   for(const pc of peers)applyPeer(pc);

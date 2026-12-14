@@ -25,7 +25,7 @@ test('real API lifecycle applies only owned microphone/share tracks, clones and 
  await flush();assert.equal(audio.params.encodings[0].maxBitrate,160000);assert.equal(webcam.params.encodings[0].maxBitrate,64000);
  const offer=await pc.createOffer();assert.match(offer.sdp,/stereo=1/);await pc.setLocalDescription(offer);
  await scope.navigator.mediaDevices.getDisplayMedia({video:true,audio:true});const share=pc.addTrack(display);await flush();assert.equal(share.params.encodings[0].maxBitrate,5000000);assert.equal(scope.display.video.width.ideal,1920);
- mic={voiceBitrateEnabled:false};runtime.reapply();await flush();assert.equal(audio.params.encodings[0].maxBitrate,64000);
+ mic={voiceBitrateEnabled:false};runtime.reapply();await flush();assert.equal(audio.params.encodings[0].maxBitrate,64000);assert.deepEqual(input.constraints,{deviceId:'chosen'});assert.equal(input.constraints.channelCount,undefined);
  failPermission=true;await assert.rejects(()=>scope.navigator.mediaDevices.getUserMedia({audio:true}),{name:'NotAllowedError'});
  runtime.stop();await flush();assert.equal(scope.navigator.mediaDevices.getUserMedia,original);assert.equal(share.params.encodings[0].maxBitrate,64000);assert.equal(input.readyState,'live');
 });

@@ -48,9 +48,9 @@ foreach ($projectName in @('client','desktop','artocord')) {
     $projectStage = Join-Path $stagingPath $projectName
     New-Item -ItemType Directory -Path $projectStage -Force | Out-Null
     foreach ($item in Get-ChildItem -LiteralPath $projectRoot -Force) {
-        if ($item.Name -in @('.git','node_modules','dist','.artocord-smoke','.artocord-stereo-smoke','.artocord-desktop-smoke','.wrangler')) { continue }
+        if ($item.Name -in @('.git','node_modules','dist','.artocord-smoke','.artocord-stereo-smoke','.artocord-desktop-smoke','.artocord-controls-smoke','.wrangler')) { continue }
         if ($item.PSIsContainer) {
-            & robocopy $item.FullName (Join-Path $projectStage $item.Name) /E /XD .git node_modules dist .artocord-smoke .artocord-stereo-smoke .artocord-desktop-smoke .wrangler private /XF .env .env.local /NFL /NDL /NJH /NJS /NP | Out-Null
+            & robocopy $item.FullName (Join-Path $projectStage $item.Name) /E /XD .git node_modules dist .artocord-smoke .artocord-stereo-smoke .artocord-desktop-smoke .artocord-controls-smoke .wrangler private /XF .env .env.local /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -gt 7) { throw 'Failed to copy corresponding source' }
         } else { Copy-Item -LiteralPath $item.FullName -Destination $projectStage -Force }
     }
