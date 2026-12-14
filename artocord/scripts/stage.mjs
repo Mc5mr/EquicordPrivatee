@@ -28,6 +28,21 @@ for(const [name,reason]of excluded){const folder=folders.find(f=>f.split('.')[0]
 for(const folder of fs.readdirSync(path.join(home,'plugins'))){copy(path.join(home,'plugins',folder),path.join(core,'src/userplugins',sourceName(folder)));}
 
 copy(path.join(home,'common/stereo.mjs'),path.join(core,'src/userplugins/StereoInstaller.desktop/engine.mjs'));copy(path.join(home,'common/stereo.d.mts'),path.join(core,'src/userplugins/StereoInstaller.desktop/engine.d.mts'));
+// Keep one registered implementation for each identity while retaining legacy helper modules on disk.
+const consolidation=[
+ ['plugins/betterNotes','userplugins/betterNotes'],
+ ['userplugins/betterPollDetails','equicordplugins/betterPollDetails'],
+ ['userplugins/duplicateCategory','equicordplugins/duplicateCategory'],
+ ['esharqplugins/doubleEmoji','userplugins/DoubleEmoji'],
+ ['userplugins/SavedTexts','userplugins/SavedTexts.desktop']
+].filter(([old,preferred])=>fs.existsSync(path.join(core,'src',old))&&fs.existsSync(path.join(core,'src',preferred)));
+const hiddenLegacy=['Mc5mrUpdates.desktop','ProdHallowStereo.desktop','StereoMic.desktop'].map(name=>'userplugins/'+name).filter(folder=>fs.existsSync(path.join(core,'src',folder)));
+const hiddenFolders=[...consolidation.map(([old])=>old),...hiddenLegacy];
+const registryBuild=path.join(core,'scripts/build/common.mjs');
+patch(registryBuild,'const fileName = file.name;','const fileName = file.name; if('+JSON.stringify(hiddenFolders)+'.includes(dir+"/"+fileName))continue;');
+report.consolidated=consolidation.map(([folder,replacement])=>({folder,replacement,settings:'Same plugin identity; existing preferences are retained.'}));
+report.notes.push('Native-only legacy stereo/updater entries are replaced by Stereo Installer and the signed artocord updater. Legacy helper modules stay available to imports.');
+
 // Bridge the retired positional toast API used by existing plugins to the current object API.
 write(path.join(core,'src/utils/artocordToasts.ts'),`/* SPDX-License-Identifier: GPL-3.0-or-later */
 import { showToast as currentToast } from "@webpack/common";
