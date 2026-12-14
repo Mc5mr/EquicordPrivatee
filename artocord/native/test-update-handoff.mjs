@@ -4,7 +4,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'artocord handoff ')),installer=
 fs.writeFileSync(compile,String.raw`param([string]$Output)
 Add-Type -TypeDefinition @'
 using System;using System.IO;using System.Reflection;
-public class TestSetup { public static int Main(string[] args){File.WriteAllLines(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),"args.txt"),args);return 0;}}
+public class TestSetup { public static int Main(string[] args){File.WriteAllText(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),"args.txt"),Environment.CommandLine);return 0;}}
 '@ -OutputAssembly $Output -OutputType ConsoleApplication
 `);
 try{
