@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {MemoryPanel}from './memory-panel';
 export function DesktopSettings({React,api}:any){
  const[state,setState]=React.useState(null),[error,setError]=React.useState('');React.useEffect(()=>{void api.desktopSettings().then(setState).catch((e:any)=>setError(e.message));},[]);
  const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');setState(await api.setDesktopSettings({[key]:value}));}catch(e:any){setError(e.message);}};
@@ -6,6 +7,7 @@ export function DesktopSettings({React,api}:any){
  const section=(title:string,...children:any[])=>h('section',{className:'ac-native-settings-section'},h('h3',null,title),...children);
  if(!state)return h('p',{role:'status'},error||'جارٍ تحميل إعدادات التطبيق…');
  return h('section',{className:'ac-native-updater',dir:'rtl'},h('h2',null,state.name+' Settings'),h('p',{className:'ac-native-muted'},'إعدادات هذا التطبيق مستقلة عن التطبيق الثاني.'),
+ h(MemoryPanel,{React,api}),
  section('بدء التشغيل والأداء',h('div',{className:'ac-native-setting'},h('strong',null,'التشغيل مع ويندوز'),h('button',{type:'button',role:'switch','aria-checked':state.autoStart,className:'ac-native-switch',onClick:()=>void api.setAutoStart(!state.autoStart).then(setState).catch((e:any)=>setError(e.message))},h('span'))),toggle('autoStartMinimized','بدء التشغيل مصغّرًا'),toggle('hardwareAcceleration','تسريع العتاد — Hardware Acceleration'),toggle('hardwareVideoAcceleration','فك ترميز الفيديو بالـGPU'),toggle('hardwareVideoEncoding','ترميز مشاركة الشاشة بالـGPU')),
  section('واجهة النافذة',toggle('nativeTitleBar','شريط عنوان النظام'),toggle('staticTitle','اسم ثابت للنافذة'),toggle('enableMenu','شريط القوائم'),toggle('enableShadow','ظل النافذة'),toggle('enableRoundedCorners','زوايا دائرية'),h('label',{className:'ac-native-setting'},'خلفية النافذة',h('select',{value:state.values.transparencyOption,onChange:(e:any)=>void change('transparencyOption',e.target.value)},...['none','mica','acrylic','tabbed'].map(value=>h('option',{value,key:value},value==='none'?'عادي':value))))),
  section('سلوك التطبيق',toggle('tray','أيقونة بجانب الساعة'),toggle('minimizeToTray','التصغير بجانب الساعة عند إغلاق النافذة'),toggle('clickTrayToShowHide','تبديل الإظهار والإخفاء بالنقر على الأيقونة'),toggle('disableMinSize','إلغاء الحد الأدنى لحجم النافذة'),toggle('disableSmoothScroll','تعطيل التمرير السلس'),toggle('middleClickAutoscroll','التمرير بزر الفأرة الأوسط')),

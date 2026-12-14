@@ -1,17 +1,20 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import voiceHub from './voice-hub/index';
 import {restoreSettingsLayout}from './settings-layout.mjs';
 import {DesktopSettings}from './desktop-settings';
 declare const e1n:any;declare const m0:Promise<void>;declare const ei:any;
 const __acPlugins=e1n.Plugins.plugins,__acCommon=e1n.Webpack.Common;
 const __acOriginalPlugins=Object.keys(__acPlugins);
 delete __acPlugins.Mc5mrVoiceCards;delete __acPlugins.VoiceCards;
-Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze(__acOriginalPlugins.map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acOriginalPlugins.filter(name=>name==='Mc5mrVoiceCards'||name==='VoiceCards'))}),writable:false,configurable:false});
+__acPlugins.Mc5mrVoiceHub=voiceHub;
+ei.Mc5mrVoiceHub={folderName:'Mc5mrVoiceHub',userPlugin:true};
+Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze([...__acOriginalPlugins,"Mc5mrVoiceHub"].map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acOriginalPlugins.filter(name=>name==='Mc5mrVoiceCards'||name==='VoiceCards'))}),writable:false,configurable:false});
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
 const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحقق",available:"تحديث متاح",downloading:"جارٍ التحميل",ready:"جاهز للتثبيت",installing:"جارٍ التثبيت",current:"أنت على آخر إصدار",unpublished:"التحديث لم ينشر بعد",error:"تعذر التحديث"};
 function __acPanel(){
- if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"164.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
+ if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"165.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
  React.useEffect(()=>{if(!api)return;void api.updateState().then(setState).catch((e:any)=>setMessage(e.message));void api.companionState().then(setCompanion).catch(()=>{});const off=api.onUpdate(setState),offCompanion=api.onCompanion(setCompanion);return()=>{off();offCompanion();};},[]);
  const run=async(action:string,second=false)=>{try{setMessage("");const value=await api[action]();if(value&&typeof value==='object')(second?setCompanion:setState)(value);}catch(e:any){setMessage(e.message);}};
  const busy=["checking","downloading","installing"].includes(state.state),secondBusy=["checking","downloading","installing"].includes(companion.state);

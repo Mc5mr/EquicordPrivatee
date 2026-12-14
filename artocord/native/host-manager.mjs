@@ -16,9 +16,9 @@ export async function installHost({root,channel,pin,fetch=globalThis.fetch,progr
  fs.mkdirSync(root,{recursive:true});const stage=childOf(root,path.join(root,'.setup-'+randomUUID())),version=childOf(root,path.join(root,'app-'+pin.version));fs.mkdirSync(stage,{recursive:true});
  try{
   progress({step:'download',percent:0});const response=await fetch(pin.url,{redirect:'error',signal:AbortSignal.timeout(240000)});if(!response.ok||!response.body)throw Error('تعذر تحميل محرك Discord الرسمي.');
-  const chunks=[],hash=createHash('sha256');let length=0;for await(const part of response.body){const chunk=Buffer.from(part);length+=chunk.length;if(length>pin.size)throw Error('Official runtime exceeded its pinned size');hash.update(chunk);chunks.push(chunk);progress({step:'download',percent:Math.round(length/pin.size*100)});}
+  const setup=Buffer.allocUnsafe(pin.size),hash=createHash('sha256');let length=0;for await(const part of response.body){const chunk=Buffer.from(part);length+=chunk.length;if(length>pin.size)throw Error('Official runtime exceeded its pinned size');hash.update(chunk);chunk.copy(setup,length-chunk.length);progress({step:'download',percent:Math.round(length/pin.size*100)});}
   if(length!==pin.size||hash.digest('hex')!==pin.sha256)throw Error('Official runtime hash mismatch');progress({step:'extract',percent:100});
-  const setup=Buffer.concat(chunks),outer=zipEntries(embeddedSetupZip(setup),{maxBytes:300*1024*1024,maxEntries:20}),packageEntry=outer.find(e=>e.name===config.discordFolder+'-'+pin.version+'-full.nupkg'),updater=outer.find(e=>e.name==='Update.exe'),releases=outer.find(e=>e.name==='RELEASES');
+  const outer=zipEntries(embeddedSetupZip(setup),{maxBytes:300*1024*1024,maxEntries:20}),packageEntry=outer.find(e=>e.name===config.discordFolder+'-'+pin.version+'-full.nupkg'),updater=outer.find(e=>e.name==='Update.exe'),releases=outer.find(e=>e.name==='RELEASES');
   if(!packageEntry||!updater||!releases)throw Error('Official runtime payload is incomplete');
   const nupkg=packageEntry.read(),app=path.join(stage,'app');extractZipPrefix(nupkg,app,'lib/net45/');
   const exe=path.join(app,config.discordExecutable);if(!fs.existsSync(exe)||!fs.existsSync(path.join(app,'resources/app.asar')))throw Error('Official desktop files were not found');

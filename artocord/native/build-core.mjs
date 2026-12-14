@@ -28,15 +28,16 @@ walk(program,node=>{
   if(name&&!/^(Mc5mrVoiceCards|VoiceCards)$/.test(name))catalog.push({name,folder:folder.text,userPlugin:!!user&&['!0','true'].includes(user.getText(program))});
  }
 });
+catalog.push({name:'Mc5mrVoiceHub',folder:'Mc5mrVoiceHub',userPlugin:true});
 const actual=[...new Map(catalog.map(value=>[value.name,value])).values()];if(actual.length<300){console.log('NATIVE_METADATA_DIAGNOSTIC',JSON.stringify({names:names.size,actual:actual.length,unresolved:unresolved.slice(0,10),examples:[...originalRenderer.matchAll(/.{0,80}folderName.{0,180}/g)].slice(0,4).map(v=>v[0])}));throw Error('Original plugin metadata could not be enumerated');}
 fs.writeFileSync(path.join(out,'plugin-catalog.json'),JSON.stringify({baseVersion:158,version:pins.version,plugins:actual,total:actual.length,userPlugins:actual.filter(p=>p.userPlugin).length,unresolvedMetadata:unresolved},null,2));
-const addition=await esbuild.build({entryPoints:[path.join(home,'native/renderer-addon.tsx')],bundle:true,write:false,format:'iife',platform:'browser',target:'es2022',minify:true,legalComments:'inline'});
+const addition=await esbuild.build({entryPoints:[path.join(home,'native/renderer-addon.tsx')],bundle:true,write:false,alias:Object.fromEntries(['@webpack/common','@api/Notifications','@api/DataStore','@components/ErrorBoundary','@utils/types'].map(name=>[name,path.join(home,'native/voice-hub',name==='@components/ErrorBoundary'?'boundary.ts':name==='@utils/types'?'define.ts':'bridge.ts')])),plugins:[{name:'css-separate',setup(build){build.onLoad({filter:/style\.css$/},()=>({contents:'',loader:'js'}));}}],format:'iife',platform:'browser',target:'es2022',minify:true,legalComments:'inline'});
 const marker='qIe();pIe();Q4("Init");';if(originalRenderer.split(marker).length!==2)throw Error('158 initialization marker changed');
 const renderer=originalRenderer.replace(marker,()=>addition.outputFiles[0].text+'\n'+marker);new vm.Script(renderer);
 for(const channel of ['stable','second']){
  const core=path.join(out,channel,'core');fs.mkdirSync(path.dirname(core),{recursive:true});fs.cpSync(base,core,{recursive:true});
  fs.rmSync(path.join(core,'mc5mr-voice-cards.wasm'),{force:true});const voiceCards=path.join(core,'third-party/VoiceCards');if(fs.existsSync(voiceCards))fs.rmSync(voiceCards,{recursive:true,force:true});
- fs.writeFileSync(path.join(core,'renderer.js'),renderer);fs.appendFileSync(path.join(core,'renderer.css'),'\n'+fs.readFileSync(path.join(home,'native/renderer.css'),'utf8'));
+ fs.writeFileSync(path.join(core,'renderer.js'),renderer);fs.appendFileSync(path.join(core,'renderer.css'),'\n'+fs.readFileSync(path.join(home,'native/renderer.css'),'utf8')+'\n'+fs.readFileSync(path.join(home,'native/voice-hub/style.css'),'utf8'));
  const bridge=fs.readFileSync(path.join(home,'native/renderer-bridge.cjs'),'utf8');const preload='"use strict";\n'+bridge+'\n'+originalPreload+'\n__acBridge.exposeInMainWorld=__acExpose;\n';new vm.Script(preload);fs.writeFileSync(path.join(core,'preload.js'),preload);
  const owned=path.join(core,'artocord');fs.mkdirSync(owned,{recursive:true});fs.cpSync(path.join(home,'assets'),path.join(owned,'static'),{recursive:true});fs.copyFileSync(path.join(home,'native/preload.cjs'),path.join(owned,'artocordPreload.js'));
  fs.writeFileSync(path.join(owned,'plugins.json'),JSON.stringify(actual.map(p=>p.name)));fs.writeFileSync(path.join(owned,'channel.json'),JSON.stringify({channel,version:pins.version}));
