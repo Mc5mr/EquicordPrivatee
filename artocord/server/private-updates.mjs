@@ -1,16 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {APP_ID,LEASE_MS,DAY,openEnvelope,sha256,signedEnvelope,verifyUpdate}from '../common/protocol.mjs';
 const repository='Mc5mr/EquicordPrivate';
+export class UpdateSourceError extends Error{constructor(code,status){super(code);this.code=code;this.status=status;}}
 export class PrivateUpdateSource {
  constructor(store,config,{fetch=globalThis.fetch}={}){this.store=store;this.config=config;this.fetch=fetch;store.db.exec('CREATE TABLE IF NOT EXISTS update_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)');}
  status(){return {available:true,connected:!!this.store.db.prepare("SELECT value FROM update_settings WHERE key='github'").get(),repository};}
  token(){const row=this.store.db.prepare("SELECT value FROM update_settings WHERE key='github'").get();return row&&this.store.unseal(row.value);}
  async connect(token){
-  if(typeof token!=='string'||!/^github_pat_[A-Za-z0-9_]{20,240}$/.test(token))throw Error('Use a fine-grained GitHub token with Contents: read for EquicordPrivate.');
-  const response=await this.fetch('https://api.github.com/repos/'+repository,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'artocord-updates'},signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw Error('The token cannot read the private release repository.');
-  this.store.db.prepare("INSERT INTO update_settings(key,value) VALUES('github',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(this.store.seal(token));this.cached=undefined;return this.status();
+  if(typeof token!=='string'||!/^github_pat_[A-Za-z0-9_]{20,240}$/.test(token))throw new UpdateSourceError('github_token_invalid',400);
+  let response;
+  try{response=await this.fetch('https://api.github.com/repos/'+repository,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'artocord-updates','X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(10000)});}
+  catch{throw new UpdateSourceError('github_unavailable',503);}
+  if(!response.ok){
+   const code=response.status===401?'github_token_rejected':response.status===404?'github_repository_denied':response.status===403?'github_api_denied':'github_unavailable';
+   throw new UpdateSourceError(code,response.status===401||response.status===403||response.status===404?403:503);
+  }
+  try{this.store.db.prepare("INSERT INTO update_settings(key,value) VALUES('github',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(this.store.seal(token));this.cached=undefined;return this.status();}
+  catch{throw new UpdateSourceError('update_source_save_failed',500);}
  }
+
  async request(path,accept='application/vnd.github+json',timeout=15000){
   const token=this.token();if(!token)return undefined;
   const response=await this.fetch('https://api.github.com/repos/'+repository+path,{headers:{Authorization:'Bearer '+token,Accept:accept,'User-Agent':'artocord-updates'},signal:AbortSignal.timeout(timeout)});

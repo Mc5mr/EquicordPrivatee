@@ -5,6 +5,17 @@ let cloudUpdates=false;
 let csrf = '', licenses = [], busy = false, offset = 0, total = 0, search = '';
 const pageSize = 50, labels = { active: 'نشط', unused: 'غير مستخدم', expired: 'منتهٍ', revoked: 'ملغى' };
 function message(value) { $('message').textContent = value; }
+const updateErrors={
+ github_token_invalid:'صيغة المفتاح غير صحيحة. الصق مفتاح GitHub الكامل الذي يبدأ بـ github_pat_.',
+ github_token_rejected:'رفض GitHub المفتاح (401). تأكد أنك نسخت المفتاح نفسه كاملًا وأنه لم ينتهِ أو يُلغَ.',
+ github_repository_denied:'المفتاح لا يصل إلى Mc5mr/EquicordPrivate (404). راجع المستودع المختار ومالك الموارد في إعدادات المفتاح.',
+ github_api_denied:'رفض GitHub صلاحية الطلب (403). راجع صلاحيات المفتاح وأي موافقة معلّقة في GitHub.',
+ github_unavailable:'تعذر اتصال الخادم بـ GitHub. انتظر قليلًا ثم أعد المحاولة.',
+ update_source_save_failed:'وصل الخادم إلى GitHub، لكن تعذر حفظ المفتاح مشفرًا. يحتاج خادم الاشتراكات إلى إصلاح.',
+ github_access_denied:'تعذر ربط GitHub. هذا الخادم يستخدم رسالة الخطأ القديمة؛ طبّق تحديث تصحيح اللوحة أولًا.'
+};
+function updateFeedback(text,error=false){const node=$('update-source-status');node.textContent=text;node.setAttribute('role',error?'alert':'status');node.dataset.error=String(error);}
+
 async function api(path, options = {}) {
     const response = await fetch('/admin/api/' + path, { credentials: 'same-origin', signal: AbortSignal.timeout(15000), ...options,
         headers: { 'Content-Type': 'application/json', 'X-Artocord-CSRF': csrf, ...options.headers } });
@@ -12,7 +23,7 @@ async function api(path, options = {}) {
     if (!response.ok) {
         if (response.status === 401 && path !== 'login') view(false);
         throw Error(response.status === 429 ? 'محاولات كثيرة. انتظر دقيقة ثم جرّب.'
-            : response.status === 401 ? 'بيانات الدخول غير صحيحة أو انتهت الجلسة.' : 'تعذر إكمال الطلب: ' + result.error);
+            : response.status === 401 ? 'بيانات الدخول غير صحيحة أو انتهت الجلسة.' : updateErrors[result.error] || 'تعذر إكمال الطلب: ' + result.error);
     }
     return result;
 }
@@ -78,7 +89,7 @@ async function status() {
         ? 'هذا العنوان يعمل على جهاز الخادم فقط. تشغيل الاشتراكات على أجهزة الناس يحتاج عنوان HTTPS عامًا ثابتًا.'
         : 'أرسل للمشترك عنوان التفعيل أعلاه والرمز فقط. أبقِ كلمة الإدارة والمفاتيح خاصة.';
 }
-async function updateSourceStatus(){try{const value=await api('update-source');cloudUpdates=!!value.connected;$('update-service').hidden=!value.available;$('update-source-status').textContent=value.connected?'مصدر التحديثات مربوط. تظهر الإصدارات المنشورة للمشتركين تلقائيًا.':'لم يتم ربط مصدر التحديثات بعد.';}catch{$('update-service').hidden=true;}}
+async function updateSourceStatus(){try{const value=await api('update-source');cloudUpdates=!!value.connected;$('update-service').hidden=!value.available;updateFeedback(value.connected?'مصدر التحديثات مربوط. تظهر الإصدارات المنشورة للمشتركين تلقائيًا.':'لم يتم ربط مصدر التحديثات بعد.');}catch{$('update-service').hidden=true;}}
 async function dashboard() { view(true); await status(); await updateSourceStatus(); await refresh(); }
 async function run(task) {
     if (busy) return; busy = true; controls();
@@ -104,4 +115,16 @@ $('refresh').addEventListener('click', () => run(refresh));
 $('logout').addEventListener('click', () => run(async () => { await api('logout', { method: 'POST', body: '{}' }); view(false); message('تم تسجيل الخروج.'); }));
 run(async () => { try { csrf = (await api('session')).csrf; await dashboard(); } catch { view(false); } });
 
-$('update-source-form').addEventListener('submit',event=>{event.preventDefault();void run(async()=>{const input=$('github-release-token');try{await api('update-source',{method:'POST',body:JSON.stringify({token:input.value.trim()})});message('تم ربط التحديثات الخاصة.');await updateSourceStatus();await refresh();}finally{input.value='';}});});
+$('update-source-form').addEventListener('submit',event=>{
+ event.preventDefault();void run(async()=>{
+  const input=$('github-release-token'),button=$('update-source-form').querySelector('button'),title=button.textContent;
+  updateFeedback('جارٍ التحقق من المفتاح وربط التحديثات…');button.textContent='جارٍ الربط…';
+  try{
+   const value=await api('update-source',{method:'POST',body:JSON.stringify({token:input.value.trim()})});
+   if(!value.connected)throw Error('لم يؤكد الخادم حفظ المفتاح.');
+   cloudUpdates=true;updateFeedback('تم ربط مصدر التحديثات بنجاح. افتح Updater داخل artocord للتحقق من 162.');message('تم ربط التحديثات الخاصة.');
+   await refresh();
+  }catch(error){updateFeedback(error.message,true);message(error.message);}
+  finally{input.value='';button.textContent=title;}
+ });
+});

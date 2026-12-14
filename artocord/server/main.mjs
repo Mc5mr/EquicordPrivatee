@@ -7,6 +7,7 @@ import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { sha256 } from '../common/protocol.mjs';
 import { LicenseStore, ServiceError } from './store.mjs';
+import { UpdateSourceError } from './private-updates.mjs';
 const hashPassword = promisify(scrypt);
 const publicDirectory = fileURLToPath(new URL('./public/', import.meta.url || 'file:///artocord/server/main.mjs'));
 const loopback = host => ['127.0.0.1', '[::1]', 'localhost'].includes(host);
@@ -93,7 +94,7 @@ export function createService(config, database, { clock = Date.now, database: pr
                 session(req, true); const input = await body(req); return json(res, 200, { licenses: store.create(input.count ?? 1, input.label ?? '') });
             }
             if(path==='/admin/api/update-source'&&req.method==='GET'){session(req);return json(res,200,updates?.status()??{available:false});}
-            if(path==='/admin/api/update-source'&&req.method==='POST'){session(req,true);if(!updates)throw new ServiceError('not_available',404);const input=await body(req);try{return json(res,200,await updates.connect(input.token));}catch{throw new ServiceError('github_access_denied',403);}}
+            if(path==='/admin/api/update-source'&&req.method==='POST'){session(req,true);if(!updates)throw new ServiceError('not_available',404);const input=await body(req);try{return json(res,200,await updates.connect(input.token));}catch(error){throw new ServiceError(error instanceof UpdateSourceError?error.code:'update_source_save_failed',error instanceof UpdateSourceError?error.status:500);}}
             const match = path.match(/^\/admin\/api\/licenses\/([a-f0-9-]{36})\/(revoke|renew|reset-device|copy|installer)$/);
             if (match && req.method === 'POST') {
                 session(req, true);
