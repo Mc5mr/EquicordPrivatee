@@ -26,3 +26,13 @@ Compress-Archive -LiteralPath $taskEntries -DestinationPath $taskZip -Force
 $taskHash=(Get-FileHash -LiteralPath $taskZip -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $taskOut 'artocord-license-service-161.sha256'),$taskHash)
 Write-Output "ARTOCORD_CLOUD_SETUP_PACKAGED $taskHash"
+
+$taskPatch=Join-Path $taskOut 'migration-fix'
+New-Item -ItemType Directory -Path (Join-Path $taskPatch 'server') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $taskPatch 'cloud') -Force | Out-Null
+foreach($entry in @('server/deploy-cloud.mjs','server/cloud-migration.mjs','cloud/worker.mjs')){
+ Copy-Item -LiteralPath (Join-Path $taskSource $entry) -Destination (Join-Path $taskPatch $entry) -Force
+}
+[IO.File]::WriteAllText((Join-Path $taskPatch 'FIX-CLOUD.txt'),'Extract server and cloud into your existing license-service folder, replace the three matching files, then run Deploy-Cloud.cmd again. Keep your original private folder unchanged.')
+$taskPatchEntries=@(Get-ChildItem -LiteralPath $taskPatch -Force | ForEach-Object FullName)
+Compress-Archive -LiteralPath $taskPatchEntries -DestinationPath (Join-Path $taskOut 'artocord-cloud-migration-fix.zip') -Force

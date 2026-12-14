@@ -41,6 +41,6 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           gh release view artocord-cloud-setup-161 --json tagName 2>$null
-          if($LASTEXITCODE -eq 0){gh release upload artocord-cloud-setup-161 artocord-cloud-setup/artocord-license-service-161.zip artocord-cloud-setup/artocord-license-service-161.sha256 --clobber}
-          else{gh release create artocord-cloud-setup-161 artocord-cloud-setup/artocord-license-service-161.zip artocord-cloud-setup/artocord-license-service-161.sha256 --prerelease --latest=false --title 'artocord cloud setup 161' --notes-file artocord/CLOUD.ar.md}
+          if($LASTEXITCODE -eq 0){gh release upload artocord-cloud-setup-161 artocord-cloud-setup/artocord-license-service-161.zip artocord-cloud-setup/artocord-license-service-161.sha256 artocord-cloud-setup/artocord-cloud-migration-fix.zip --clobber}
+          else{gh release create artocord-cloud-setup-161 artocord-cloud-setup/artocord-license-service-161.zip artocord-cloud-setup/artocord-license-service-161.sha256 artocord-cloud-setup/artocord-cloud-migration-fix.zip --prerelease --latest=false --title 'artocord cloud setup 161' --notes-file artocord/CLOUD.ar.md}
           if($LASTEXITCODE -ne 0){throw 'Could not publish tested setup tools'}
