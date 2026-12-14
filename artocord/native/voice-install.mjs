@@ -43,11 +43,18 @@ function fingerprint(folder){
  const names=fs.readdirSync(folder).sort();
  if(!names.includes('discord_voice.node')||!names.includes('index.js')||names.length>140)throw Error('مجلد الصوت الأصلي ناقص. استعد نسخة الصوت الأصلية أولًا.');
  let size=0;
- const rows=names.map(name=>{
-  const f=join(folder,name);
-  if(!regular(f)||(size+=fs.statSync(f).size)>256*1024*1024)throw Error('Unsupported voice backup');
-  return [name,digest(fs.readFileSync(f))];
- });
+ const rows=[];
+ function visit(dir,depth){
+  if(depth>24)throw Error('Voice folder too deep');
+  for(const name of fs.readdirSync(dir).sort()){
+   const f=join(dir,name),st=fs.lstatSync(f),relative=path.relative(folder,f);
+   if(st.isSymbolicLink()||rows.length>=12000)throw Error('Unsupported voice backup');
+   if(st.isDirectory()){rows.push([relative,null]);visit(f,depth+1);continue;}
+   if(!st.isFile()||(size+=st.size)>256*1024*1024)throw Error('Unsupported voice backup');
+   rows.push([relative,digest(fs.readFileSync(f))]);
+  }
+ }
+ visit(folder,0);
  return digest(JSON.stringify(rows));
 }
 const ticket=root=>join(root,'artocord-voice-pending.json');

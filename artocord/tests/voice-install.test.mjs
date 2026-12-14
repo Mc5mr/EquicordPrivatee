@@ -6,6 +6,8 @@ import originals from '../native/purify.json' with {type:'json'};
 function fixture(t){
  const root=fs.mkdtempSync(join(tmpdir(),'artocord audio ')),host=join(root,'app-1.0.9273'),voice=join(host,'modules','discord_voice-1','discord_voice'),source=join(root,'source');
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));fs.mkdirSync(voice,{recursive:true});fs.mkdirSync(source);
+ fs.mkdirSync(join(voice,'node_modules','audio'),{recursive:true});
+ fs.writeFileSync(join(voice,'node_modules','audio','index.js'),'nested original');
  const files=originals.map(({name})=>{const bytes=Buffer.from('replacement '+name);fs.writeFileSync(join(source,name),bytes);fs.writeFileSync(join(voice,name),'original');return {name,size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};});
  const read=()=>fs.readFileSync(join(voice,'discord_voice.node'),'utf8');
  return {root,host,voice,source,files,read,stage:()=>stageVoice(root,voice,'patch',source,files)};
@@ -14,7 +16,7 @@ test('eight-file opt-in swap only happens on next launch and reverts byte-for-by
  const x=fixture(t);x.stage();assert.equal(x.read(),'original');await applyVoice(x.root,x.host,x.files);
  assert.equal(x.read(),'replacement discord_voice.node');assert.equal(voiceStatus(x.root,x.voice).backup,true);
  for(const f of x.files)assert.deepEqual(fs.readFileSync(join(x.source,f.name)),fs.readFileSync(join(x.voice,f.name)));
- requestRecovery(x.root,x.host);await applyVoice(x.root,x.host,x.files);assert.equal(x.read(),'original');assert.equal(voiceStatus(x.root,x.voice).backup,false);
+ requestRecovery(x.root,x.host);await applyVoice(x.root,x.host,x.files);assert.equal(x.read(),'original');assert.equal(voiceStatus(x.root,x.voice).backup,false);assert.equal(fs.readFileSync(join(x.voice,'node_modules','audio','index.js'),'utf8'),'nested original');
 });
 test('wrong package and modified stage are rejected before touching live voice',async t=>{
  const x=fixture(t);assert.throws(()=>stageVoice(x.root,x.voice,'patch',x.source));x.stage();
@@ -29,4 +31,10 @@ test('access denied between renames restores original immediately',async t=>{
 test('never apply old patch to a new host or a different channel',async t=>{
  const x=fixture(t),y=fixture(t);x.stage();await applyVoice(y.root,y.host,x.files);
  await assert.rejects(applyVoice(x.root,join(x.root,'app-1.0.9999'),x.files));assert.equal(x.read(),'original');assert.equal(y.read(),'original');
+});
+
+test('nested backup tampering prevents restore',async t=>{
+ const x=fixture(t);x.stage();await applyVoice(x.root,x.host,x.files);
+ fs.writeFileSync(join(x.voice,'..','.artocord-original','node_modules','audio','index.js'),'changed');
+ assert.throws(()=>requestRecovery(x.root,x.host));assert.equal(x.read(),'replacement discord_voice.node');
 });
