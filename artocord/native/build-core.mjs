@@ -42,7 +42,7 @@ for(const channel of ['stable','second']){
  fs.writeFileSync(path.join(owned,'plugins.json'),JSON.stringify(actual.map(p=>p.name)));fs.writeFileSync(path.join(owned,'channel.json'),JSON.stringify({channel,version:pins.version}));
  fs.writeFileSync(path.join(owned,'native-schemes.json'),JSON.stringify(legacySchemes));
  for(const [source,file]of [['bootstrap.mjs','bootstrap.cjs'],['runtime.mjs','runtime.cjs']])await esbuild.build({entryPoints:[path.join(home,'native',source)],outfile:path.join(owned,file),bundle:true,platform:'node',format:'cjs',target:'node22',external:['electron','electron/renderer'],legalComments:'inline'});
- const wrapper='"use strict";\nrequire("./artocord/bootstrap.cjs").startNative({coreDirectory:__dirname,...require("./artocord/channel.json"),startOriginal:()=>{\n'+gatedPatcher+'\n}});\n';new vm.Script(wrapper);fs.writeFileSync(path.join(core,'patcher.js'),wrapper);
+ const wrapper='"use strict";\nrequire("./artocord/bootstrap.cjs").startNative({coreDirectory:__dirname,...require("./artocord/channel.json"),startOriginal:()=>{\n'+originalPatcher+'\n}});\n';new vm.Script(wrapper);fs.writeFileSync(path.join(core,'patcher.js'),wrapper);
  const target=path.join(out,channel,'desktop.asar');await asar.createPackage(core,target);
  fs.writeFileSync(path.join(out,channel,'native-core-verification.json'),JSON.stringify({channel,version:pins.version,baseVersion:158,baseSha256:pins.nativeCore.sha256,sha256:hash(fs.readFileSync(target)),voiceCardRegistered:false,voiceCardWasmIncluded:false,originalPlugins:actual.length,originalUserPlugins:actual.filter(p=>p.userPlugin).length},null,2));
  console.log('ARTOCORD_NATIVE_CORE_PREPARED',channel,actual.length,actual.filter(p=>p.userPlugin).length,hash(fs.readFileSync(target)));

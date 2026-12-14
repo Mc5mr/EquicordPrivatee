@@ -51,7 +51,7 @@ export function showActivation(message = activationNotice) {
     licenseWindow = new BrowserWindow(windowOptions('artocord · التفعيل'));
     licenseWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     licenseWindow.webContents.on('will-navigate', event => event.preventDefault());
-    licenseWindow.on('closed', () => { licenseWindow = undefined; });
+    licenseWindow.on('closed', () => { licenseWindow = undefined; if(!isLicensed())app.quit(); });
     licenseWindow.loadURL(uiURL('license')).then(() => licenseWindow?.webContents.send('artocord:notice', activationNotice)).catch(error => { console.error('artocord startup error:', error.message); app.exit(1); });
 }
 function lock(reason) {

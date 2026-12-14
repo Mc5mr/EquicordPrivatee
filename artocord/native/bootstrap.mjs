@@ -11,35 +11,39 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  const originalModel=app.setAppUserModelId?.bind(app);if(originalModel)app.setAppUserModelId=()=>originalModel(selected.appId);
  if(!app.requestSingleInstanceLock()){app.quit();return;}
  const originalLock=app.requestSingleInstanceLock.bind(app);app.requestSingleInstanceLock=data=>app.hasSingleInstanceLock()||originalLock(data);
- let booted=false,runtime;
- app.on('second-instance',()=>{if(!booted)runtime?.showActivation();});
- app.on('window-all-closed',()=>{if(!booted)app.quit();});
- const legacySchemes=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/native-schemes.json'),'utf8'));
- protocol.registerSchemesAsPrivileged([...new Map([...legacySchemes,{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}].map(value=>[value.scheme,value])).values()]);
+ try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
+ try{const file=path.join(paths.profile,'settings/settings.json');if(fs.existsSync(file)){const saved=JSON.parse(fs.readFileSync(file,'utf8'));if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.writeFileSync(file,JSON.stringify(saved,null,2));}}}catch{}
+ protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
+ const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false;
+ const discordURL=value=>{try{return new URL(value).origin==='https://discord.com';}catch{return false;}};
+ app.on('web-contents-created',(_event,contents)=>{
+  const load=contents.loadURL.bind(contents);
+  contents.loadURL=(url,options)=>{
+   if(!discordURL(url)||runtime.isLicensed())return load(url,options);
+   return new Promise((resolve,reject)=>{const previous=pending.get(contents.id);previous?.resolve();pending.set(contents.id,{contents,url,options,load,resolve,reject});});
+  };
+  contents.on('will-navigate',(event,url)=>{if(discordURL(url)&&!runtime.isLicensed())event.preventDefault();});
+  contents.once('destroyed',()=>{pending.get(contents.id)?.resolve();pending.delete(contents.id);});
+ });
  app.on('browser-window-created',(_event,win)=>{
   win.webContents.on('page-title-updated',(event,title)=>{if(!title||title.startsWith(selected.name+' · '))return;event.preventDefault();win.setTitle(selected.name+' · '+title);});
   if(process.platform==='win32')try{win.setIcon(path.join(coreDirectory,'artocord/static/icon.ico'));}catch{}
+  const own=path.basename(win.webContents.getLastWebPreferences()?.preload??'')==='artocordPreload.js';if(own)return;
+  const show=win.show.bind(win),inactive=win.showInactive.bind(win);windows.set(win.id,{win,show});
+  win.once('closed',()=>windows.delete(win.id));win.show=()=>{if(runtime.isLicensed())show();};win.showInactive=()=>{if(runtime.isLicensed())inactive();};if(!runtime.isLicensed())win.hide();
  });
+ app.on('second-instance',()=>{if(!runtime.isLicensed())runtime.showActivation();});
+ const staticRoot=path.resolve(coreDirectory,'artocord/static');
  app.whenReady().then(async()=>{
-  const staticRoot=path.resolve(coreDirectory,'artocord/static');
-  protocol.handle('artocord',request=>{
-   const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});
-   let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}
-   if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});
-   return net.fetch(pathToFileURL(file).href);
-  });
-  try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
-  // Native stock updates must never replace this signed, licensed application core.
-  try{const file=path.join(paths.profile,'settings/settings.json');if(fs.existsSync(file)){const saved=JSON.parse(fs.readFileSync(file,'utf8'));if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.writeFileSync(file,JSON.stringify(saved,null,2));}}}catch{}
-  runtime=require(path.join(coreDirectory,'artocord/runtime.cjs'));
+  protocol.handle('artocord',request=>{const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});return net.fetch(pathToFileURL(file).href);});
   await runtime.startArtocord({onReady:async()=>{
-   if(booted){app.relaunch();app.quit();return;}
-   booted=true;
-   const late=(name,listener)=>{if(name==='ready'&&app.isReady()){queueMicrotask(()=>listener.call(app));return true;}return false;};
-   const on=app.on,once=app.once;app.on=function(name,listener){return late(name,listener)?this:on.call(this,name,listener);};app.once=function(name,listener){return late(name,listener)?this:once.call(this,name,listener);};
-   try{startOriginal();}catch(error){console.error('Native bootstrap failure:',error.stack);throw error;}
-   const {ipcMain}=require('electron');
-   for(const name of ['VencordFetchUpdate','VencordApplyUpdate']){ipcMain.removeHandler(name);ipcMain.handle(name,()=>{throw Error('استخدم Updater داخل artocord لتحديث التطبيق والبلوقنات.');});}
+   if(unlocked){app.relaunch();app.quit();return;}unlocked=true;
+   for(const item of pending.values()){if(item.contents.isDestroyed()){item.resolve();continue;}void item.load(item.url,item.options).then(item.resolve,item.reject);}pending.clear();
+   for(const {win,show}of windows.values())if(!win.isDestroyed())show();
   }});
  }).catch(error=>{console.error('artocord native startup:',error.stack);app.exit(1);});
+ // Discord must initialize its native protocols before ready. Its account page remains
+ // deferred and hidden until the server has verified this device's subscription.
+ try{startOriginal();}catch(error){console.error('Native bootstrap failure:',error.stack);throw error;}
+ const {ipcMain}=require('electron');for(const name of ['VencordFetchUpdate','VencordApplyUpdate']){ipcMain.removeHandler(name);ipcMain.handle(name,()=>{throw Error('استخدم Updater داخل artocord لتحديث التطبيق والبلوقنات.');});}
 }
