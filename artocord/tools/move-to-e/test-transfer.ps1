@@ -24,3 +24,5 @@ try{
  if([IO.File]::ReadAllText((Join-Path $destination2 'settings.json')) -ne 'original'){throw 'Recovery copy was lost'}
  Write-Host 'ARTOCORD_TRANSFER_VERIFIED: junction paths, opaque profile and subscription bytes, writes on destination, private ACL, failure rollback'
 }finally{Remove-Item -LiteralPath $testDirectory -Recurse -Force}
+
+$global:LASTEXITCODE=0
