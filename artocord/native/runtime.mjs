@@ -22,6 +22,7 @@ const uiURL = name => 'artocord://static/' + name + '/index.html';
 const TRUST = JSON.parse(readFileSync(join(STATIC, 'trust.json'), 'utf8'));
 const STORAGE = join(app.getPath('userData'), 'activation.json');
 let client, licenseWindow, updaterWindow, onReady, refreshTimer, expiryTimer, started = false;
+const verifiedActivationClosures=new WeakSet();
 let activationNotice = '';
 let updates,updateTimer,updateStartTimer;let defaultServer='http://127.0.0.1:17860';
 const network = (url,options={}) => {const target=new URL(String(url));if(client?.valid()&&client.envelope&&target.origin===defaultServer&&target.pathname.startsWith('/updates/')){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));options={...options,headers};}if(client?.valid()&&client.envelope&&defaultServer.startsWith('https:')&&target.origin==='https://github.com'&&/^\/Mc5mr\/EquicordPrivate\/releases\/download\/artocord-v\d+\/artocord-(?:Second-)?Setup-\d+\.\d+\.\d+\.exe$/.test(target.pathname)){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));return net.fetch(defaultServer+'/updates/'+target.pathname.split('/').pop(),{...options,headers});}return net.fetch(url,options);};
@@ -52,14 +53,15 @@ export function showActivation(message = activationNotice) {
     licenseWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     licenseWindow.webContents.on('will-navigate', event => event.preventDefault());
     licenseWindow.on('closed', () => { licenseWindow = undefined; if(!isLicensed())app.quit(); });
-    licenseWindow.loadURL(uiURL('license')).then(() => licenseWindow?.webContents.send('artocord:notice', activationNotice)).catch(error => { console.error('artocord startup error:', error.message); app.exit(1); });
+    const currentWindow=licenseWindow;
+    currentWindow.loadURL(uiURL('license')).then(() => {if(!currentWindow.isDestroyed())currentWindow.webContents.send('artocord:notice',activationNotice);}).catch(error => {if(currentWindow.isDestroyed()||verifiedActivationClosures.has(currentWindow))return;console.error('artocord startup error:',error.message);app.exit(1);});
 }
 function lock(reason) {
     client?.clear(); clearInterval(refreshTimer); clearTimeout(expiryTimer); refreshTimer = expiryTimer = undefined;
     showActivation(reason);
     for (const win of BrowserWindow.getAllWindows()) {
         if (win === licenseWindow || win === updaterWindow) continue;
-        try { const u = new URL(win.webContents.getURL()); if (['discord.com'].includes(u.hostname)) win.destroy(); } catch {}
+        if(!win.isDestroyed())win.destroy();
     }
 }
 function arm() {
@@ -71,7 +73,7 @@ async function unlocked() {
     arm();
     try { await onReady(); }
     catch (error) { lock('تعذر فتح نافذة artocord: ' + error.message); throw error; }
-    if (licenseWindow && !licenseWindow.isDestroyed()) licenseWindow.close();
+    if (licenseWindow && !licenseWindow.isDestroyed()) {verifiedActivationClosures.add(licenseWindow);licenseWindow.close();}
     if(!updateTimer){updateStartTimer=setTimeout(()=>void checkBackgroundUpdates(),45000);updateTimer=setInterval(()=>void checkBackgroundUpdates(),15*60000);updateTimer.unref?.();}
 }
 export async function startArtocord(options) {
