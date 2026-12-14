@@ -38,3 +38,18 @@ test('nested backup tampering prevents restore',async t=>{
  fs.writeFileSync(join(x.voice,'..','.artocord-original','node_modules','audio','index.js'),'changed');
  assert.throws(()=>requestRecovery(x.root,x.host));assert.equal(x.read(),'replacement discord_voice.node');
 });
+
+import {bundledPurify} from '../native/bundled-purify.mjs';
+test('reject a substituted bundled installer before touching the current voice directory',()=>{
+ assert.throws(()=>bundledPurify('test',()=>Buffer.alloc(26557613)),/المدمجة/);
+ assert.throws(()=>bundledPurify('test',()=>Buffer.alloc(4)),/المدمجة/);
+});
+test('no directory picker is needed for in-memory members and each hash is checked',async t=>{
+ const x=fixture(t),read=name=>fs.readFileSync(join(x.source,name));
+ assert.throws(()=>stageVoice(x.root,x.voice,'patch',name=>name==='manifest.json'?Buffer.alloc(read(name).length):read(name),x.files),/بصمة/);
+ assert.equal(x.read(),'original');assert.ok(!fs.existsSync(join(x.root,'artocord-voice-pending.json')));
+ assert.ok(!fs.existsSync(join(x.voice,'..','.artocord-purify')));
+ stageVoice(x.root,x.voice,'patch',read,x.files);await applyVoice(x.root,x.host,x.files);
+ assert.equal(x.read(),'replacement discord_voice.node');
+ requestRecovery(x.root,x.host);await applyVoice(x.root,x.host,x.files);assert.equal(x.read(),'original');
+});

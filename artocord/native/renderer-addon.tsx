@@ -14,7 +14,7 @@ m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
 const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحقق",available:"تحديث متاح",downloading:"جارٍ التحميل",ready:"جاهز للتثبيت",installing:"جارٍ التثبيت",current:"أنت على آخر إصدار",unpublished:"التحديث لم ينشر بعد",error:"تعذر التحديث"};
 function __acPanel(){
- if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"165.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
+ if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"166.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
  React.useEffect(()=>{if(!api)return;void api.updateState().then(setState).catch((e:any)=>setMessage(e.message));void api.companionState().then(setCompanion).catch(()=>{});const off=api.onUpdate(setState),offCompanion=api.onCompanion(setCompanion);return()=>{off();offCompanion();};},[]);
  const run=async(action:string,second=false)=>{try{setMessage("");const value=await api[action]();if(value&&typeof value==='object')(second?setCompanion:setState)(value);}catch(e:any){setMessage(e.message);}};
  const busy=["checking","downloading","installing"].includes(state.state),secondBusy=["checking","downloading","installing"].includes(companion.state);

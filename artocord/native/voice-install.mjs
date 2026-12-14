@@ -22,13 +22,18 @@ function save(file,data) {
  finally{fs.rmSync(tmp,{force:true});}
 }
 export function verifyPurify(source,copyTo,files=manifest) {
- directory(source);
+ const embedded=typeof source==='function';
+ if(!embedded)directory(source);
  if(copyTo)fs.mkdirSync(copyTo);
  for(const {name,size,sha256} of files){
-  const file=join(source,name);
-  if(!fs.existsSync(file)||!regular(file)||fs.statSync(file).size!==size)throw Error('ملف PURIFY مفقود أو حجمه مختلف · '+name);
-  const bytes=fs.readFileSync(file);
-  if(digest(bytes)!==sha256)throw Error('بصمة PURIFY غير مطابقة · '+name);
+  let bytes;
+  if(embedded)bytes=source(name,size);
+  else{
+   const file=join(source,name);
+   if(!fs.existsSync(file)||!regular(file)||fs.statSync(file).size!==size)throw Error('ملف PURIFY مفقود أو حجمه مختلف · '+name);
+   bytes=fs.readFileSync(file);
+  }
+  if(!Buffer.isBuffer(bytes)||bytes.length!==size||digest(bytes)!==sha256)throw Error('بصمة PURIFY غير مطابقة · '+name);
   if(copyTo)fs.writeFileSync(join(copyTo,name),bytes,{flag:'wx'});
  }
 }

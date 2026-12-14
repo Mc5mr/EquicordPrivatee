@@ -49,20 +49,27 @@ try{
   await page.evaluate('Vencord.Plugins.plugins.Mc5mrUpdates.start();Vencord.Plugins.plugins.ProdHallowStereo.start();true');result.settingsHookInvocation='explicit in logged-out native fixture';result.authenticatedVoiceCall='not performed';
   const entries=await wait(()=>page.evaluate('(()=>{const p=Vencord.Plugins.plugins.Settings,s=p.buildLayout({key:"$Root",buildLayout:()=>[]}).find(v=>v.key==="equicord_section");const keys=s?.buildLayout().map(v=>v.key);return keys?.includes("artocord_updater")?keys:null;})()'),60000);assert.ok(!entries.includes('equicord_updater'),'Unsigned stock updater remained visible');assert.equal(entries.indexOf('artocord_settings'),entries.indexOf('artocord_updater')+1,'Application settings must stay directly below Updater');for(const key of ['equicord_changelog','equicord_cloud','equicord_backup_restore'])assert.ok(entries.includes(key),'Missing original settings category: '+key);assert.ok(entries.some(key=>/stereo/i.test(key)),'Original StereoInstaller settings entry missing');
   const stereo=await page.evaluate('VencordNative.pluginHelpers.ProdHallowStereo.getState()'),voice=stereo.clients.find(value=>value.id==='artocord');assert.equal(stereo.current,'artocord');assert.equal(voice.root.toLowerCase(),runtimeRoot.toLowerCase());assert.equal(voice.name,channel==='stable'?'artocord':'artocord 2');assert.equal(voice.installed,true,'Native voice module was not resolved');result.channelsReadyForStereo??=[];result.channelsReadyForStereo.push({channel,moduleResolved:true,voiceDirectory:voice.voice});
-  if(channel==='stable'){
-   const fixture=path.join(root,'stock-voice-check','app-1.0.9273','modules','discord_voice-1','discord_voice');
+  {
+   // Inspect the actual packaged resources. The isolated copy is never loaded
+   // as native code and is kept outside both running profile directories.
+   const folder=path.join(root,'stock-voice-check-'+channel),hostFolder=path.join(folder,'app-1.0.9273');
+   const fixture=path.join(hostFolder,'modules','discord_voice-1','discord_voice');
    fs.cpSync(voice.voice,fixture,{recursive:true});
-   const {stageVoice,applyVoice,requestRecovery}=await import('./voice-install.mjs');
-   const folder=path.join(root,'stock-voice-check'),hostFolder=path.join(folder,'app-1.0.9273');
-   const names=fs.readdirSync(fixture);console.log('ARTOCORD_STOCK_VOICE_FILES',names);
+   const {stageVoice,applyVoice,requestRecovery,verifyPurify}=await import('./voice-install.mjs');
+   const {bundledPurify}=await import('./bundled-purify.mjs');
    const {createHash}=await import('node:crypto'),sha=b=>createHash('sha256').update(b).digest('hex');
    const digest=sha(fs.readFileSync(path.join(fixture,'discord_voice.node')));
-   const input=path.join(root,'inert-audio-fixture');fs.mkdirSync(input);
-   const checks=JSON.parse(fs.readFileSync('artocord/native/purify.json')).map(({name})=>{const b=Buffer.from('inert '+name);fs.writeFileSync(path.join(input,name),b);return{name,size:b.length,sha256:sha(b)};});
-   stageVoice(folder,fixture,'patch',input,checks);await applyVoice(folder,hostFolder,checks);
-   requestRecovery(folder,hostFolder);await applyVoice(folder,hostFolder,checks);
+   const archive=path.join(root,channel,'desktop.asar');
+   const source=bundledPurify(archive,file=>asar.extractFile(archive,path.relative(archive,file).split(path.sep).join('/')));
+   stageVoice(folder,fixture,'patch',source);
    assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
-   result.stereoSwap='stock folder, inert eight-file replacement and verified restoration';
+   await applyVoice(folder,hostFolder);
+   assert.equal(fs.readdirSync(fixture).length,8);verifyPurify(fixture);
+   requestRecovery(folder,hostFolder);await applyVoice(folder,hostFolder);
+   assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
+   result.stereoSwap='stock folder, bundled PURIFY eight-file replacement and verified restoration';
+   result.bundledPurify??=[];result.bundledPurify.push({channel,files:8,restored:true,executed:false});
+   console.log('ARTOCORD_PURIFY_BUNDLED_SWAP_PASSED',channel,8);
   }
   const license=service.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(record.id);assert.ok(license.activated&&license.device&&license.public_key);
   const saved=JSON.parse(fs.readFileSync(path.join(profiles,'Roaming/artocord-license/activation.json'),'utf8'));assert.equal(saved.license,record.id);

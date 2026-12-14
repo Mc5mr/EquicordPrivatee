@@ -11,6 +11,7 @@ import {sharedActivationStore,initializeSharedIdentity}from './shared-activation
 import {proofStorage}from './secure-storage.mjs';
 import {installedCompanion,openCompanion}from './companion.mjs';
 import {launchUpdateInstaller}from './update-handoff.mjs';
+import {bundledPurify} from './bundled-purify.mjs';
 import {stageVoice,voiceStatus} from './voice-install.mjs';
 import {memorySnapshot}from './memory.mjs';
 import { discoverService } from '../common/service-discovery.mjs';
@@ -147,18 +148,16 @@ export async function startArtocord(options) {
             if(!own?.installed||!installedCompanion(CHANNEL.id))throw Error('لم يتم العثور على التطبيق المثبت أو محرك الصوت.');
             if(action==='revert'&&!voiceStatus(NATIVE.runtimeRoot,own.voice).backup)
                 return await stereo().queueAction(undefined,id,action);
-            let source;
-            if(action==='patch'){
-                if(own.patched)throw Error('ملفات الستيريو مركّبة. لاستبدالها استعد الأصل أولًا.');
-                const choice=await dialog.showOpenDialog({title:'اختر مجلد PURIFY بعد فك الضغط · يحتوي على discord_voice.node و index.js',properties:['openDirectory']});
-                if(choice.canceled||!choice.filePaths.length)return {success:false,message:'أُلغيت العملية. لم تتغير الملفات.'};
-                source=choice.filePaths[0];
-            }
+            if(action==='patch'&&own.patched)throw Error('ملفات الستيريو مركّبة. لاستبدالها استعد الأصل أولًا.');
             const answer=await dialog.showMessageBox({type:'warning',title:CHANNEL.name+' · StereoInstaller',
                 message:action==='patch'?'تركيب ملفات PURIFY المعدّلة وإعادة التشغيل؟':'استعادة ملفات الصوت الأصلية وإعادة التشغيل؟',
-                detail:(action==='patch'?'هذه حزمة خارجية. بصمة وحدة الصوت لا تطابق توقيع Discord. التحقق من تطابق الملفات الثمانية مع إصدار 158 لا يضمن سلامتها. استخدم فقط مصدرًا تثق به. ':'')+'ستنقطع المكالمة في '+CHANNEL.name+' فقط. سيُعاد تشغيل التطبيق دون حذف بياناته.',
+                detail:(action==='patch'?'سيتم استخراج ملفات PURIFY الثمانية المدمجة تلقائيًا وحفظ المجلد الأصلي للرجوع إليه. وحدة الصوت معدّلة ولا تطابق توقيع Discord. تابع فقط إذا كنت تثق بمصدرها. ':'')+'ستنقطع المكالمة في '+CHANNEL.name+' فقط. سيُعاد تشغيل التطبيق دون حذف بياناته.\n\n'+own.voice,
                 buttons:['إلغاء','متابعة وإعادة التشغيل'],defaultId:0,cancelId:0});
             if(answer.response!==1||!isLicensed())return {success:false,message:'أُلغيت العملية.'};
+            const current=stereo().getState(undefined).clients.find(c=>c.id==='artocord');
+            if(!current?.installed||current.root!==NATIVE.runtimeRoot||current.voice!==own.voice)
+                throw Error('تغيّر مسار الصوت. اضغط Refresh ثم حاول مجددًا.');
+            const source=action==='patch'?bundledPurify(join(__dirname,'..')):undefined;
             stageVoice(NATIVE.runtimeRoot,own.voice,action,source);
             setTimeout(()=>desktop().restart(),350);
             return {success:true,message:'سيُعاد تشغيل التطبيق لتبديل ملفات الصوت.'};
