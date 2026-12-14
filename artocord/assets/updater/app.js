@@ -5,6 +5,7 @@ const titles = { idle: 'جاهز للتحقق من التحديثات', checking
 const details = { unpublished: 'سيظهر أول تحديث هنا بمجرد نشره. تقدر تتحقق مرة ثانية في أي وقت.', available: 'حمّل الإصدار الجديد، ثم ثبّته وأعد تشغيل artocord.', ready: 'اكتمل التحميل والتحقق. التثبيت يحتفظ بتفعيلك وإعداداتك.', downloading: 'تقدر تتابع استخدام التطبيق أثناء التحميل.', current: 'ما فيه تحديث أحدث متاح حاليًا.' };
 function render(s) {
  document.querySelector('.ac-updater').dataset.state = s.state;
+ $('app-name').textContent=s.channel==='second'?'artocord 2':'artocord';
  $('current').textContent=s.currentVersion || '—'; $('latest').textContent=s.latestVersion || '—';
  $('latest-note').textContent=s.latestVersion ? 'تم التحقق من الإصدار' : 'يتحدث بعد التحقق';
  $('notes').textContent=s.notes || ''; $('notes').hidden=!s.notes; $('empty-notes').hidden=!!s.notes;

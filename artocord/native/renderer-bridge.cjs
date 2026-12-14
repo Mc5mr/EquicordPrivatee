@@ -12,8 +12,8 @@ __acBridge.exposeInMainWorld=function(name,api){
  if(name==='VencordNative'&&api.pluginHelpers&&api.pluginHelpers.StereoInstaller){
   var original=api.pluginHelpers.StereoInstaller;
   api=Object.assign({},api,{pluginHelpers:Object.assign({},api.pluginHelpers,{StereoInstaller:Object.assign({},original,{clients:async function(){
-   var clients=await original.clients(),root=await __acIpc.invoke('artocord:native-runtime-root');
-   try{var own=await original.inspect(root);return [Object.assign({name:'artocord'},own),...clients.filter(function(value){return value.root!==root;})];}catch{return clients;}
+   var clients=await original.clients(),root=await __acIpc.invoke('artocord:native-runtime-root'),state=await __acIpc.invoke('artocord:update-state'),name=state.channel==='second'?'artocord 2':'artocord';
+   try{var own=await original.inspect(root);return [Object.assign({},own,{name:name}),...clients.filter(function(value){return value.root!==root;})];}catch(error){return [{name:name,root:root,version:'Voice module pending',compatible:false,patched:false,nativePatchSupported:false,reason:String(error.message||error)},...clients.filter(function(value){return value.root!==root;})];}
   }})})});
  }
  return __acExpose.call(this,name,api);

@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-declare const e1n:any;declare const m0:Promise<void>;
+declare const e1n:any;declare const m0:Promise<void>;declare const ei:any;
 const __acPlugins=e1n.Plugins.plugins,__acCommon=e1n.Webpack.Common;
 const __acOriginalPlugins=Object.keys(__acPlugins);
 delete __acPlugins.Mc5mrVoiceCards;delete __acPlugins.VoiceCards;
-Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),removed:Object.freeze(__acOriginalPlugins.filter(name=>name==='Mc5mrVoiceCards'||name==='VoiceCards'))}),writable:false,configurable:false});
+Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze(__acOriginalPlugins.map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acOriginalPlugins.filter(name=>name==='Mc5mrVoiceCards'||name==='VoiceCards'))}),writable:false,configurable:false});
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;

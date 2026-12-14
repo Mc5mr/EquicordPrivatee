@@ -14,12 +14,13 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
  try{const file=path.join(paths.profile,'settings/settings.json');if(fs.existsSync(file)){const saved=JSON.parse(fs.readFileSync(file,'utf8'));if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.writeFileSync(file,JSON.stringify(saved,null,2));}}}catch{}
  protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
- const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false;
+ const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false,accountOpened=false;
+ const emit=app.emit;app.emit=function(name,...args){if(name==='window-all-closed'&&!accountOpened)return false;return emit.call(this,name,...args);};
  const discordURL=value=>{try{return new URL(value).origin==='https://discord.com';}catch{return false;}};
  app.on('web-contents-created',(_event,contents)=>{
   const load=contents.loadURL.bind(contents);
   contents.loadURL=(url,options)=>{
-   if(!discordURL(url)||runtime.isLicensed())return load(url,options);
+   if(!discordURL(url))return load(url,options);if(runtime.isLicensed()){accountOpened=true;return load(url,options);}
    return new Promise((resolve,reject)=>{const previous=pending.get(contents.id);previous?.resolve();pending.set(contents.id,{contents,url,options,load,resolve,reject});});
   };
   contents.on('will-navigate',(event,url)=>{if(discordURL(url)&&!runtime.isLicensed())event.preventDefault();});
@@ -38,7 +39,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
   protocol.handle('artocord',request=>{const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});return net.fetch(pathToFileURL(file).href);});
   await runtime.startArtocord({onReady:async()=>{
    if(unlocked){app.relaunch();app.quit();return;}unlocked=true;
-   for(const item of pending.values()){if(item.contents.isDestroyed()){item.resolve();continue;}void item.load(item.url,item.options).then(item.resolve,item.reject);}pending.clear();
+   for(const item of pending.values()){if(item.contents.isDestroyed()){item.resolve();continue;}accountOpened=true;void item.load(item.url,item.options).then(item.resolve,item.reject);}pending.clear();
    for(const {win,show}of windows.values())if(!win.isDestroyed())show();
   }});
  }).catch(error=>{console.error('artocord native startup:',error.stack);app.exit(1);});
