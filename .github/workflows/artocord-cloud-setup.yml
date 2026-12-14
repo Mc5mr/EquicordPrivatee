@@ -1,0 +1,46 @@
+name: Package artocord cloud setup
+on:
+  push:
+    branches: [codex/artocord161-ui]
+    paths: ['artocord/server/**', 'artocord/common/**', 'artocord/cloud/**', 'artocord/Deploy-Cloud.cmd', 'artocord/CLOUD.ar.md', 'artocord/scripts/package-cloud.ps1', '.github/workflows/artocord-cloud-setup.yml']
+permissions:
+  contents: read
+concurrency:
+  group: artocord-cloud-setup
+  cancel-in-progress: true
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: artocord
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Verify licensing, signatures, migrations and private update authorization
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Install the pinned deployment tool
+        run: npm install --prefix artocord/cloud --no-audit --no-fund
+      - name: Test the actual hosted runtime and SQLite migration
+        run: node artocord/tests/cloud-smoke.mjs
+      - name: Package portable cloud setup without owner secrets
+        shell: pwsh
+        run: ./artocord/scripts/package-cloud.ps1
+      - name: Publish tested setup tools
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          gh release view artocord-cloud-setup-161 --json tagName 2>$null
+          if($LASTEXITCODE -eq 0){gh release upload artocord-cloud-setup-161 artocord-cloud-setup/artocord-license-service-161.zip artocord-cloud-setup/artocord-license-service-161.sha256 --clobber}
+          else{gh release create artocord-cloud-setup-161 artocord-cloud-setup/artocord-license-service-161.zip artocord-cloud-setup/artocord-license-service-161.sha256 --prerelease --latest=false --title 'artocord cloud setup 161' --notes-file artocord/CLOUD.ar.md}
+          if($LASTEXITCODE -ne 0){throw 'Could not publish tested setup tools'}

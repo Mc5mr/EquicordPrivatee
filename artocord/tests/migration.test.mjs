@@ -8,13 +8,13 @@ test('Restored plugin preferences merge into an existing profile without changin
  fs.mkdirSync('.tmp',{recursive:true});const root=fs.mkdtempSync(path.resolve('.tmp/restore-'));
  try{
   const old=path.join(root,'Equicord/settings'),target=path.join(root,'artocord'),to=path.join(target,'settings');fs.mkdirSync(old,{recursive:true});fs.mkdirSync(to,{recursive:true});
-  fs.writeFileSync(path.join(old,'settings.json'),JSON.stringify({useQuickCss:false,plugins:{Existing:{enabled:true,color:'old'},Restored:{enabled:true,token:'private',color:'purple'},Unknown:{enabled:true},VoiceCards:{enabled:true}}}));
-  fs.writeFileSync(path.join(to,'settings.json'),JSON.stringify({useQuickCss:true,plugins:{Existing:{enabled:false,color:'chosen'}}}));
+  fs.writeFileSync(path.join(old,'settings.json'),JSON.stringify({useQuickCss:false,uiElements:{chatBarButtons:{oldButton:false}},enabledThemes:[],plugins:{Existing:{enabled:true,color:'old'},Restored:{enabled:true,token:'private',color:'purple'},Unknown:{enabled:true},VoiceCards:{enabled:true}}}));
+  fs.writeFileSync(path.join(to,'settings.json'),JSON.stringify({useQuickCss:true,uiElements:{chatBarButtons:{}},plugins:{Existing:{enabled:false,color:'chosen'}}}));
   fs.writeFileSync(path.join(target,'activation.json'),'saved-device-proof');
   const result=migrateLegacySettings({appData:root,target,pluginNames:['Existing','Restored','VoiceCards']});
   assert.equal(result.plugins,1);
   const state=JSON.parse(fs.readFileSync(path.join(to,'settings.json'),'utf8'));
-  assert.deepEqual(state.plugins.Existing,{enabled:false,color:'chosen'});assert.deepEqual(state.plugins.Restored,{enabled:true,color:'purple'});assert.equal(state.useQuickCss,true);assert.equal(state.plugins.Unknown,undefined);assert.equal(state.plugins.VoiceCards,undefined);
+  assert.deepEqual(state.plugins.Existing,{enabled:false,color:'chosen'});assert.deepEqual(state.plugins.Restored,{enabled:true,color:'purple'});assert.equal(state.useQuickCss,true);assert.equal(state.uiElements.chatBarButtons.oldButton,false);assert.equal(state.plugins.Unknown,undefined);assert.equal(state.plugins.VoiceCards,undefined);
   assert.equal(fs.readFileSync(path.join(target,'activation.json'),'utf8'),'saved-device-proof');
   assert.equal(migrateLegacySettings({appData:root,target,pluginNames:['Existing','Restored']}).skipped,true);
  }finally{fs.rmSync(root,{recursive:true,force:true});}

@@ -2,7 +2,9 @@
 import fs from 'node:fs';import path from 'node:path';
 const forbidden=/token|password|secret|api.?key|webhook|authorization|cookie|session/i;
 const excluded=/^(Mc5mrVoiceCards|VoiceCards|SpatialAudio|StereoInstaller|ProdHallowStereo|StereoMic|Mc5mrUpdates|MassDM|TokenImporter|tokenImporter|FakeVoiceCore|FakeMute|FakeDeaf|FakeMuteDeaf|FakeCamera)$/i;
-const globalKeys=['notifyAboutUpdates','autoUpdate','useQuickCss','themeLinks','enabledThemes','notifications','transparent','frameless','winCtrlQ','disableMinSize','winNativeTitleBar','minimizeToTray'];
+const originalGlobalKeys=['notifyAboutUpdates','autoUpdate','useQuickCss','themeLinks','enabledThemes','notifications','transparent','frameless','winCtrlQ','disableMinSize','winNativeTitleBar','minimizeToTray'];
+const restoredGlobalKeys=['autoUpdateNotification','disableBackgroundOptimization','eagerPatches','enabledThemeLinks','enableOnlineThemes','pinnedThemes','themeNames','themeActivationModes','enableReactDevtools','mainWindowFrameless','noRoundCorners','macosVibrancyStyle','windowsMaterial','nativeTitleBar','uiElements'];
+const globalKeys=[...originalGlobalKeys,...restoredGlobalKeys];
 function regular(file,max){try{const s=fs.lstatSync(file);return s.isFile()&&!s.isSymbolicLink()&&s.size<=max;}catch{return false;}}
 function sanitize(value,depth=0){if(depth>15)return undefined;if(Array.isArray(value))return value.slice(0,1000).map(x=>sanitize(x,depth+1));if(value&&typeof value==='object'){const result=Object.create(null);for(const [key,entry]of Object.entries(value)){if(key==='__proto__'||key==='prototype'||key==='constructor'||forbidden.test(key))continue;result[key]=sanitize(entry,depth+1);}return result;}return typeof value==='string'?value.slice(0,100000):value;}
 export function filterLegacySettings(input,pluginNames=[]){
@@ -40,16 +42,17 @@ export function mergeRestoredSettings({appData,target,pluginNames=[]}){
  const before=fs.readFileSync(destination,'utf8'),current=JSON.parse(before);
  if(!current||typeof current!=='object'||Array.isArray(current)||current.plugins&&typeof current.plugins!=='object')return {skipped:true};
  const candidates=['Equicord','Vencord','Equibop','Vesktop'].map(name=>({name,file:path.join(appData,name,'settings','settings.json')})).filter(x=>regular(x.file,2*1024*1024)).sort((a,b)=>fs.statSync(b.file).mtimeMs-fs.statSync(a.file).mtimeMs);
- let added=0,source='';
+ let added=0,globals=0,source='';const rootKeysCopied=new Set();const restoreGlobals=!fs.existsSync(path.join(target,'migration-v161-restored.json'));
  current.plugins??={};
  for(const candidate of candidates){
-  const incoming=filterLegacySettings(JSON.parse(fs.readFileSync(candidate.file,'utf8')),pluginNames).plugins;
+  const filtered=filterLegacySettings(JSON.parse(fs.readFileSync(candidate.file,'utf8')),pluginNames),incoming=filtered.plugins;
+  if(restoreGlobals)for(const key of restoredGlobalKeys)if(!rootKeysCopied.has(key)&&Object.hasOwn(filtered,key)){rootKeysCopied.add(key);current[key]=filtered[key];globals++;source||=candidate.name;}
   for(const [name,settings]of Object.entries(incoming)){
    if(Object.hasOwn(current.plugins,name))continue;
    Object.defineProperty(current.plugins,name,{value:settings,enumerable:true,writable:true,configurable:true});added++;source||=candidate.name;
   }
  }
- if(!added)return {skipped:true};
+ if(!added&&!globals)return {skipped:true};
  // Abort if another process saved preferences while we inspected the old profile.
  if(fs.readFileSync(destination,'utf8')!==before)return {skipped:true};
  const tmp=destination+'.migration-'+process.pid;
@@ -58,7 +61,7 @@ export function mergeRestoredSettings({appData,target,pluginNames=[]}){
   if(fs.readFileSync(destination,'utf8')!==before){fs.unlinkSync(tmp);return {skipped:true};}
   fs.renameSync(tmp,destination);
  }catch(error){try{fs.unlinkSync(tmp);}catch{}throw error;}
- const report={version:161,source,plugins:added,copiedCss:0};
+ const report={version:161,source,plugins:added,globals,copiedCss:0};
  fs.writeFileSync(path.join(target,'migration-v161-restored.json'),JSON.stringify(report,null,2),{mode:0o600});
  return report;
 }

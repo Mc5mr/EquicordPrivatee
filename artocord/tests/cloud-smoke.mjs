@@ -26,5 +26,5 @@ try{
  console.log('ARTOCORD_CLOUD_SERVICE_PASSED: same original keys and licenses imported once, persistent SQLite, admin login/CSRF, device proof, lease refresh and revocation');
 }catch(error){console.error(output.slice(-16000));throw error;}finally{
  if(child&&child.exitCode===null){if(process.platform==='win32'){const killer=spawn('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});await new Promise(resolve=>killer.once('exit',resolve));}else child.kill();}
- old.close();try{fs.unlinkSync(configFile);}catch{}try{fs.rmSync(tmp,{recursive:true,force:true});}catch{}
+ old.close();try{fs.unlinkSync(configFile);}catch{}const state=path.join(cloud,'.wrangler');if(fs.existsSync(state)&&!fs.lstatSync(state).isSymbolicLink())fs.rmSync(state,{recursive:true,force:true});try{fs.rmSync(tmp,{recursive:true,force:true});}catch{}
 }
