@@ -18,7 +18,7 @@ try{
  assert.ok(ready,'Hosted worker did not initialize: '+output);
  assert.equal((await fetch(url+'/_setup/ready')).status,403);
  assert.equal((await fetch(url+'/_setup/ready',{headers:{Authorization:'Bearer '+String.fromCharCode(233).repeat(64)}})).status,403);
- const ready=await fetch(url+'/_setup/ready',{headers:{Authorization:'Bearer '+token}});assert.equal(ready.status,200);assert.equal((await ready.json()).licenseKeyFingerprint,sha256(config.licensePublicKey));
+ const setupReady=await fetch(url+'/_setup/ready',{headers:{Authorization:'Bearer '+token}});assert.equal(setupReady.status,200);assert.equal((await setupReady.json()).licenseKeyFingerprint,sha256(config.licensePublicKey));
  const discovery=await(await fetch(url+'/v1/discovery')).json();assert.equal(openEnvelope(discovery,config.licensePublicKey).origin,url);
  assert.equal((await fetch(url+'/_setup/import',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,403);
  const snapshot={v:1,fingerprint:sha256(config.licensePublicKey),licenses:old.db.prepare('SELECT * FROM licenses').all()};
