@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,net,protocol,dialog}from 'electron';import fs from 'node:fs';import path from 'node:path';import {spawn}from 'node:child_process';import {pathToFileURL}from 'node:url';
+import {firstVoice}from './first-voice.mjs';
+import {bundledPurify}from './bundled-purify.mjs';
 import {applyVoice,requestRecovery}from './voice-install.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,hostLaunchArguments}from './host-manager.mjs';
 const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
@@ -23,6 +25,14 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
    if(process.argv.includes('--restore-voice')&&!fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json'))){
     const answer=await dialog.showMessageBox({type:'question',message:'استعادة ملفات الصوت الاحتياطية الخاصة بـ '+selected.name+'؟',buttons:['إلغاء','استعادة'],cancelId:0,defaultId:0});
     if(answer.response===1)requestRecovery(paths.runtime,host.directory);
+   }
+   if(config.voiceOffer==='purify'&&!process.argv.includes('--restore-voice')&&!process.argv.includes('--start-minimized')){
+    await firstVoice({root:paths.runtime,host:host.directory,profile:paths.profile,source:()=>bundledPurify(core),ask:async()=>{
+     const answer=await dialog.showMessageBox({type:'question',title:selected.name+' · الصوت',message:'وش تبي تستخدم للمايك في '+selected.name+'؟',
+      detail:'PURIFY مرفق مع التطبيق ويطلب إيقاف عزل الضوضاء والصدى وضبط الصوت التلقائي. ملف الصوت معدّل وتوقيعه ما يطابق Discord. اختره فقط إذا تثق بمصدره. بنحفظ الأصل وتقدر ترجع له من StereoInstaller.',
+      buttons:['الصوت الأصلي','استخدام PURIFY'],defaultId:0,cancelId:0});
+     return answer.response===1;
+    }});
    }
    await applyVoice(paths.runtime,host.directory);
   }catch(error){

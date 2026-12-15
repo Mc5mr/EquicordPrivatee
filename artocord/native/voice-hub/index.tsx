@@ -30,8 +30,7 @@ async function join(room: Room) {
 }
 function watchRoom(room: Room) { const ids = room.members.filter(m => m.friend).map(m => m.id); hub.watch(ids); hub.report(ids.length ? "فُعّلت تنبيهات أصدقائك الموجودين في الروم." : "لا يوجد أصدقاء في هذا الروم لتنبيههم."); }
 function SignalBadge({ id, text = false }: { id: string; text?: boolean; }) {
-    React.useSyncExternalStore(hub.subscribe, hub.snapshot);
-    const value = hub.evidence(id); if (!value) return null;
+    const value = React.useSyncExternalStore(hub.subscribe, () => hub.evidence(id)); if (!value) return null;
     const label = value.kind === "deaf" ? "نشاط كلام مع دفن" : "نشاط كلام مع ميوت";
     return <span className="mv-flag" role="img" aria-label={label} title={label + " · إشارة تعارض، لا يثبت الاستماع أو الفيك يقينًا. تنتهي بمغادرة الروم أو تغير الحالة."}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5 2h2v2h12l-3 5 3 5H7v8H5z" /></svg>{text && <span>{label}</span>}</span>;
 }
@@ -57,9 +56,13 @@ function Panel() {
     const search = React.useDeferredValue(query), prefs = hub.preferences;
     React.useEffect(() => { hub.setIncludeEmpty(tab === "all" || tab === "quiet"); }, [tab]);
     React.useEffect(() => { setLimit(48); }, [tab, search, guild, sort, joinable, live]);
-    const filtered = filterRooms(hub.rooms, prefs, { tab, query: search, guild, sort, joinable, live });
-    const friendsCount = new Set(hub.rooms.flatMap(r => r.members.filter(m => m.friend).map(m => m.id))).size;
-    const guilds = [...new Map(hub.rooms.map(r => [r.guildId, r.guild])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    const filtered = React.useMemo(() => filterRooms(hub.rooms, prefs, { tab, query: search, guild, sort, joinable, live }), [hub.rooms, prefs, tab, search, guild, sort, joinable, live]);
+    const friendsCount = React.useMemo(() => {
+        const ids = new Set<string>();
+        for (const room of hub.rooms) for (const m of room.members) if (m.friend) ids.add(m.id);
+        return ids.size;
+    }, [hub.rooms]);
+    const guilds = React.useMemo(() => [...new Map(hub.rooms.map(r => [r.guildId, r.guild])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [hub.rooms]);
     return <div className={"mv-hub" + (prefs.compact ? " compact" : "")}>
         <header className="mv-top"><div className="mv-brand"><Icon /><strong>Friends in Voice</strong></div><nav aria-label="Voice Hub tabs">{[["friends", "In voice", friendsCount], ["favorites", "My list", prefs.favorites.length], ["alerts", "Alerts", prefs.watched.length], ["quiet", "Quiet rooms", ""], ["signals", "Status signals", ""], ["history", "Log", hub.history.length], ["privacy", "Privacy", ""], ["all", "All rooms", ""]].map(([id, title, count]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(String(id))}>{title}{count !== "" && <span>{count}</span>}</button>)}</nav><span className="mv-total">{friendsCount} friends in voice</span><button type="button" className="mv-search-toggle" aria-label="بحث وفلاتر" aria-pressed={filters} onClick={() => setFilters(!filters)}>⌕</button><button type="button" className="mv-close" aria-label="إغلاق Friends in Voice" onClick={() => page.close()}>×</button></header>
         {hub.error && <p className="mv-status" role="status">{hub.error}</p>}

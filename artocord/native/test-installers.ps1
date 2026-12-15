@@ -19,7 +19,7 @@ foreach($channel in @('stable','second')){
     $registry=Get-ItemProperty ('HKCU:\Software\artocord\Channels\'+$channel)
     if($registry.InstallDir -ne $directory -or $registry.Version -ne $version){throw 'Companion registration missing'}
   }
-  $shortcutName=if($channel -eq 'stable'){'artocord'}else{'artocord 2'}
+  $shortcutName=if($channel -eq 'stable'){'kyvecord'}else{'kyvecord 2'}
   $shortcut=Join-Path ([Environment]::GetFolderPath('Desktop')) ($shortcutName+'.lnk')
   if(!(Test-Path $shortcut)){throw 'Independent desktop shortcut missing'}
   $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)

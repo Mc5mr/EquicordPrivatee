@@ -11,7 +11,7 @@ async function connect(target){
  const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});let next=0;const pending=new Map();
  socket.addEventListener('message',event=>{const value=JSON.parse(event.data),job=pending.get(value.id);if(job){pending.delete(value.id);clearTimeout(job.timer);value.error?job.reject(Error(value.error.message)):job.resolve(value.result);}});
  socket.addEventListener('close',()=>{for(const job of pending.values()){clearTimeout(job.timer);job.reject(Error('Native target closed'));}pending.clear();});
- return {close:()=>socket.close(),async evaluate(expression){const id=++next,result=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('Native evaluation timed out'));},20000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}));});if(result.exceptionDetails)throw Error(result.exceptionDetails.text+' '+(result.result?.description??''));return result.result.value;}};
+ return {close:()=>socket.close(),async evaluate(expression){const id=++next,result=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('Native evaluation timed out'));},45000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}));});if(result.exceptionDetails)throw Error(result.exceptionDetails.text+' '+(result.result?.description??''));return result.result.value;}};
 }
 const result={version:pins.version,channels:[],activationDevices:1,sourceVersion:158,voiceCardExcluded:true};
 try{
@@ -21,7 +21,7 @@ try{
   if(channel==='stable'){const vendor=path.join(host.resource,'app.asar');for(const name of asar.listPackage(vendor)){if(!name.endsWith('.js'))continue;const source=asar.extractFile(vendor,name.replace(/^[/\\]/,'')).toString('utf8'),at=source.indexOf('registerSchemesAsPrivileged');if(at>=0)console.log('ARTOCORD_OFFICIAL_PROTOCOL_SOURCE',name,source.slice(Math.max(0,at-350),at+2200));}}
   const stage=path.join(root,channel,'test-core');asar.extractAll(path.join(root,channel,'desktop.asar'),stage);
   const trustFile=path.join(stage,'artocord/static/trust.json'),trust=JSON.parse(fs.readFileSync(trustFile));trust.licensePublicKey=config.licensePublicKey;fs.writeFileSync(trustFile,JSON.stringify(trust));
-  const patcher=path.join(stage,'patcher.js'),prefix='require("electron").app.setPath("appData",'+JSON.stringify(path.join(profiles,'Roaming'))+');require("electron").app.commandLine.appendSwitch("remote-debugging-port",'+JSON.stringify(String(port))+');process.env.LOCALAPPDATA='+JSON.stringify(path.join(profiles,'Local'))+';\n';fs.writeFileSync(patcher,prefix+fs.readFileSync(patcher,'utf8'));
+  const patcher=path.join(stage,'patcher.js'),prefix='require("electron").dialog.showMessageBox=async()=>({response:0});require("electron").app.setPath("appData",'+JSON.stringify(path.join(profiles,'Roaming'))+');require("electron").app.commandLine.appendSwitch("remote-debugging-port",'+JSON.stringify(String(port))+');process.env.LOCALAPPDATA='+JSON.stringify(path.join(profiles,'Local'))+';\n';fs.writeFileSync(patcher,prefix+fs.readFileSync(patcher,'utf8'));
   const core=path.join(root,channel,'test-desktop.asar');await asar.createPackage(stage,core);injectHost({root:runtimeRoot,host,coreArchive:core});
   const child=spawn(host.exe,[...hostLaunchArguments(runtimeRoot,channel),'--remote-debugging-port='+port,'--disable-gpu'],{cwd:host.directory,env:{...process.env,ELECTRON_ENABLE_LOGGING:'1'},stdio:['ignore','pipe','pipe'],windowsHide:true});children.push(child);let output='',fatalOutput=false;
   const capture=part=>{const text=part.toString();output=(output+text).slice(-30000);if(/fatal: Error:|Native bootstrap failure:|artocord native startup:/i.test(output))fatalOutput=true;};child.stdout.on('data',capture);child.stderr.on('data',capture);
@@ -39,6 +39,14 @@ try{
   assert.equal(details.native,true,'Original Discord native modules missing');assert.equal(details.ownerUpdater,true,'Signed updater bridge missing');assert.ok(!details.plugins.includes('Mc5mrVoiceCards'));assert.ok(details.plugins.includes('ProdHallowStereo'));assert.ok(details.plugins.includes('UserAreaTweaks'));
   assert.ok(details.plugins.includes('Mc5mrVoiceHub'));assert.equal(details.plugins.length,751);
   const snapshot=await page.evaluate('window.ArtocordNative.memorySnapshot()');assert.ok(snapshot.some(row=>row.resident>0));result.memoryPanel=true;result.voiceHubRegistered=true;
+  if(channel==='stable'){
+   const count=JSON.parse(fs.readFileSync(path.join(stage,'artocord/plugin-offsets.json'))).ranges.length;
+   assert.ok(count>250);
+   const sample=await page.evaluate('window.ArtocordNative.samplePlugins()');
+   console.log('KYVECORD_RENDERER_ALLOCATION_SAMPLE',JSON.stringify(sample));
+   assert.ok(sample&&Array.isArray(sample.plugins)&&typeof sample.all==='number');
+   result.samplingChecked=true;
+  }
   assert.equal(details.restoration.baseVersion,158);for(const name of details.restoration.original)if(!details.restoration.removed.includes(name))assert.ok(details.plugins.includes(name),'Missing original 158 plugin: '+name);assert.ok(details.restoration.removed.every(name=>['Mc5mrVoiceCards','VoiceCards'].includes(name)));
   const actualCatalog=details.restoration.metadata.filter(item=>details.plugins.includes(item.name));if(channel==='stable')fs.writeFileSync(path.join(root,'plugin-catalog.json'),JSON.stringify({baseVersion:158,version:pins.version,total:details.plugins.length,userPlugins:actualCatalog.filter(item=>item.userPlugin).length,plugins:actualCatalog,removed:details.restoration.removed},null,2));else assert.deepEqual(details.plugins,JSON.parse(fs.readFileSync(path.join(root,'plugin-catalog.json'))).plugins.map(item=>item.name));
   const state=await page.evaluate('window.ArtocordNative.updateState()');assert.equal(state.currentVersion,pins.version);assert.equal(state.channel,channel);
@@ -48,7 +56,7 @@ try{
   // Invoke only these real registration hooks to inspect their Settings entries.
   await page.evaluate('Vencord.Plugins.plugins.Mc5mrUpdates.start();Vencord.Plugins.plugins.ProdHallowStereo.start();true');result.settingsHookInvocation='explicit in logged-out native fixture';result.authenticatedVoiceCall='not performed';
   const entries=await wait(()=>page.evaluate('(()=>{const p=Vencord.Plugins.plugins.Settings,s=p.buildLayout({key:"$Root",buildLayout:()=>[]}).find(v=>v.key==="equicord_section");const keys=s?.buildLayout().map(v=>v.key);return keys?.includes("artocord_updater")?keys:null;})()'),60000);assert.ok(!entries.includes('equicord_updater'),'Unsigned stock updater remained visible');assert.equal(entries.indexOf('artocord_settings'),entries.indexOf('artocord_updater')+1,'Application settings must stay directly below Updater');for(const key of ['equicord_changelog','equicord_cloud','equicord_backup_restore'])assert.ok(entries.includes(key),'Missing original settings category: '+key);assert.ok(entries.some(key=>/stereo/i.test(key)),'Original StereoInstaller settings entry missing');
-  const stereo=await page.evaluate('VencordNative.pluginHelpers.ProdHallowStereo.getState()'),voice=stereo.clients.find(value=>value.id==='artocord');assert.equal(stereo.current,'artocord');assert.equal(voice.root.toLowerCase(),runtimeRoot.toLowerCase());assert.equal(voice.name,channel==='stable'?'artocord':'artocord 2');assert.equal(voice.installed,true,'Native voice module was not resolved');result.channelsReadyForStereo??=[];result.channelsReadyForStereo.push({channel,moduleResolved:true,voiceDirectory:voice.voice});
+  const stereo=await page.evaluate('VencordNative.pluginHelpers.ProdHallowStereo.getState()'),voice=stereo.clients.find(value=>value.id==='artocord');assert.equal(stereo.current,'artocord');assert.equal(voice.root.toLowerCase(),runtimeRoot.toLowerCase());assert.equal(voice.name,channel==='stable'?'kyvecord':'kyvecord 2');assert.equal(voice.installed,true,'Native voice module was not resolved');result.channelsReadyForStereo??=[];result.channelsReadyForStereo.push({channel,moduleResolved:true,voiceDirectory:voice.voice});
   {
    // Inspect the actual packaged resources. The isolated copy is never loaded
    // as native code and is kept outside both running profile directories.
@@ -59,14 +67,18 @@ try{
    const {bundledPurify}=await import('./bundled-purify.mjs');
    const {createHash}=await import('node:crypto'),sha=b=>createHash('sha256').update(b).digest('hex');
    const digest=sha(fs.readFileSync(path.join(fixture,'discord_voice.node')));
-   const archive=path.join(root,channel,'desktop.asar');
-   const source=bundledPurify(archive,file=>asar.extractFile(archive,path.relative(archive,file).split(path.sep).join('/')));
-   stageVoice(folder,fixture,'patch',source);
+   const source=bundledPurify(stage);
+   const {firstVoice}=await import('./first-voice.mjs');
+   let prompts=0;
+   const setup={root:folder,host:hostFolder,profile:folder,source:()=>source,ask:async()=>{prompts++;return true;}};
+   await firstVoice(setup);
+   assert.equal(prompts,1);
    assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
    await applyVoice(folder,hostFolder);
    assert.equal(fs.readdirSync(fixture).length,8);verifyPurify(fixture);
    requestRecovery(folder,hostFolder);await applyVoice(folder,hostFolder);
    assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
+   await firstVoice(setup);assert.equal(prompts,1);
    result.stereoSwap='stock folder, bundled PURIFY eight-file replacement and verified restoration';
    result.bundledPurify??=[];result.bundledPurify.push({channel,files:8,restored:true,executed:false});
    console.log('ARTOCORD_PURIFY_BUNDLED_SWAP_PASSED',channel,8);

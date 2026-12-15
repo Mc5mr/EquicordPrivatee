@@ -53,3 +53,14 @@ test('no directory picker is needed for in-memory members and each hash is check
  assert.equal(x.read(),'replacement discord_voice.node');
  requestRecovery(x.root,x.host);await applyVoice(x.root,x.host,x.files);assert.equal(x.read(),'original');
 });
+import {firstVoice} from '../native/first-voice.mjs';
+test('first-run stock choice is remembered and never unpacks the voice module',async()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs'),{join}=await import('node:path'),{tmpdir}=await import('node:os');
+ const root=mkdtempSync(join(tmpdir(),'voice-opt-')),host=join(root,'app-1.0.9273'),voice=join(host,'modules','discord_voice-1','discord_voice');
+ try{
+  mkdirSync(voice,{recursive:true});for(const file of ['index.js','discord_voice.node'])writeFileSync(join(voice,file),'sample');
+  let asks=0;
+  const input={root,host,profile:root,ask:async()=>{asks++;return false;},source:()=>{throw Error('unexpected unpack');}};
+  await firstVoice(input);await firstVoice(input);assert.equal(asks,1);
+ }finally{rmSync(root,{force:true,recursive:true});}
+});

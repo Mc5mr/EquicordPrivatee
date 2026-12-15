@@ -51,5 +51,5 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  // Discord must initialize its native protocols before ready. Its account page remains
  // deferred and hidden until the server has verified this device's subscription.
  try{startOriginal();}catch(error){console.error('Native bootstrap failure:',error.stack);throw error;}
- const {ipcMain}=require('electron');for(const name of ['VencordFetchUpdate','VencordApplyUpdate']){ipcMain.removeHandler(name);ipcMain.handle(name,()=>{throw Error('استخدم Updater داخل artocord لتحديث التطبيق والبلوقنات.');});}
+ const {ipcMain}=require('electron');for(const name of ['VencordFetchUpdate','VencordApplyUpdate']){ipcMain.removeHandler(name);ipcMain.handle(name,()=>{throw Error('استخدم Updater داخل kyvecord لتحديث التطبيق والبلوقنات.');});}
 }

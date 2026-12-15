@@ -87,14 +87,24 @@ export function refresh(voice = false) {
     try {
         if (!panelOpen && !preferences.watched.length) { const changed = rooms.length > 0; rooms = []; previous.clear(); if (changed) emit(); return; }
         const ids = panelOpen ? roomIds(includeEmpty) : [...new Set([...preferences.watched.map(id => VoiceStateStore.getVoiceStateForUser(id)?.channelId).filter((id): id is string => !!id), ...previous.values()])];
-        const next = readRooms(ids), after = locations(next), accessible = new Set(next.map(r => r.id));
+        const next = panelOpen ? readRooms(ids) : [];
+        const after = locations(next), accessible = new Set(next.map(r => r.id));
+        // Closed view only needs watched IDs and view permissions, not the
+        // avatars, names and stream state of every occupant in every room.
+        if (!panelOpen) {
+            for (const id of ids) if (visible(ChannelStore.getChannel(id))) accessible.add(id);
+            for (const id of preferences.watched) {
+                const room = VoiceStateStore.getVoiceStateForUser(id)?.channelId;
+                if (room && accessible.has(room) && RelationshipStore.isFriend(id)) after.set(id,room);
+            }
+        }
         if (voice) for (const change of transitions(previous, after)) {
             // Permission loss, blocking and removed friendships are not leave alerts.
             if ((!panelOpen && !preferences.watched.includes(change.userId)) || !RelationshipStore.isFriend(change.userId) || RelationshipStore.isBlocked(change.userId) || (change.from && !accessible.has(change.from))) continue;
             history.unshift({ ...change, id: ++serial, at: Date.now() });
             if (!preferences.watched.includes(change.userId) || Date.now() - (notified.get(change.userId) ?? -Infinity) < 15000) continue;
             notified.set(change.userId, Date.now());
-            const room = next.find(r => r.id === (change.to ?? change.from));
+            const room = panelOpen ? next.find(r => r.id === (change.to ?? change.from)) : ChannelStore.getChannel(change.to ?? change.from!);
             const name = preferences.hideNames ? "صديق" : UserStore.getUser(change.userId)?.globalName || UserStore.getUser(change.userId)?.username || "صديق";
             void showNotification({ title: "Mc5mr · تنبيه الصوت", body: `${name} ${change.to ? change.from ? "انتقل إلى" : "دخل" : "خرج من"} ${room?.name ?? "الروم"}`, noPersist: true }).catch(() => {});
         }
@@ -128,8 +138,9 @@ function syncEvidence() {
 function publishEvidence() { if (panelOpen) refresh(false); else emit(); }
 function speaking(packet: any) {
     if (!running || !loaded || !owner || UserStore.getCurrentUser()?.id !== owner) return;
-    const changed = syncEvidence();
-    if (signalTracker.packet(packet?.userId, packet?.speakingFlags, packet?.context, Date.now()) || changed) publishEvidence();
+    // Voice membership and mute state are maintained by VOICE_STATE_UPDATES.
+    // A speaking packet no longer rebuilds the whole room and peer set.
+    if (signalTracker.packet(packet?.userId, packet?.speakingFlags, packet?.context, Date.now())) publishEvidence();
     armEvidenceTimer();
 }
 function armEvidenceTimer() {
@@ -137,8 +148,9 @@ function armEvidenceTimer() {
     const wait = signalTracker.pending(Date.now());
     if (Number.isFinite(wait)) signalTimer = setTimeout(() => { signalTimer = undefined; if (!running) return; const reset = syncEvidence(); if (signalTracker.settle(Date.now()) || reset) publishEvidence(); }, wait + 10);
 }
+const presenceEvent = () => { if (panelOpen) schedule(false); };
 const event = () => schedule(false), voiceEvent = () => { if (syncEvidence()) publishEvidence(); armEvidenceTimer(); schedule(true); };
 function schedule(voice: boolean) { if (!running || (!panelOpen && !preferences.watched.length && (UserStore.getCurrentUser()?.id ?? "") === owner)) return; pendingVoice ||= voice; if (timer) return; timer = setTimeout(() => { timer = undefined; const changed = pendingVoice; pendingVoice = false; refresh(changed); }, 150); }
 const events = ["RELATIONSHIP_ADD", "RELATIONSHIP_REMOVE", "CHANNEL_CREATE", "CHANNEL_UPDATE", "CHANNEL_DELETE", "GUILD_CREATE", "GUILD_UPDATE", "GUILD_DELETE", "GUILD_ROLE_UPDATE", "GUILD_ROLE_DELETE", "GUILD_MEMBER_UPDATE", "CONNECTION_OPEN"];
-export async function start() { running = true; for (const name of events) FluxDispatcher.subscribe(name as any, event); FluxDispatcher.subscribe("VOICE_STATE_UPDATES", voiceEvent); UserStore.addChangeListener(event); PresenceStore?.addChangeListener?.(event); FluxDispatcher.subscribe("SPEAKING", speaking); await loadAccount(); }
-export function stop() { running = false; loaded = false; panelOpen = false; ++generation; if (timer) clearTimeout(timer); timer = undefined; pendingVoice = false; for (const name of events) FluxDispatcher.unsubscribe(name as any, event); FluxDispatcher.unsubscribe("VOICE_STATE_UPDATES", voiceEvent); UserStore.removeChangeListener(event); PresenceStore?.removeChangeListener?.(event); FluxDispatcher.unsubscribe("SPEAKING", speaking); signalTracker.clear(); if (signalTimer) clearTimeout(signalTimer); signalTimer = undefined; owner = ""; rooms = []; history = []; previous.clear(); notified.clear(); preferences = defaults(); error = ""; emit(); }
+export async function start() { running = true; for (const name of events) FluxDispatcher.subscribe(name as any, event); FluxDispatcher.subscribe("VOICE_STATE_UPDATES", voiceEvent); UserStore.addChangeListener(event); PresenceStore?.addChangeListener?.(presenceEvent); FluxDispatcher.subscribe("SPEAKING", speaking); await loadAccount(); }
+export function stop() { running = false; loaded = false; panelOpen = false; ++generation; if (timer) clearTimeout(timer); timer = undefined; pendingVoice = false; for (const name of events) FluxDispatcher.unsubscribe(name as any, event); FluxDispatcher.unsubscribe("VOICE_STATE_UPDATES", voiceEvent); UserStore.removeChangeListener(event); PresenceStore?.removeChangeListener?.(presenceEvent); FluxDispatcher.unsubscribe("SPEAKING", speaking); signalTracker.clear(); if (signalTimer) clearTimeout(signalTimer); signalTimer = undefined; owner = ""; rooms = []; history = []; previous.clear(); notified.clear(); preferences = defaults(); error = ""; emit(); }

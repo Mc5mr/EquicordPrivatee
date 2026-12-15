@@ -5,12 +5,12 @@ const titles = { idle: 'جاهز للتحقق من التحديثات', checking
 const details = { unpublished: 'سيظهر أول تحديث هنا بمجرد نشره. تقدر تتحقق مرة ثانية في أي وقت.', available: 'اضغط تحديث وإعادة التشغيل. يبقى اشتراكك وإعداداتك محفوظين.', ready: 'اكتمل التحميل والتحقق. التثبيت يحتفظ بتفعيلك وإعداداتك.', downloading: 'تقدر تتابع استخدام التطبيق أثناء التحميل.', current: 'ما فيه تحديث أحدث متاح حاليًا.' };
 function render(s) {
  document.querySelector('.ac-updater').dataset.state = s.state;
- $('app-name').textContent=s.channel==='second'?'artocord 2':'artocord';
+ $('app-name').textContent=s.channel==='second'?'kyvecord 2':'kyvecord';
  $('current').textContent=s.currentVersion || '—'; $('latest').textContent=s.latestVersion || '—';
  $('latest-note').textContent=s.latestVersion ? 'تم التحقق من الإصدار' : 'يتحدث بعد التحقق';
  $('notes').textContent=s.notes || ''; $('notes').hidden=!s.notes; $('empty-notes').hidden=!!s.notes;
  $('status').textContent=titles[s.state] || titles.idle;
- $('detail').textContent=s.error || details[s.state] || 'خلك على أحدث نسخة من artocord، من مكان واحد.';
+ $('detail').textContent=s.error || details[s.state] || 'خلك على أحدث نسخة من kyvecord، من مكان واحد.';
  $('progress-area').hidden=!['downloading','ready'].includes(s.state);
  $('progress').value=s.progress; $('percent').textContent=s.progress+'%';
  const busy=['checking','downloading','installing'].includes(s.state);

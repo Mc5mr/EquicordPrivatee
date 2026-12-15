@@ -13,6 +13,7 @@ import {installedCompanion,openCompanion}from './companion.mjs';
 import {launchUpdateInstaller}from './update-handoff.mjs';
 import {bundledPurify} from './bundled-purify.mjs';
 import {stageVoice,voiceStatus} from './voice-install.mjs';
+import {samplePlugins}from './allocation-report.mjs';
 import {memorySnapshot}from './memory.mjs';
 import { discoverService } from '../common/service-discovery.mjs';
 
@@ -62,7 +63,7 @@ export function showActivation(message = activationNotice) {
 }
 function lock(reason) {
     client?.clear(); clearInterval(refreshTimer); clearTimeout(expiryTimer); refreshTimer = expiryTimer = undefined;
-    showActivation(/ENOSPC/.test(String(reason))?'مساحة القرص غير كافية. فضّ مساحة على قرص C ثم أعد المحاولة؛ التفعيل المحفوظ لم يُحذف.':reason);
+    showActivation(/ENOSPC/.test(String(reason))?'مساحة القرص غير كافية. فضّ مساحة على قرص البيانات ثم أعد المحاولة؛ التفعيل المحفوظ لم يُحذف.':reason);
     for (const win of BrowserWindow.getAllWindows()) {
         if (win === licenseWindow || win === updaterWindow) continue;
         if(!win.isDestroyed())win.destroy();
@@ -76,7 +77,7 @@ function arm() {
 async function unlocked() {
     arm();
     try { await onReady(); }
-    catch (error) { lock('تعذر فتح نافذة artocord: ' + error.message); throw error; }
+    catch (error) { lock('تعذر فتح نافذة kyvecord: ' + error.message); throw error; }
     if (licenseWindow && !licenseWindow.isDestroyed()) {verifiedActivationClosures.add(licenseWindow);licenseWindow.close();}
     if(!updateTimer){updateStartTimer=setTimeout(()=>void checkBackgroundUpdates(),45000);updateTimer=setInterval(()=>void checkBackgroundUpdates(),15*60000);updateTimer.unref?.();}
 }
@@ -90,7 +91,7 @@ export async function startArtocord(options) {
         version: NATIVE.version, channel: CHANNEL.id, publicKey: TRUST.updatePublicKey, feed: discovery?defaultServer+'/updates/'+CHANNEL.id+'.json':FEED.replace('/stable.json','/'+CHANNEL.id+'.json'), allowedOrigins:discovery?[defaultServer]:[],
         directory: join(app.getPath('userData'), 'updates'), fetch: network, notify: publishUpdate,
         launch: async file => {
-            const installed=installedCompanion(CHANNEL.id);if(!installed)throw Error('ثبّت التطبيق قبل تطبيق تحديث تلقائي.');
+            const installed=installedCompanion(CHANNEL.id,join(__dirname,'..'),NATIVE.version);if(!installed)throw Error('ما لقينا مشغّل النسخة الحالية. افتحها من اختصار سطح المكتب وأعد المحاولة.');
             await launchUpdateInstaller({file,installationDirectory:join(installed.exe,'..'),directory:join(app.getPath('userData'),'updates'),parentPid:process.pid,helperSource:join(STATIC,'update-helper.exe')});
         }, quit: () => app.quit()
     });
@@ -109,6 +110,12 @@ export async function startArtocord(options) {
     handler('install-update', e => isLicensed()&&(ownDiscord(e)||allowedWindow(e, updaterWindow, 'updater')), () => updates.install());
     handler('apply-update',e=>isLicensed()&&(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater')),async()=>{if(updates.snapshot().state==='available')await updates.downloadUpdate();if(updates.snapshot().state==='ready')await updates.install();return updates.snapshot();});
     const desktopGuard=e=>isLicensed()&&ownDiscord(e),desktop=()=>{if(!globalThis.__ARTOCORD_DESKTOP)throw Error('Desktop settings are unavailable in this window');return globalThis.__ARTOCORD_DESKTOP;};
+    handler('sample-plugins',desktopGuard,async event=>{
+        try{return await samplePlugins(event.sender,()=>JSON.parse(readFileSync(join(__dirname,'plugin-offsets.json'),'utf8')),async()=>{
+            const answer=await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender),{type:'question',title:CHANNEL.name,message:'نقيس نشاط البلوقنات لمدة ١٥ ثانية؟',detail:'بنأخذ عيّنة محلية من الذاكرة الجديدة في هالنافذة. ما نرسل بيانات ولا نحفظ محتوى المحادثات. استخدم التطبيق كالمعتاد وارجع هنا للنتيجة.',buttons:['ابدأ القياس','إلغاء'],defaultId:0,cancelId:1});
+            return answer.response===0&&desktopGuard(event);
+        });}catch{return {error:true};}
+    });
     handler('memory',desktopGuard,()=>memorySnapshot(app.getAppMetrics()));
     handler('desktop-settings',desktopGuard,()=>desktop().snapshot());handler('set-desktop-settings',desktopGuard,patch=>desktop().update(patch));handler('set-auto-start',desktopGuard,enabled=>desktop().setAutoStart(enabled));handler('restart-desktop',desktopGuard,()=>desktop().restart());handler('open-settings-folder',desktopGuard,()=>desktop().openFolder());
     handler('discord-update-state',e=>ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'),()=>({available:false}));
@@ -145,7 +152,7 @@ export async function startArtocord(options) {
         choosing=true;
         try{
             const own=stereoState().clients.find(c=>c.id==='artocord');
-            if(!own?.installed||!installedCompanion(CHANNEL.id))throw Error('لم يتم العثور على التطبيق المثبت أو محرك الصوت.');
+            if(!own?.installed||!installedCompanion(CHANNEL.id,join(__dirname,'..'),NATIVE.version))throw Error('لم يتم العثور على التطبيق المثبت أو محرك الصوت.');
             if(action==='revert'&&!voiceStatus(NATIVE.runtimeRoot,own.voice).backup)
                 return await stereo().queueAction(undefined,id,action);
             if(action==='patch'&&own.patched)throw Error('ملفات الستيريو مركّبة. لاستبدالها استعد الأصل أولًا.');
@@ -185,7 +192,7 @@ async function companionManager(){
  if(companionUpdates)return companionUpdates;
  const installed=installedCompanion(COMPANION.id);
  companionUpdates=new UpdateManager({version:installed?.version??'0.0.0',channel:COMPANION.id,publicKey:TRUST.updatePublicKey,feed:defaultServer+'/updates/'+COMPANION.id+'.json',directory:join(app.getPath('userData'),'updates',COMPANION.id),fetch:network,
-  notify:()=>{for(const win of BrowserWindow.getAllWindows())win.webContents.send('artocord:companion',companionState());},
+  notify:()=>{const state={...companionUpdates.snapshot(),name:COMPANION.name,installed:!!installed,installedVersion:installed?.version??''};for(const win of BrowserWindow.getAllWindows())if(!win.isDestroyed())win.webContents.send('artocord:companion',state);},
   launch:async file=>{const child=spawn(file,['/S','--force-run'],{stdio:'ignore',windowsHide:true});await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(Error('تعذر تثبيت التطبيق الثاني. رمز الخروج: '+code)));});const installed=installedCompanion(COMPANION.id);if(!installed)throw Error('اكتمل المثبت لكن لم يتم العثور على التطبيق الثاني.');companionUpdates.set({state:'current',currentVersion:installed.version,latestVersion:installed.version,progress:100,error:''});},quit:()=>{}
  });
  return companionUpdates;

@@ -31,15 +31,30 @@ walk(program,node=>{
 catalog.push({name:'Mc5mrVoiceHub',folder:'Mc5mrVoiceHub',userPlugin:true});
 const actual=[...new Map(catalog.map(value=>[value.name,value])).values()];if(actual.length<300){console.log('NATIVE_METADATA_DIAGNOSTIC',JSON.stringify({names:names.size,actual:actual.length,unresolved:unresolved.slice(0,10),examples:[...originalRenderer.matchAll(/.{0,80}folderName.{0,180}/g)].slice(0,4).map(v=>v[0])}));throw Error('Original plugin metadata could not be enumerated');}
 fs.writeFileSync(path.join(out,'plugin-catalog.json'),JSON.stringify({baseVersion:158,version:pins.version,plugins:actual,total:actual.length,userPlugins:actual.filter(p=>p.userPlugin).length,unresolvedMetadata:unresolved},null,2));
-const addition=await esbuild.build({entryPoints:[path.join(home,'native/renderer-addon.tsx')],bundle:true,write:false,alias:Object.fromEntries(['@webpack/common','@api/Notifications','@api/DataStore','@components/ErrorBoundary','@utils/types'].map(name=>[name,path.join(home,'native/voice-hub',name==='@components/ErrorBoundary'?'boundary.ts':name==='@utils/types'?'define.ts':'bridge.ts')])),plugins:[{name:'css-separate',setup(build){build.onLoad({filter:/style\.css$/},()=>({contents:'',loader:'js'}));}}],format:'iife',platform:'browser',target:'es2022',minify:true,legalComments:'inline'});
+const addition=await esbuild.build({entryPoints:[path.join(home,'native/renderer-addon.tsx')],bundle:true,write:false,outfile:'kyve-addon.js',sourcemap:'external',alias:Object.fromEntries(['@webpack/common','@api/Notifications','@api/DataStore','@components/ErrorBoundary','@utils/types'].map(name=>[name,path.join(home,'native/voice-hub',name==='@components/ErrorBoundary'?'boundary.ts':name==='@utils/types'?'define.ts':'bridge.ts')])),plugins:[{name:'css-separate',setup(build){build.onLoad({filter:/style\.css$/},()=>({contents:'',loader:'js'}));}}],format:'iife',platform:'browser',target:'es2022',minify:true,legalComments:'inline'});
 const marker='qIe();pIe();Q4("Init");';if(originalRenderer.split(marker).length!==2)throw Error('158 initialization marker changed');
-const renderer=originalRenderer.replace(marker,()=>addition.outputFiles[0].text+'\n'+marker);new vm.Script(renderer);
+import {rendererMap} from './renderer-map.mjs';
+const addon=addition.outputFiles.find(o=>o.path.endsWith('.js')).text;
+const addonMap=JSON.parse(addition.outputFiles.find(o=>o.path.endsWith('.js.map')).text);
+const renderer=originalRenderer.replace(marker,()=>addon+'\n'+marker);new vm.Script(renderer);
+const offsets=rendererMap({ts,program,source:originalRenderer,rendered:renderer,namedObject,plugins:actual,marker,addon,addonMap});
+console.log('KYVECORD_SAMPLING_RANGES',offsets.ranges.length);
 for(const channel of ['stable','second']){
  const core=path.join(out,channel,'core');fs.mkdirSync(path.dirname(core),{recursive:true});fs.cpSync(base,core,{recursive:true});
  fs.rmSync(path.join(core,'mc5mr-voice-cards.wasm'),{force:true});const voiceCards=path.join(core,'third-party/VoiceCards');if(fs.existsSync(voiceCards))fs.rmSync(voiceCards,{recursive:true,force:true});
- fs.writeFileSync(path.join(core,'renderer.js'),renderer);fs.appendFileSync(path.join(core,'renderer.css'),'\n'+fs.readFileSync(path.join(home,'native/renderer.css'),'utf8')+'\n'+fs.readFileSync(path.join(home,'native/voice-hub/style.css'),'utf8'));
+ fs.writeFileSync(path.join(core,'renderer.js'),renderer+'\n//# sourceURL=kyvecord-plugins.js\n');fs.appendFileSync(path.join(core,'renderer.css'),'\n'+fs.readFileSync(path.join(home,'native/renderer.css'),'utf8')+'\n'+fs.readFileSync(path.join(home,'native/voice-hub/style.css'),'utf8'));
  const bridge=fs.readFileSync(path.join(home,'native/renderer-bridge.cjs'),'utf8');const preload='"use strict";\n'+bridge+'\n'+originalPreload+'\n__acBridge.exposeInMainWorld=__acExpose;\n';new vm.Script(preload);fs.writeFileSync(path.join(core,'preload.js'),preload);
  const owned=path.join(core,'artocord');fs.mkdirSync(owned,{recursive:true});fs.cpSync(path.join(home,'assets'),path.join(owned,'static'),{recursive:true});fs.copyFileSync(path.join(home,'native/preload.cjs'),path.join(owned,'artocordPreload.js'));
+ const ico=fs.readFileSync(path.join(home,'native/icons',channel+'.ico'));
+ const png=ico.subarray(ico.readUInt32LE(18),ico.readUInt32LE(18)+ico.readUInt32LE(14));
+ if(png.readUInt32BE(0)!==0x89504e47||png.readUInt32BE(16)!==256)throw Error('Invalid channel icon');
+ fs.writeFileSync(path.join(owned,'static','icon.ico'),ico);
+ fs.writeFileSync(path.join(owned,'static','icon.png'),png);
+ for(const brand of ['stable','second']){
+  const icon=fs.readFileSync(path.join(home,'native/icons',brand+'.ico'));
+  fs.writeFileSync(path.join(owned,'static',brand+'.png'),icon.subarray(icon.readUInt32LE(18),icon.readUInt32LE(18)+icon.readUInt32LE(14)));
+ }
+ fs.writeFileSync(path.join(owned,'plugin-offsets.json'),JSON.stringify(offsets));
  fs.writeFileSync(path.join(owned,'plugins.json'),JSON.stringify(actual.map(p=>p.name)));fs.writeFileSync(path.join(owned,'channel.json'),JSON.stringify({channel,version:pins.version}));
  
  for(const [source,file]of [['bootstrap.mjs','bootstrap.cjs'],['runtime.mjs','runtime.cjs']])await esbuild.build({entryPoints:[path.join(home,'native',source)],outfile:path.join(owned,file),bundle:true,platform:'node',format:'cjs',target:'node22',external:['electron','electron/renderer'],legalComments:'inline'});

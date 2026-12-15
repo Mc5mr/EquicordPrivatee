@@ -19,3 +19,19 @@ test('concurrent main/Second initialization preserves one encrypted proof key an
   const next=await initializeSharedIdentity({directory,secureStorage,device:'device'});assert.equal(next.store.read().license,'one-license');assert.equal(next.identity.publicKey,first.identity.publicKey);assert.ok(!next.store.read().privateKey.includes('BEGIN PRIVATE KEY'));
  }finally{fs.rmSync(directory,{recursive:true,force:true});}
 });
+import {fromCore} from '../native/companion.mjs';
+test('each installed launcher is discovered without registration, never via a sibling or stale package',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'kyve-مسار مختلف-'));
+ try{
+  for(const id of ['stable','second']){
+   const info=channelInfo(id),folder=path.join(root,id),res=path.join(folder,'resources'),core=path.join(res,'artocord.asar');
+   fs.mkdirSync(res,{recursive:true});
+   fs.writeFileSync(path.join(res,'channel.json'),JSON.stringify({version:'166.0.0',channel:id}));
+   for(const filename of [core,path.join(res,'app.asar'),path.join(folder,info.executable)])fs.writeFileSync(filename,'fixture');
+   assert.equal(fromCore(id,core,'166.0.0').exe,path.join(folder,info.executable));
+   assert.equal(fromCore(info.sibling,core,'166.0.0'),undefined);
+   assert.equal(fromCore(id,core,'164.0.0'),undefined);
+   fs.unlinkSync(path.join(folder,info.executable));assert.equal(fromCore(id,core,'166.0.0'),undefined);
+  }
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

@@ -14,36 +14,67 @@ m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
 const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحقق",available:"تحديث متاح",downloading:"جارٍ التحميل",ready:"جاهز للتثبيت",installing:"جارٍ التثبيت",current:"أنت على آخر إصدار",unpublished:"التحديث لم ينشر بعد",error:"تعذر التحديث"};
 function __acPanel(){
- if(!__acReady)return null;const React=__acReact,api=__acApi(),[state,setState]=React.useState({state:"idle",currentVersion:"166.0.0"} as any),[companion,setCompanion]=React.useState({state:"idle",name:"artocord 2"} as any),[message,setMessage]=React.useState("");
- React.useEffect(()=>{if(!api)return;void api.updateState().then(setState).catch((e:any)=>setMessage(e.message));void api.companionState().then(setCompanion).catch(()=>{});const off=api.onUpdate(setState),offCompanion=api.onCompanion(setCompanion);return()=>{off();offCompanion();};},[]);
- const run=async(action:string,second=false)=>{try{setMessage("");const value=await api[action]();if(value&&typeof value==='object')(second?setCompanion:setState)(value);}catch(e:any){setMessage(e.message);}};
- const busy=["checking","downloading","installing"].includes(state.state),secondBusy=["checking","downloading","installing"].includes(companion.state);
- const h=React.createElement,button=(title:string,action:string,disabled=false,second=false)=>h("button",{type:"button",disabled,className:"ac-native-button",onClick:()=>void run(action,second)},title);
- return h("section",{className:"ac-native-updater",dir:"rtl"},
-  h("h2",null,"Updater"),
-  h("p",{className:"ac-native-muted"},state.channel==="second"?"artocord 2":"artocord"),
-  h("div",{className:"ac-native-versions"},h("span",null,"الإصدار المثبّت: ",h("strong",null,state.currentVersion)),h("span",null,"آخر إصدار: ",h("strong",null,state.latestVersion||"—"))),
-  h("p",{role:"status"},__acTitles[state.state]||state.state),
-  state.state==="downloading"?h("progress",{max:100,value:state.progress||0}):null,
-  h("div",{className:"ac-native-actions"},button("التحقق من التحديثات","checkUpdate",busy),button(state.state==="ready"?"تثبيت وإعادة التشغيل":"تحديث وإعادة التشغيل","applyUpdate",!["available","ready"].includes(state.state))),
-  state.notes?h("p",{className:"ac-native-notes"},state.notes):null,
-  h("div",{className:"ac-native-companion"},h("h3",null,companion.name||"التطبيق الثاني"),h("p",null,"تطبيق مستقل بحساباته وإعداداته. نفس بلوقناتك واشتراك جهازك."),
-   companion.installed?h("p",null,"مثبّت · ",companion.installedVersion):h("p",null,__acTitles[companion.state]||"جاهز للتحميل"),
+ if(!__acReady)return null;
+ const React=__acReact,api=__acApi(),h=React.createElement;
+ const [state,setState]=React.useState({state:"idle",currentVersion:"166.0.0"} as any);
+ const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord 2"} as any);
+ const [message,setMessage]=React.useState("");
+ React.useEffect(()=>{
+  if(!api)return;
+  void api.updateState().then(setState).catch((e:any)=>setMessage(e.message));
+  void api.companionState().then(setCompanion).catch(()=>{});
+  const off=api.onUpdate(setState),offCompanion=api.onCompanion(setCompanion);
+  return()=>{off();offCompanion();};
+ },[]);
+ const run=async(action:string,second=false)=>{
+  try{setMessage("");const value=await api[action]();if(value&&typeof value==='object')(second?setCompanion:setState)(value);}
+  catch(e:any){setMessage(e.message);}
+ };
+ const busy=["checking","downloading","installing"].includes(state.state);
+ const otherBusy=["checking","downloading","installing"].includes(companion.state);
+ const canUpdate=state.state==="available"||state.state==="ready";
+ const button=(title:string,action:string,primary=false,second=false,disabled=false)=>
+  h("button",{type:"button",disabled,className:"ac-native-button"+(primary?" ac-primary":""),onClick:()=>void run(action,second)},title);
+ const status=__acTitles[state.state]||state.state;
+ const main=state.channel!=="second";
+ const mark=(primary:boolean)=>h("img",{src:"artocord://static/"+(primary?"stable":"second")+".png",width:44,height:44,alt:"",className:"ac-channel-icon",onError:(e:any)=>{e.currentTarget.hidden=true;}});
+ const otherAction=companion.state==="ready"?button("تثبيت النسخة","installCompanion",true,true)
+  :companion.state==="available"?button("تحميل "+companion.latestVersion,"downloadCompanion",true,true)
+  :button(otherBusy?__acTitles[companion.state]:"التحقق من التحديثات","checkCompanion",false,true,otherBusy);
+ return h("section",{className:"ac-native-updater ac-update-page",dir:"rtl"},
+  h("div",{className:"ac-channel-heading"},mark(main),
+   h("div",null,h("h2",{dir:"ltr"},main?"kyvecord":"kyvecord 2"),
+    h("p",{className:"ac-native-muted"},"نسختك الحالية ",h("bdi",null,state.currentVersion))),
+   h("span",{role:"status",className:"ac-status-tag","data-state":state.state},status)),
+  h("div",{className:"ac-release"},
+   h("h3",null,canUpdate?"جاهز للتحديث إلى ":state.state==="current"?"وش تغيّر في ":"آخر إصدار ",h("bdi",null,state.latestVersion||"—")),
+   state.notes?h("p",{className:"ac-native-notes"},state.notes):h("p",{className:"ac-native-muted"},"من هنا تحدّث التطبيق والبلوقنات مع بعض."),
+   state.state==="downloading"?h("progress",{max:100,value:state.progress||0}):null,
+   state.error||message?h("p",{role:"alert"},message||state.error):null,
+   h("div",{className:"ac-native-actions"},
+    canUpdate?button(state.state==="ready"?"تثبيت وإعادة التشغيل":"تحديث وإعادة التشغيل","applyUpdate",true):null,
+    button(busy?status:"التحقق من التحديثات","checkUpdate",!canUpdate,false,busy)),
+   canUpdate?h("p",{className:"ac-native-muted"},"بيُعاد تشغيل هذي النسخة فقط. حسابك وتفعيلك يبقون محفوظين."):null),
+  h("div",{className:"ac-native-companion"},
+   h("div",{className:"ac-channel-heading"},mark(!main),h("div",null,h("h3",{dir:"ltr"},companion.name),
+    h("p",{className:"ac-native-muted"},companion.installed?"مثبّتة · "+companion.installedVersion:"حساب ثاني بنفس الاشتراك"))),
+   h("p",null,"نفس البلوقنات، ولكل نسخة حسابها وإعداداتها."),
    companion.state==="downloading"?h("progress",{max:100,value:companion.progress||0}):null,
-   h("div",{className:"ac-native-actions"},companion.installed?button("فتح التطبيق الثاني","openCompanion",false,true):button("البحث عن التطبيق الثاني","checkCompanion",secondBusy,true),!companion.installed?button("تحميل التطبيق الثاني","downloadCompanion",companion.state!=="available",true):null,!companion.installed?button("تثبيت التطبيق الثاني","installCompanion",companion.state!=="ready",true):null),
-   companion.error?h("p",{role:"alert"},companion.error):null),
-  state.error||message?h("p",{role:"alert"},message||state.error):null
+   companion.error?h("p",{role:"alert"},companion.error):null,
+   companion.installed&&companion.state==="available"?h("p",{className:"ac-native-muted"},"اقفل هالنسخة قبل تثبيت تحديثها."):null,
+   companion.state==="current"?h("p",{role:"status"},"النسخة محدّثة."):null,
+   h("div",{className:"ac-native-actions"},companion.installed?button("فتح النسخة","openCompanion",false,true,otherBusy):null,otherAction))
  );
 }
 function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi()}):null;}
 function __acIcon(props:any){return __acReact?.createElement("svg",{...props,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8},__acReact.createElement("path",{d:"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M18 17a7 7 0 0 1-12 1l-2-3"}));}
 const __acPrior=__acPlugins.Mc5mrUpdates;
 __acPlugins.Mc5mrUpdates={
- ...(__acPrior??{}),name:"Mc5mrUpdates",required:true,enabledByDefault:true,hidden:true,description:"artocord application and plugin updates.",dependencies:["Settings"],
+ ...(__acPrior??{}),name:"Mc5mrUpdates",required:true,enabledByDefault:true,hidden:true,description:"kyvecord application and plugin updates.",dependencies:["Settings"],
  settingsAboutComponent:__acPanel,
  start(){
   const settings=__acPlugins.Settings;if(!settings)return;
-  const entry={key:"artocord_updater",title:"Updater",Component:__acPanel,Icon:__acIcon},desktop={key:"artocord_settings",title:"artocord Settings",Component:__acDesktopPanel,Icon:__acIcon};
+  const entry={key:"artocord_updater",title:"Updater",Component:__acPanel,Icon:__acIcon},desktop={key:"artocord_settings",title:"kyvecord Settings",Component:__acDesktopPanel,Icon:__acIcon};
   if(typeof settings.buildLayout==="function"){
    const original=settings.buildLayout;settings.buildLayout=function(...args:any[]){
     const layout=original.apply(this,args);if(!Array.isArray(layout))return layout;
@@ -52,7 +83,7 @@ __acPlugins.Mc5mrUpdates={
     return layout;
    };
   }else{settings.customEntries??=[];if(!settings.customEntries.some((value:any)=>value.key===entry.key))settings.customEntries.push(entry);if(!settings.customEntries.some((value:any)=>value.key===desktop.key))settings.customEntries.push(desktop);}
-  const api=__acApi();if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"artocord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
+  const api=__acApi();if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
  },
  stop(){}
 };
