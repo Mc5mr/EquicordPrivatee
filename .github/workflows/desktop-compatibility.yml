@@ -1,0 +1,43 @@
+name: Windows desktop compatibility check
+on:
+  push:
+    branches: [codex/artocord162-native]
+    paths: ['.github/workflows/desktop-compatibility.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: artocord
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Desktop unit tests
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Validate the pinned Windows host with Authenticode
+        shell: pwsh
+        run: |
+          $pin = (Get-Content artocord/native/runtime-pins.json -Raw | ConvertFrom-Json).hosts.stable
+          $dir = Join-Path $env:RUNNER_TEMP 'host-check'
+          New-Item -ItemType Directory $dir | Out-Null
+          $file = Join-Path $dir 'DiscordSetup.exe'
+          if ($pin.url -notmatch '^https://stable\.dl2\.discordapp\.net/distro/app/stable/win/x64/[0-9.]+/DiscordSetup.exe$') { throw 'Invalid URL' }
+          Invoke-WebRequest -Uri $pin.url -OutFile $file -MaximumRedirection 0
+          if ((Get-FileHash -LiteralPath $file).Hash -ne $pin.sha256) { throw 'Digest mismatch' }
+          $auth = Get-AuthenticodeSignature -LiteralPath $file
+          if ($auth.Status -ne 'Valid' -or $auth.SignerCertificate.Subject -notmatch 'CN="?Discord Inc\.') { throw 'Invalid publisher' }
+          Write-Output "Verified $($pin.version) $($auth.SignerCertificate.Subject)"
+          $current = curl.exe --silent --head --location --max-redirs 3 --proto '=https' --output NUL --write-out '%{url_effective}' 'https://discord.com/api/download?platform=win&arch=x64'
+          Write-Output ([uri]$current).AbsolutePath
+          "Verified $($pin.version)" | Out-File -Encoding utf8 'compatibility.txt'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-compatibility
+          path: compatibility.txt
+          retention-days: 1
