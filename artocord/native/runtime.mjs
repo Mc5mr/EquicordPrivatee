@@ -110,11 +110,12 @@ export async function startArtocord(options) {
     handler('install-update', e => isLicensed()&&(ownDiscord(e)||allowedWindow(e, updaterWindow, 'updater')), () => updates.install());
     handler('apply-update',e=>isLicensed()&&(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater')),async()=>{if(updates.snapshot().state==='available')await updates.downloadUpdate();if(updates.snapshot().state==='ready')await updates.install();return updates.snapshot();});
     const desktopGuard=e=>isLicensed()&&ownDiscord(e),desktop=()=>{if(!globalThis.__ARTOCORD_DESKTOP)throw Error('Desktop settings are unavailable in this window');return globalThis.__ARTOCORD_DESKTOP;};
-    handler('sample-plugins',desktopGuard,async event=>{
+    ipcMain.handle('artocord:sample-plugins',async event=>{
+        if(!desktopGuard(event))throw Error('Access denied');
         try{return await samplePlugins(event.sender,()=>JSON.parse(readFileSync(join(__dirname,'plugin-offsets.json'),'utf8')),async()=>{
             const answer=await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender),{type:'question',title:CHANNEL.name,message:'نقيس نشاط البلوقنات لمدة ١٥ ثانية؟',detail:'بنأخذ عيّنة محلية من الذاكرة الجديدة في هالنافذة. ما نرسل بيانات ولا نحفظ محتوى المحادثات. استخدم التطبيق كالمعتاد وارجع هنا للنتيجة.',buttons:['ابدأ القياس','إلغاء'],defaultId:0,cancelId:1});
             return answer.response===0&&desktopGuard(event);
-        });}catch{return {error:true};}
+        });}catch(error){console.warn('kyvecord sampling unavailable:',error.name);return {error:true};}
     });
     handler('memory',desktopGuard,()=>memorySnapshot(app.getAppMetrics()));
     handler('desktop-settings',desktopGuard,()=>desktop().snapshot());handler('set-desktop-settings',desktopGuard,patch=>desktop().update(patch));handler('set-auto-start',desktopGuard,enabled=>desktop().setAutoStart(enabled));handler('restart-desktop',desktopGuard,()=>desktop().restart());handler('open-settings-folder',desktopGuard,()=>desktop().openFolder());

@@ -44,6 +44,7 @@ try{
    assert.ok(count>250);
    const sample=await page.evaluate('window.ArtocordNative.samplePlugins()');
    console.log('KYVECORD_RENDERER_ALLOCATION_SAMPLE',JSON.stringify(sample));
+   if(!sample||!Array.isArray(sample.plugins))console.error('KYVECORD_SAMPLE_DIAGNOSTIC',output.slice(-1800));
    assert.ok(sample&&Array.isArray(sample.plugins)&&typeof sample.all==='number');
    result.samplingChecked=true;
   }
