@@ -5,7 +5,7 @@ const titles = { idle: 'جاهز للتحقق من التحديثات', checking
 const details = { unpublished: 'سيظهر أول تحديث هنا بمجرد نشره. تقدر تتحقق مرة ثانية في أي وقت.', available: 'اضغط تحديث وإعادة التشغيل. يبقى اشتراكك وإعداداتك محفوظين.', ready: 'اكتمل التحميل والتحقق. التثبيت يحتفظ بتفعيلك وإعداداتك.', downloading: 'تقدر تتابع استخدام التطبيق أثناء التحميل.', current: 'ما فيه تحديث أحدث متاح حاليًا.' };
 function render(s) {
  document.querySelector('.ac-updater').dataset.state = s.state;
- $('app-name').textContent=s.channel==='second'?'kyvecord 2':'kyvecord';
+ $('app-name').textContent='kyvecord';
  $('current').textContent=s.currentVersion || '—'; $('latest').textContent=s.latestVersion || '—';
  $('latest-note').textContent=s.latestVersion ? 'تم التحقق من الإصدار' : 'يتحدث بعد التحقق';
  $('notes').textContent=s.notes || ''; $('notes').hidden=!s.notes; $('empty-notes').hidden=!!s.notes;
@@ -24,12 +24,12 @@ if(api) { api.onUpdate(render); api.updateState().then(render).catch(error=>{$('
 else { $('check').disabled=true; $('detail').textContent='تعذر الوصول إلى خدمة التحديث داخل التطبيق.'; }
 
 function renderCompanion(s){
- $('companion-name').textContent=s.name||'التطبيق الثاني';
+ $('companion-name').textContent='kyvecord · '+(s.channel==='stable'?'الرئيسية':'الثانية');
  $('companion-status').textContent=s.error||(s.installed?'مثبّت · '+s.installedVersion:titles[s.state]||titles.idle);
  const busy=['checking','downloading','installing'].includes(s.state);
- $('companion-check').hidden=!!s.installed;$('companion-check').disabled=busy;
- $('companion-download').hidden=!!s.installed;$('companion-download').disabled=s.state!=='available';
- $('companion-install').hidden=s.state!=='ready'||s.installed;$('companion-open').hidden=!s.installed;
+ $('companion-check').hidden=false;$('companion-check').disabled=busy;
+ $('companion-download').hidden=s.state!=='available';$('companion-download').disabled=s.state!=='available';
+ $('companion-install').hidden=s.state!=='ready';$('companion-open').hidden=!s.installed;
  $('companion-progress').hidden=s.state!=='downloading';$('companion-progress').value=s.progress||0;
 }
 if(api?.companionState){

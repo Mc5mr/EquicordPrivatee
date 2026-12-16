@@ -7,9 +7,16 @@ foreach($channel in @('stable','second')){
   $prefix=if($channel -eq 'stable'){'artocord-Setup-'}else{'artocord-Second-Setup-'}
   $exeName=if($channel -eq 'stable'){'artocord.exe'}else{'artocord-second.exe'}
   $installer=(Resolve-Path ('native-release/'+$prefix+$version+'.exe')).Path
-  $directory=Join-Path $env:LOCALAPPDATA ('Programs/artocord-native-ci-'+$channel)
+  $slot=if($channel -eq 'stable'){'Main'}else{'Second'}
+  $directory=Join-Path $env:LOCALAPPDATA ('Programs\KyvecordDesktop\'+$slot)
+  $legacy=Join-Path $env:LOCALAPPDATA ('Programs\old launcher '+$channel)
+  New-Item -Type Directory -Path ($legacy+'\resources') -Force | Out-Null
+  $sample=Join-Path $legacy 'resources\artocord.asar'
+  Set-Content -LiteralPath $sample -Value 'existing launcher'
+  $lock=[IO.File]::Open($sample,'Open','Read','None')
+  try {
   foreach($pass in 1..2){
-    $process=Start-Process -FilePath $installer -ArgumentList @('/S',('/D='+$directory)) -PassThru -Wait -WindowStyle Hidden
+    $process=Start-Process -FilePath $installer -ArgumentList @('/S',('/D='+$legacy)) -PassThru -Wait -WindowStyle Hidden
     if($process.ExitCode -ne 0){throw "Installer failed: $channel $pass $($process.ExitCode)"}
     $exe=Join-Path $directory $exeName
     if(!(Test-Path -LiteralPath $exe)){throw 'Installed launcher missing'}
@@ -19,15 +26,17 @@ foreach($channel in @('stable','second')){
     $registry=Get-ItemProperty ('HKCU:\Software\artocord\Channels\'+$channel)
     if($registry.InstallDir -ne $directory -or $registry.Version -ne $version){throw 'Companion registration missing'}
   }
-  $shortcutName=if($channel -eq 'stable'){'kyvecord'}else{'kyvecord 2'}
+  } finally { $lock.Dispose() }
+  if ((Get-Content -LiteralPath $sample) -ne 'existing launcher') { throw 'Legacy install changed' }
+  $shortcutName=if($channel -eq 'stable'){'kyvecord'}else{'kyvecord (2)'}
   $shortcut=Join-Path ([Environment]::GetFolderPath('Desktop')) ($shortcutName+'.lnk')
   if(!(Test-Path $shortcut)){throw 'Independent desktop shortcut missing'}
   $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
   if($link.TargetPath -ne $exe){throw 'Desktop shortcut points to another app'}
   $folder=(New-Object -ComObject Shell.Application).NameSpace((Split-Path $shortcut));$item=$folder.ParseName((Split-Path $shortcut -Leaf));$aumi=$item.ExtendedProperty('System.AppUserModel.ID')
-  $expected=if($channel -eq 'stable'){'com.mc5mr.artocord'}else{'com.mc5mr.artocord.second'}
+  $expected=if($channel -eq 'stable'){'com.mc5mr.kyvecord.main'}else{'com.mc5mr.kyvecord.second'}
   if($aumi -ne $expected){throw ('Shortcut application identity mismatch: '+$aumi)}
-  $records+=@{channel=$channel;install='passed';repair='passed';registry='passed';shortcut='passed';appId=$aumi;version=$version}
+  $records+=@{legacyLocked='unchanged';channel=$channel;install='passed';repair='passed';registry='passed';shortcut='passed';appId=$aumi;version=$version}
 }
 if($proofBefore -and ((Get-FileHash $activation -Algorithm SHA256).Hash -ne $proofBefore)){throw 'Installer changed the saved device activation'}
 $records|ConvertTo-Json -Depth 5|Set-Content native-release/artocord-installer-smoke.json -Encoding utf8

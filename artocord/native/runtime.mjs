@@ -11,8 +11,10 @@ import {sharedActivationStore,initializeSharedIdentity}from './shared-activation
 import {proofStorage}from './secure-storage.mjs';
 import {installedCompanion,openCompanion}from './companion.mjs';
 import {launchUpdateInstaller}from './update-handoff.mjs';
+import {setVoicePreference}from './first-voice.mjs';
 import {bundledPurify} from './bundled-purify.mjs';
 import {stageVoice,voiceStatus} from './voice-install.mjs';
+import {startupUpdate,activeHost} from './startup-update.mjs';
 import {samplePlugins}from './allocation-report.mjs';
 import {memorySnapshot}from './memory.mjs';
 import { discoverService } from '../common/service-discovery.mjs';
@@ -28,6 +30,7 @@ const TRUST = JSON.parse(readFileSync(join(STATIC, 'trust.json'), 'utf8'));
 const STORAGE = join(app.getPath('userData'), 'activation.json');
 let client, licenseWindow, updaterWindow, onReady, refreshTimer, expiryTimer, started = false;
 const verifiedActivationClosures=new WeakSet();
+let startupRender;
 let activationNotice = '';
 let updates,updateTimer,updateStartTimer;let defaultServer='http://127.0.0.1:17860';
 const network = (url,options={}) => {const target=new URL(String(url));if(client?.valid()&&client.envelope&&target.origin===defaultServer&&target.pathname.startsWith('/updates/')){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));options={...options,headers};}if(client?.valid()&&client.envelope&&defaultServer.startsWith('https:')&&target.origin==='https://github.com'&&/^\/Mc5mr\/EquicordPrivate\/releases\/download\/artocord-v\d+\/artocord-(?:Second-)?Setup-\d+\.\d+\.\d+\.exe$/.test(target.pathname)){const headers=new Headers(options.headers);headers.set('Authorization','Bearer '+Buffer.from(JSON.stringify(client.envelope)).toString('base64url'));return net.fetch(defaultServer+'/updates/'+target.pathname.split('/').pop(),{...options,headers});}return net.fetch(url,options);};
@@ -47,7 +50,15 @@ function ownDiscord(event) {
     try { return ['https://discord.com'].includes(new URL(event.senderFrame.url).origin); } catch { return false; }
 }
 function handler(name, guard, fn) { ipcMain.handle('artocord:' + name, (event, ...args) => { if (!guard(event)) throw Error('Access denied'); return fn(...args); }); }
-function publishUpdate(update) { for (const window of BrowserWindow.getAllWindows()) { if (window === updaterWindow) { window.webContents.send('artocord:update', update); continue; } try { if (['discord.com'].includes(new URL(window.webContents.getURL()).hostname)) window.webContents.send('artocord:update', update); } catch {} } }
+function publishUpdate(update) {
+    if(startupRender && update.state==='downloading')startupRender({step:'update',percent:update.progress});
+ for (const window of BrowserWindow.getAllWindows()) { if (window === updaterWindow) { window.webContents.send('artocord:update', update); continue; } try { if (['discord.com'].includes(new URL(window.webContents.getURL()).hostname)) window.webContents.send('artocord:update', update); } catch {} } }
+let discordUpdate={available:false};
+export function hostReady(version){
+ if(!/^\d+\.\d+\.\d+$/.test(version)||version===app.getVersion())return;
+ discordUpdate={available:true,version};
+ publishDiscordUpdate(discordUpdate);
+}
 function publishDiscordUpdate(state){for(const win of BrowserWindow.getAllWindows()){if(win===updaterWindow){win.webContents.send('artocord:discord-update',state);continue;}try{if(['discord.com'].includes(new URL(win.webContents.getURL()).hostname))win.webContents.send('artocord:discord-update',state);}catch{}}}
 async function checkBackgroundUpdates(){if(!isLicensed())return;if(['idle','current','unpublished','error'].includes(updates.snapshot().state))await updates.check();}
 function windowOptions(title) { return { title:CHANNEL.name+' · '+title, width: 620, height: 650, minWidth: 480, minHeight: 500, autoHideMenuBar: true, icon: join(STATIC, 'icon.ico'), backgroundColor: '#0d1015', webPreferences: { preload: join(__dirname, 'artocordPreload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } }; }
@@ -76,13 +87,19 @@ function arm() {
 }
 async function unlocked() {
     arm();
+    if (startupRender) {
+        const render=startupRender;
+        try {
+            if(await startupUpdate({manager:updates,cache:updates.directory,running:()=>activeHost(NATIVE.runtimeRoot),licensed:isLicensed,render}))return;
+        } finally {startupRender=undefined;}
+    }
     try { await onReady(); }
     catch (error) { lock('تعذر فتح نافذة kyvecord: ' + error.message); throw error; }
     if (licenseWindow && !licenseWindow.isDestroyed()) {verifiedActivationClosures.add(licenseWindow);licenseWindow.close();}
     if(!updateTimer){updateStartTimer=setTimeout(()=>void checkBackgroundUpdates(),45000);updateTimer=setInterval(()=>void checkBackgroundUpdates(),15*60000);updateTimer.unref?.();}
 }
 export async function startArtocord(options) {
-    if (started) return; started = true; onReady = options.onReady;
+    if (started) return; started = true; onReady = options.onReady; startupRender=options.startupRender;
     const discoveryFile=join(app.getPath('userData'),'service-discovery.json');let cached;try{cached=JSON.parse(readFileSync(discoveryFile,'utf8'));}catch{}
     let bundled;try{bundled=JSON.parse(readFileSync(join(STATIC,'service-discovery.json'),'utf8'));}catch{}
     try{const saved=storageRead();if(saved?.server)defaultServer=serviceOrigin(saved.server);}catch{}
@@ -92,7 +109,7 @@ export async function startArtocord(options) {
         directory: join(app.getPath('userData'), 'updates'), fetch: network, notify: publishUpdate,
         launch: async file => {
             const installed=installedCompanion(CHANNEL.id,join(__dirname,'..'),NATIVE.version);if(!installed)throw Error('ما لقينا مشغّل النسخة الحالية. افتحها من اختصار سطح المكتب وأعد المحاولة.');
-            await launchUpdateInstaller({file,installationDirectory:join(installed.exe,'..'),directory:join(app.getPath('userData'),'updates'),parentPid:process.pid,helperSource:join(STATIC,'update-helper.exe')});
+            await launchUpdateInstaller({file,sha256:updates.manifest.asset.sha256,installationDirectory:join(installed.exe,'..'),directory:join(app.getPath('userData'),'updates'),parentPid:process.pid,helperSource:join(STATIC,'update-helper.exe')});
         }, quit: () => app.quit()
     });
 
@@ -119,13 +136,13 @@ export async function startArtocord(options) {
     });
     handler('memory',desktopGuard,()=>memorySnapshot(app.getAppMetrics()));
     handler('desktop-settings',desktopGuard,()=>desktop().snapshot());handler('set-desktop-settings',desktopGuard,patch=>desktop().update(patch));handler('set-auto-start',desktopGuard,enabled=>desktop().setAutoStart(enabled));handler('restart-desktop',desktopGuard,()=>desktop().restart());handler('open-settings-folder',desktopGuard,()=>desktop().openFolder());
-    handler('discord-update-state',e=>ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'),()=>({available:false}));
-    handler('apply-discord-update',e=>(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'))&&isLicensed(),()=>{app.relaunch();app.quit();return true;});
+    handler('discord-update-state',e=>ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'),()=>discordUpdate);
+    handler('apply-discord-update',e=>(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'))&&isLicensed(),()=>{if(!discordUpdate.available)return false;globalThis.__ARTOCORD_DESKTOP?.restart();return true;});
     const companionGuard=e=>isLicensed()&&(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'));
     handler('companion-state',companionGuard,()=>companionState());
     handler('check-companion',companionGuard,async()=>{const manager=await companionManager();await manager.check();return companionState();});
     handler('download-companion',companionGuard,async()=>{const manager=await companionManager();if(manager.snapshot().state!=='available')await manager.check();if(manager.snapshot().state==='available')await manager.downloadUpdate();return companionState();});
-    handler('install-companion',companionGuard,async()=>{const manager=await companionManager();await manager.install();return companionState();});
+    handler('install-companion',companionGuard,async()=>{const manager=await companionManager();await manager.install();if(manager.snapshot().state==='installing')manager.set({state:'current',progress:100});return companionState();});
     handler('open-companion',companionGuard,()=>openCompanion(COMPANION.id));
     handler('native-runtime-root',e=>ownDiscord(e)&&isLicensed(),()=>NATIVE.runtimeRoot);
     const stereo=()=>require(join(__dirname,'..','prod-stereo.cjs')),stereoGuard=e=>ownDiscord(e)&&isLicensed();
@@ -167,6 +184,7 @@ export async function startArtocord(options) {
                 throw Error('تغيّر مسار الصوت. اضغط Refresh ثم حاول مجددًا.');
             const source=action==='patch'?bundledPurify(join(__dirname,'..')):undefined;
             stageVoice(NATIVE.runtimeRoot,own.voice,action,source);
+            try{setVoicePreference(NATIVE.profileDirectory,action==='patch'?'purify':'stock');}catch{}
             setTimeout(()=>desktop().restart(),350);
             return {success:true,message:'سيُعاد تشغيل التطبيق لتبديل ملفات الصوت.'};
         }catch(error){return {success:false,message:error.message};}
@@ -193,8 +211,10 @@ async function companionManager(){
  if(companionUpdates)return companionUpdates;
  const installed=installedCompanion(COMPANION.id);
  companionUpdates=new UpdateManager({version:installed?.version??'0.0.0',channel:COMPANION.id,publicKey:TRUST.updatePublicKey,feed:defaultServer+'/updates/'+COMPANION.id+'.json',directory:join(app.getPath('userData'),'updates',COMPANION.id),fetch:network,
-  notify:()=>{const state={...companionUpdates.snapshot(),name:COMPANION.name,installed:!!installed,installedVersion:installed?.version??''};for(const win of BrowserWindow.getAllWindows())if(!win.isDestroyed())win.webContents.send('artocord:companion',state);},
-  launch:async file=>{const child=spawn(file,['/S','--force-run'],{stdio:'ignore',windowsHide:true});await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(Error('تعذر تثبيت التطبيق الثاني. رمز الخروج: '+code)));});const installed=installedCompanion(COMPANION.id);if(!installed)throw Error('اكتمل المثبت لكن لم يتم العثور على التطبيق الثاني.');companionUpdates.set({state:'current',currentVersion:installed.version,latestVersion:installed.version,progress:100,error:''});},quit:()=>{}
+  notify:()=>{const state=companionState();for(const win of BrowserWindow.getAllWindows())if(!win.isDestroyed())win.webContents.send('artocord:companion',state);},
+  launch:async file=>{
+    if(activeHost(join(NATIVE.runtimeRoot,'..','..',COMPANION.id,'Discord')))throw Error('اقفل النسخة اللي بتحدّثها من جنب الساعة ثم جرّب مرة ثانية.');
+    const child=spawn(file,['/S','--force-run'],{stdio:'ignore',windowsHide:true});await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(Error(code===2?'تعذّر استبدال ملفات النسخة. اقفلها من جنب الساعة وحاول مرة ثانية.':'ما اكتمل التثبيت. رمز الخطأ '+code)));});const installed=installedCompanion(COMPANION.id);if(!installed||installed.version!==companionUpdates.snapshot().latestVersion)throw Error('المثبّت انتهى لكن الإصدار الجديد ما ظهر.');companionUpdates.set({currentVersion:installed.version,error:''});},quit:()=>{}
  });
  return companionUpdates;
 }

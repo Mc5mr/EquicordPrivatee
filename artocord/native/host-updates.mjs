@@ -4,7 +4,7 @@
  * its own isolated runtime directory.
  */
 import Module from 'node:module';import fs from './runtime-fs.mjs';import path from 'node:path';import {injectHost}from './host-manager.mjs';import {channelInfo}from './channels.mjs';
-export function retainNativeUpdates({root,channel,coreArchive}){
+export function retainNativeUpdates({root,channel,coreArchive,onUpdate=()=>{}}){
  const info=channelInfo(channel),attached=new WeakSet();let updater;
  function retain(){try{
   if(!updater)return;const versions=updater.queryCurrentVersionsSync?.(),numbers=versions?.current_host??updater.committedHostVersion;
@@ -13,9 +13,9 @@ export function retainNativeUpdates({root,channel,coreArchive}){
   if(!relative||path.isAbsolute(relative)||relative.split(path.sep).includes('..'))throw Error('Native update target is outside this artocord app');
   const host={directory,exe:path.join(directory,info.discordExecutable),resource:path.join(directory,'resources'),version:numbers.join('.')};
   if(!fs.existsSync(host.exe)||!fs.existsSync(path.join(host.resource,'app.asar'))&&!fs.existsSync(path.join(host.resource,'_app.asar')))return;
-  injectHost({root,host,coreArchive});fs.writeFileSync(path.join(root,'artocord-managed-host.json'),JSON.stringify({channel,directory:relative,version:host.version}));
+  injectHost({root,host,coreArchive});fs.writeFileSync(path.join(root,'artocord-managed-host.json'),JSON.stringify({channel,directory:relative,version:host.version}));return host.version;
  }catch(error){console.error('artocord native update retention:',error.message);}}
- function attach(value){if(!value||attached.has(value))return;attached.add(value);updater=value;value.on?.('host-updated',retain);
+ function attach(value){if(!value||attached.has(value))return;attached.add(value);updater=value;value.on?.('host-updated',()=>{const ready=retain();if(ready)onUpdate(ready);});
   for(const method of ['startCurrentVersionSync','startCurrentVersion']){const original=value[method];if(typeof original!=='function')continue;value[method]=function(...args){retain();const result=original.apply(this,args);if(result?.then)return result.then(value=>{retain();return value;});retain();return result;};}
   retain();
  }

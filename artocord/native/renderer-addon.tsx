@@ -22,15 +22,18 @@ const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحق
 function __acPanel(){
  if(!__acReady)return null;
  const React=__acReact,api=__acApi(),h=React.createElement;
- const [state,setState]=React.useState({state:"idle",currentVersion:"166.0.0"} as any);
- const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord 2"} as any);
+ const [state,setState]=React.useState({state:"idle",currentVersion:"167.0.0"} as any);
+ const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord"} as any);
+ const [host,setHost]=React.useState({available:false,version:""});
  const [message,setMessage]=React.useState("");
  React.useEffect(()=>{
   if(!api)return;
   void api.updateState().then(setState).catch((e:any)=>setMessage(e.message));
   void api.companionState().then(setCompanion).catch(()=>{});
+  void api.discordUpdate().then(setHost).catch(()=>{});
+  const offHost=api.onDiscordUpdate(setHost);
   const off=api.onUpdate(setState),offCompanion=api.onCompanion(setCompanion);
-  return()=>{off();offCompanion();};
+  return()=>{off();offCompanion();offHost();};
  },[]);
  const run=async(action:string,second=false)=>{
   try{setMessage("");const value=await api[action]();if(value&&typeof value==='object')(second?setCompanion:setState)(value);}
@@ -44,13 +47,13 @@ function __acPanel(){
  const status=__acTitles[state.state]||state.state;
  const main=state.channel!=="second";
  const mark=(primary:boolean)=>h("img",{src:"artocord://static/"+(primary?"stable":"second")+".png",width:44,height:44,alt:"",className:"ac-channel-icon",onError:(e:any)=>{e.currentTarget.hidden=true;}});
- const otherAction=companion.state==="ready"?button("تثبيت النسخة","installCompanion",true,true)
+ const otherAction=companion.state==="ready"?button(main?"تثبيت الثانية":"تثبيت الرئيسية","installCompanion",true,true)
   :companion.state==="available"?button("تحميل "+companion.latestVersion,"downloadCompanion",true,true)
   :button(otherBusy?__acTitles[companion.state]:"التحقق من التحديثات","checkCompanion",false,true,otherBusy);
  return h("section",{className:"ac-native-updater ac-update-page",dir:"rtl"},
   h("div",{className:"ac-channel-heading"},mark(main),
-   h("div",null,h("h2",{dir:"ltr"},main?"kyvecord":"kyvecord 2"),
-    h("p",{className:"ac-native-muted"},"نسختك الحالية ",h("bdi",null,state.currentVersion))),
+   h("div",null,h("h2",{dir:"ltr"},"kyvecord"),
+    h("p",{className:"ac-native-muted"},main?"الرئيسية · ":"الثانية · ",h("bdi",null,state.currentVersion))),
    h("span",{role:"status",className:"ac-status-tag","data-state":state.state},status)),
   h("div",{className:"ac-release"},
    h("h3",null,canUpdate?"جاهز للتحديث إلى ":state.state==="current"?"وش تغيّر في ":"آخر إصدار ",h("bdi",null,state.latestVersion||"—")),
@@ -61,9 +64,13 @@ function __acPanel(){
     canUpdate?button(state.state==="ready"?"تثبيت وإعادة التشغيل":"تحديث وإعادة التشغيل","applyUpdate",true):null,
     button(busy?status:"التحقق من التحديثات","checkUpdate",!canUpdate,false,busy)),
    canUpdate?h("p",{className:"ac-native-muted"},"بيُعاد تشغيل هذي النسخة فقط. حسابك وتفعيلك يبقون محفوظين."):null),
+  host.available?h("div",{className:"ac-release"},
+   h("h3",null,"تحديث Discord جاهز · ",h("bdi",null,host.version)),
+   h("p",{className:"ac-native-muted"},"إذا كنت في مكالمة، انتظر لين تخلصها."),
+   button("إعادة التشغيل","applyDiscordUpdate",false,false,busy)):null,
   h("div",{className:"ac-native-companion"},
    h("div",{className:"ac-channel-heading"},mark(!main),h("div",null,h("h3",{dir:"ltr"},companion.name),
-    h("p",{className:"ac-native-muted"},companion.installed?"مثبّتة · "+companion.installedVersion:"حساب ثاني بنفس الاشتراك"))),
+    h("p",{className:"ac-native-muted"},main?"الثانية · ":"الرئيسية · ",companion.installed?companion.installedVersion:"بنفس اشتراكك"))),
    h("p",null,"نفس البلوقنات، ولكل نسخة حسابها وإعداداتها."),
    companion.state==="downloading"?h("progress",{max:100,value:companion.progress||0}):null,
    companion.error?h("p",{role:"alert"},companion.error):null,
@@ -94,7 +101,9 @@ __acPlugins.Mc5mrUpdates={
     return layout;
    };
   }else{settings.customEntries??=[];if(!settings.customEntries.some((value:any)=>value.key===entry.key))settings.customEntries.push(entry);if(!settings.customEntries.some((value:any)=>value.key===desktop.key))settings.customEntries.push(desktop);}
-  const api=__acApi();if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
+  const api=__acApi();
+  if(api?.onDiscordUpdate)api.onDiscordUpdate((state:any)=>{if(state.available)try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"تحديث Discord جاهز. يشتغل مع الفتحة الجاية.",onClick:()=>api.openUpdater()});}catch{}});
+  if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
  },
  stop(){__acRunning=false;__acMic.enable(false);}
 };

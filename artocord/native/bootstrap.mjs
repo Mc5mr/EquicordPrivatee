@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,protocol,net}from 'electron';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL}from 'node:url';
+import {markHost} from './startup-update.mjs';
+import {prepareSettings} from './boot-settings.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {restoreNativeSettings}from './migration.mjs';
 import {findHost,injectHost}from './host-manager.mjs';
 import {retainNativeUpdates}from './host-updates.mjs';
@@ -13,16 +15,18 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  const originalSetName=app.setName.bind(app);app.setName=()=>originalSetName(selected.name);
  const originalModel=app.setAppUserModelId?.bind(app);if(originalModel)app.setAppUserModelId=()=>originalModel(selected.appId);
  if(!app.requestSingleInstanceLock()){app.quit();return;}
+ markHost(app,paths.runtime);
  // Release the lock while quitting, before the vendor updater starts the
  // next process. Without this the new host can be treated as a second click.
  app.once('will-quit',()=>{if(app.hasSingleInstanceLock())app.releaseSingleInstanceLock();});
  const originalLock=app.requestSingleInstanceLock.bind(app);app.requestSingleInstanceLock=data=>app.hasSingleInstanceLock()||originalLock(data);
  try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
- {const file=path.join(paths.profile,'settings/settings.json'),saved=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{plugins:{}};if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(saved,null,2));}}
+ try{prepareSettings(path.join(paths.profile,'settings/settings.json'));}
+ catch(error){console.error('Settings startup',error.code);require('electron').dialog.showErrorBox('kyvecord','تعذّر حفظ الإعدادات. تأكد إن قرص البيانات متصل وفيه مساحة.');app.exit(1);return;}
  protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
  try{globalThis.__ARTOCORD_DESKTOP=installDesktopControls({electron:require('electron'),profile:paths.profile,appData,channel,version,coreDirectory});}catch(error){console.error('Native bootstrap failure:',error.stack);app.exit(1);return;}
  const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false,accountOpened=false;
- const retainHost=retainNativeUpdates({root:paths.runtime,channel,coreArchive:coreDirectory});app.on('before-quit',retainHost);
+ const retainHost=retainNativeUpdates({root:paths.runtime,channel,coreArchive:coreDirectory,onUpdate:runtime.hostReady});app.on('before-quit',retainHost);
  app.on('before-quit',()=>{try{const host=findHost(paths.runtime,channel);if(host)injectHost({root:paths.runtime,host,coreArchive:coreDirectory});}catch(error){console.error('artocord host update handoff:',error.message);}});
  const emit=app.emit;app.emit=function(name,...args){if(name==='window-all-closed'&&!accountOpened)return false;return emit.call(this,name,...args);};
  const accountReady=()=>{accountOpened=true;fs.writeFileSync(path.join(paths.runtime,'artocord-host-ready.json'),JSON.stringify({channel,hostVersion:app.getVersion()}));};

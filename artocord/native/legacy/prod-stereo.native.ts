@@ -121,7 +121,7 @@ function directory(path: string) {
 
 function roots() {
     const local = process.env.LOCALAPPDATA || dirname(dirname(dirname(process.execPath)));
-    const result = [{ id: "artocord", name: globalThis.__ARTOCORD_NATIVE.channel === "second" ? "kyvecord 2" : "kyvecord", root: globalThis.__ARTOCORD_NATIVE.runtimeRoot }];
+    const result = [{ id: "artocord", name: "kyvecord", root: globalThis.__ARTOCORD_NATIVE.runtimeRoot }];
     if (!customRoot) {
         const saved = readJSON(join(hubRoot(), "selected-client.json"));
         if (saved && typeof saved === "object" && "root" in saved && typeof saved.root === "string" && names[basename(saved.root)]) {

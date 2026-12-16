@@ -19,12 +19,12 @@ export class UpdateManager {
         this.downloaded = this.manifest = undefined;
         if (file) await unlink(file).catch(() => {});
     }
-    async check() {
+    async check({timeout=15000}={}) {
         if (busy.has(this.value.state)) return this.snapshot();
         this.set({ state: 'checking', error: '', latestVersion: '', notes: '', progress: 0 });
         try {
             await this.discard();
-            const response = await this.fetch(this.feed, { redirect: 'error', signal: AbortSignal.timeout(15000), cache: 'no-store' });
+            const response = await this.fetch(this.feed, { redirect: 'error', signal: AbortSignal.timeout(timeout), cache: 'no-store' });
             if (response.status === 404) return this.set({ state: 'unpublished' });
             if (!response.ok) throw Error('تعذر الاتصال بخادم التحديث.');
             const text = await response.text();

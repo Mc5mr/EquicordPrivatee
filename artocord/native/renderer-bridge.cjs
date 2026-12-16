@@ -2,6 +2,9 @@
 var __acElectron=require('electron/renderer'),__acIpc=__acElectron.ipcRenderer,__acBridge=__acElectron.contextBridge;
 var __acListen=function(name,callback){var listener=function(_event,value){callback(value);};__acIpc.on(name,listener);return function(){__acIpc.removeListener(name,listener);};};
 __acBridge.exposeInMainWorld('ArtocordNative',{
+ discordUpdate:function(){return __acIpc.invoke('artocord:discord-update-state');},
+ onDiscordUpdate:function(callback){return __acListen('artocord:discord-update',callback);},
+ applyDiscordUpdate:function(){return __acIpc.invoke('artocord:apply-discord-update');},
  samplePlugins:function(){return __acIpc.invoke('artocord:sample-plugins');},
  memorySnapshot:function(){return __acIpc.invoke('artocord:memory');},
  applyUpdate:function(){return __acIpc.invoke('artocord:apply-update');},desktopSettings:function(){return __acIpc.invoke('artocord:desktop-settings');},setDesktopSettings:function(patch){return __acIpc.invoke('artocord:set-desktop-settings',patch);},setAutoStart:function(enabled){return __acIpc.invoke('artocord:set-auto-start',enabled);},restartDesktop:function(){return __acIpc.invoke('artocord:restart-desktop');},openSettingsFolder:function(){return __acIpc.invoke('artocord:open-settings-folder');},
