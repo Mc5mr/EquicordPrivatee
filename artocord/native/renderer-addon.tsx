@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {microphoneControl} from './raw-input.mjs';
 import voiceHub from './voice-hub/index';
 import {restoreSettingsLayout}from './settings-layout.mjs';
 import {DesktopSettings}from './desktop-settings';
@@ -12,6 +13,11 @@ Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freez
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
+const __acMic=microphoneControl(()=>({
+ MediaEngineStore:__acCommon.MediaEngineStore??e1n.Webpack.findStore?.('MediaEngineStore'),
+ UserStore:__acCommon.UserStore,FluxDispatcher:__acCommon.FluxDispatcher
+}));
+let __acRunning=false;
 const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحقق",available:"تحديث متاح",downloading:"جارٍ التحميل",ready:"جاهز للتثبيت",installing:"جارٍ التثبيت",current:"أنت على آخر إصدار",unpublished:"التحديث لم ينشر بعد",error:"تعذر التحديث"};
 function __acPanel(){
  if(!__acReady)return null;
@@ -66,13 +72,18 @@ function __acPanel(){
    h("div",{className:"ac-native-actions"},companion.installed?button("فتح النسخة","openCompanion",false,true,otherBusy):null,otherAction))
  );
 }
-function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi()}):null;}
+function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi(),mic:__acMic}):null;}
 function __acIcon(props:any){return __acReact?.createElement("svg",{...props,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8},__acReact.createElement("path",{d:"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M18 17a7 7 0 0 1-12 1l-2-3"}));}
 const __acPrior=__acPlugins.Mc5mrUpdates;
 __acPlugins.Mc5mrUpdates={
  ...(__acPrior??{}),name:"Mc5mrUpdates",required:true,enabledByDefault:true,hidden:true,description:"kyvecord application and plugin updates.",dependencies:["Settings"],
  settingsAboutComponent:__acPanel,
  start(){
+  __acRunning=true;
+  void m0.then(()=>{
+   if(__acRunning&&!location.pathname.startsWith('/popout'))
+    void __acMic.initialize(()=>__acApi()?.desktopSettings());
+  });
   const settings=__acPlugins.Settings;if(!settings)return;
   const entry={key:"artocord_updater",title:"Updater",Component:__acPanel,Icon:__acIcon},desktop={key:"artocord_settings",title:"kyvecord Settings",Component:__acDesktopPanel,Icon:__acIcon};
   if(typeof settings.buildLayout==="function"){
@@ -85,5 +96,5 @@ __acPlugins.Mc5mrUpdates={
   }else{settings.customEntries??=[];if(!settings.customEntries.some((value:any)=>value.key===entry.key))settings.customEntries.push(entry);if(!settings.customEntries.some((value:any)=>value.key===desktop.key))settings.customEntries.push(desktop);}
   const api=__acApi();if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
  },
- stop(){}
+ stop(){__acRunning=false;__acMic.enable(false);}
 };

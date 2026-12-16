@@ -1,13 +1,25 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {MemoryPanel}from './memory-panel';
-export function DesktopSettings({React,api}:any){
+const micStatus:Record<string,string>={
+ off:'خيارات الصوت في ديسكورد هي اللي تتحكم بالمايك.',
+ waiting:'ادخل روم صوتي عشان نقدر نتحقق من إعدادات المايك.',
+ confirmed:'المحرّك يعرض خيارات المعالجة الستة مقفلة.',
+ requested:'طلبنا إيقاف المعالجة. المحرّك ما يعرض حالة كل الخيارات.',
+ partial:'بعض الخيارات ما استجابت أو ما نقدر نقرأ حالتها. جرّب تطلع من الروم وترجع.',
+ unsupported:'هالإصدار ما يتيح لنا التحكم بمعالجة المايك.',
+ reconnect:'اطلع من الروم وارجع عشان تستعيد كل إعدادات ديسكورد.'
+};
+export function DesktopSettings({React,api,mic}:any){
+ const micState=React.useSyncExternalStore(mic.subscribe,mic.snapshot);
  const[state,setState]=React.useState(null),[error,setError]=React.useState('');React.useEffect(()=>{void api.desktopSettings().then(setState).catch((e:any)=>setError(e.message));},[]);
- const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');setState(await api.setDesktopSettings({[key]:value}));}catch(e:any){setError(e.message);}};
+ const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');const saved=await api.setDesktopSettings({[key]:value});setState(saved);if(key==='rawMicrophone')mic.enable(saved.values.rawMicrophone===true);}catch(e:any){setError(e.message);}};
  const toggle=(key:string,title:string,description='')=>h('div',{className:'ac-native-setting',key},h('div',null,h('strong',null,title),description?h('p',{className:'ac-native-muted'},description):null),h('button',{type:'button',role:'switch','aria-checked':!!state.values[key],className:'ac-native-switch',onClick:()=>void change(key,!state.values[key])},h('span')));
  const section=(title:string,...children:any[])=>h('section',{className:'ac-native-settings-section'},h('h3',null,title),...children);
  if(!state)return h('p',{role:'status'},error||'جارٍ تحميل إعدادات التطبيق…');
  return h('section',{className:'ac-native-updater',dir:'rtl'},h('h2',null,state.name+' Settings'),h('p',{className:'ac-native-muted'},'إعدادات هذا التطبيق مستقلة عن التطبيق الثاني.'),
  h(MemoryPanel,{React,api}),
+ section('المايك',toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
+  h('p',{role:'status',className:'ac-native-muted'},micStatus[micState])),
  section('بدء التشغيل والأداء',h('div',{className:'ac-native-setting'},h('strong',null,'التشغيل مع ويندوز'),h('button',{type:'button',role:'switch','aria-checked':state.autoStart,className:'ac-native-switch',onClick:()=>void api.setAutoStart(!state.autoStart).then(setState).catch((e:any)=>setError(e.message))},h('span'))),toggle('autoStartMinimized','بدء التشغيل مصغّرًا'),toggle('hardwareAcceleration','تسريع العتاد — Hardware Acceleration'),toggle('hardwareVideoAcceleration','فك ترميز الفيديو بالـGPU'),toggle('hardwareVideoEncoding','ترميز مشاركة الشاشة بالـGPU')),
  section('واجهة النافذة',toggle('nativeTitleBar','شريط عنوان النظام'),toggle('staticTitle','اسم ثابت للنافذة'),toggle('enableMenu','شريط القوائم'),toggle('enableShadow','ظل النافذة'),toggle('enableRoundedCorners','زوايا دائرية'),h('label',{className:'ac-native-setting'},'خلفية النافذة',h('select',{value:state.values.transparencyOption,onChange:(e:any)=>void change('transparencyOption',e.target.value)},...['none','mica','acrylic','tabbed'].map(value=>h('option',{value,key:value},value==='none'?'عادي':value))))),
  section('سلوك التطبيق',toggle('tray','أيقونة بجانب الساعة'),toggle('minimizeToTray','التصغير بجانب الساعة عند إغلاق النافذة'),toggle('clickTrayToShowHide','تبديل الإظهار والإخفاء بالنقر على الأيقونة'),toggle('disableMinSize','إلغاء الحد الأدنى لحجم النافذة'),toggle('disableSmoothScroll','تعطيل التمرير السلس'),toggle('middleClickAutoscroll','التمرير بزر الفأرة الأوسط')),
