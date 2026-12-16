@@ -13,6 +13,9 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  const originalSetName=app.setName.bind(app);app.setName=()=>originalSetName(selected.name);
  const originalModel=app.setAppUserModelId?.bind(app);if(originalModel)app.setAppUserModelId=()=>originalModel(selected.appId);
  if(!app.requestSingleInstanceLock()){app.quit();return;}
+ // Release the lock while quitting, before the vendor updater starts the
+ // next process. Without this the new host can be treated as a second click.
+ app.once('will-quit',()=>{if(app.hasSingleInstanceLock())app.releaseSingleInstanceLock();});
  const originalLock=app.requestSingleInstanceLock.bind(app);app.requestSingleInstanceLock=data=>app.hasSingleInstanceLock()||originalLock(data);
  try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
  {const file=path.join(paths.profile,'settings/settings.json'),saved=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{plugins:{}};if(saved.autoUpdate!==false){saved.autoUpdate=false;fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(saved,null,2));}}

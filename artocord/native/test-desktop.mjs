@@ -32,7 +32,7 @@ try{
    assert.ok(!(await targets(port)).some(value=>/^https:\/\/discord\.com\//.test(value.url)),'Discord account page loaded before activation');result.accountPageBlockedBeforeActivation=true;
    try{await page.evaluate('window.Artocord.activate('+JSON.stringify(config.publicUrl)+','+JSON.stringify(record.code)+')');}catch(error){if(!/target closed|evaluation timed out/.test(error.message)){console.error(output.slice(-18000));throw error;}}page.close();
   }
-  const target=await wait(async()=>{if(fatalOutput||child.exitCode!==null&&child.exitCode!==0)fatal('Native original process failed: '+output);return (await targets(port)).find(t=>/^https:\/\/discord\.com\//.test(t.url));},480000).catch(error=>{console.error(output.slice(-18000));throw error;});
+  const target=await wait(async()=>{if(fatalOutput||child.exitCode!==null&&child.exitCode!==0)fatal('Native original process failed: '+output);return (await targets(port)).find(t=>/^https:\/\/discord\.com\//.test(t.url));},180000).catch(error=>{console.error(output.slice(-18000));throw error;});
   const page=await connect(target);
   const details=await wait(()=>page.evaluate('typeof Vencord!=="undefined"&&Vencord.Plugins?.plugins&&({plugins:Object.keys(Vencord.Plugins.plugins),restoration:window.__ARTOCORD_PLUGIN_RESTORATION,native:!!window.DiscordNative?.nativeModules,ownerUpdater:!!window.ArtocordNative,href:location.href})'),60000);
   console.log('ARTOCORD_NATIVE_PLUGIN_DIAGNOSTIC',JSON.stringify({channel,total:details.plugins.length,restoration:!!details.restoration,voiceAndArea:details.plugins.filter(name=>/stereo|userarea|microphone|voicecard|screenshare/i.test(name))}));console.log('ARTOCORD_NATIVE_HELPER_KEYS',JSON.stringify(await page.evaluate('({helpers:Object.keys(VencordNative.pluginHelpers),settings:Object.keys(Vencord.Plugins.plugins.Settings),entries:Vencord.Plugins.plugins.Settings.customEntries?.map(v=>v.key)})')));
@@ -61,7 +61,7 @@ try{
   {
    // Inspect the actual packaged resources. The isolated copy is never loaded
    // as native code and is kept outside both running profile directories.
-   const folder=path.join(root,'stock-voice-check-'+channel),hostFolder=path.join(folder,'app-1.0.9273');
+   const folder=path.join(root,'stock-voice-check-'+channel),hostFolder=path.join(folder,'app-'+host.version);
    const fixture=path.join(hostFolder,'modules','discord_voice-1','discord_voice');
    fs.cpSync(voice.voice,fixture,{recursive:true});
    const {stageVoice,applyVoice,requestRecovery,verifyPurify}=await import('./voice-install.mjs');
