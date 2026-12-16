@@ -1,0 +1,20 @@
+name: Check official engine recovery files
+on:
+  push:
+    branches: [codex/artocord162-native]
+    paths: ['.github/workflows/kyvecord-engine-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: artocord/native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node artocord/native/verify-runtime-cache.mjs
