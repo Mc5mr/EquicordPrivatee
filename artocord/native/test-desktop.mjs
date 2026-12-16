@@ -39,15 +39,6 @@ try{
   assert.equal(details.native,true,'Original Discord native modules missing');assert.equal(details.ownerUpdater,true,'Signed updater bridge missing');assert.ok(!details.plugins.includes('Mc5mrVoiceCards'));assert.ok(details.plugins.includes('ProdHallowStereo'));assert.ok(details.plugins.includes('UserAreaTweaks'));
   assert.ok(details.plugins.includes('Mc5mrVoiceHub'));assert.equal(details.plugins.length,751);
   const snapshot=await page.evaluate('window.ArtocordNative.memorySnapshot()');assert.ok(snapshot.some(row=>row.resident>0));result.memoryPanel=true;result.voiceHubRegistered=true;
-  if(channel==='stable'){
-   const count=JSON.parse(fs.readFileSync(path.join(stage,'artocord/plugin-offsets.json'))).ranges.length;
-   assert.ok(count>250);
-   const sample=await page.evaluate('window.ArtocordNative.samplePlugins()');
-   console.log('KYVECORD_RENDERER_ALLOCATION_SAMPLE',JSON.stringify(sample));
-   if(!sample||!Array.isArray(sample.plugins))console.error('KYVECORD_SAMPLE_DIAGNOSTIC',output.slice(-1800));
-   assert.ok(sample&&Array.isArray(sample.plugins)&&typeof sample.all==='number');
-   result.samplingChecked=true;
-  }
   assert.equal(details.restoration.baseVersion,158);for(const name of details.restoration.original)if(!details.restoration.removed.includes(name))assert.ok(details.plugins.includes(name),'Missing original 158 plugin: '+name);assert.ok(details.restoration.removed.every(name=>['Mc5mrVoiceCards','VoiceCards'].includes(name)));
   const actualCatalog=details.restoration.metadata.filter(item=>details.plugins.includes(item.name));if(channel==='stable')fs.writeFileSync(path.join(root,'plugin-catalog.json'),JSON.stringify({baseVersion:158,version:pins.version,total:details.plugins.length,userPlugins:actualCatalog.filter(item=>item.userPlugin).length,plugins:actualCatalog,removed:details.restoration.removed},null,2));else assert.deepEqual(details.plugins,JSON.parse(fs.readFileSync(path.join(root,'plugin-catalog.json'))).plugins.map(item=>item.name));
   const state=await page.evaluate('window.ArtocordNative.updateState()');assert.equal(state.currentVersion,pins.version);assert.equal(state.channel,channel);
@@ -83,6 +74,18 @@ try{
    result.stereoSwap='stock folder, bundled PURIFY eight-file replacement and verified restoration';
    result.bundledPurify??=[];result.bundledPurify.push({channel,files:8,restored:true,executed:false});
    console.log('ARTOCORD_PURIFY_BUNDLED_SWAP_PASSED',channel,8);
+  }
+  if(channel==='stable'){
+   const count=JSON.parse(fs.readFileSync(path.join(stage,'artocord/plugin-offsets.json'))).ranges.length;
+   assert.ok(count>250);
+   // The first page redirects to login. Sample only a fully settled page.
+   await wait(()=>page.evaluate('document.readyState==="complete"&&!!document.querySelector("input[type=password]")'),60000);
+   await page.evaluate('window.ArtocordNative.samplePlugins().then(report=>{window.__sampleReport=report;}); true');
+   const sample=await wait(()=>page.evaluate('window.__sampleReport'),45000).catch(error=>{console.error('SAMPLE_DIAGNOSTIC',output.slice(-1200));throw error;});
+   console.log('KYVECORD_RENDERER_ALLOCATION_SAMPLE',JSON.stringify(sample));
+   if(!sample||!Array.isArray(sample.plugins))console.error('KYVECORD_SAMPLE_DIAGNOSTIC',output.slice(-1800));
+   assert.ok(sample&&Array.isArray(sample.plugins)&&typeof sample.all==='number');
+   result.samplingChecked=true;
   }
   const license=service.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(record.id);assert.ok(license.activated&&license.device&&license.public_key);
   const saved=JSON.parse(fs.readFileSync(path.join(profiles,'Roaming/artocord-license/activation.json'),'utf8'));assert.equal(saved.license,record.id);
