@@ -14,10 +14,10 @@ for (const [version,expected] of Object.entries(pins)){
  const pkg=zipEntries(embeddedSetupZip(data),{maxBytes:300*1024*1024,maxEntries:20}).find(x=>x.name===file).read();
  const root='lib/net45/', entries=zipEntries(pkg,{maxBytes:1300*1024*1024,maxEntries:50000});
  const hashes={};
- for(const entry of entries)if(/^lib\/net45\/(Discord\.exe|[a-z_]*snapshot[a-z_]*\.bin|icudtl.dat|ffmpeg.dll|chrome_[12]00_percent.pak)$/i.test(entry.name))hashes[entry.name.slice(root.length)]=hash(entry.read());
+ for(const entry of entries)if(/^lib\/net45\/(Discord\.exe|[a-z_0-9]*snapshot[a-z_]*\.bin|icudtl.dat|ffmpeg.dll|chrome_[12]00_percent.pak)$/i.test(entry.name))hashes[entry.name.slice(root.length)]=hash(entry.read());
  const record={version,file,packageHash:hash(pkg),hashes};
  console.log('PIN',JSON.stringify(record));
- assert.ok(hashes['Discord.exe'] && hashes['v8_context_snapshot.bin']);
+ assert.ok(hashes['Discord.exe'] && hashes['snapshot_blob.bin']);
  records.push(record);
  fs.writeFileSync(file,pkg);
 }
