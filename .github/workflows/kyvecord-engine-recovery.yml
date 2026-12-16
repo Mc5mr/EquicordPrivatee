@@ -19,3 +19,6 @@ jobs:
           node-version: '24'
       - run: node artocord/native/verify-runtime-cache.mjs
 # Detect Chromium blob and context snapshots by name.
+      - name: Restore missing and damaged startup snapshots and decline a corrupted cache
+        shell: powershell
+        run: ./artocord/native/check-repair.ps1
