@@ -35,3 +35,23 @@ test('each installed launcher is discovered without registration, never via a si
   }
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+import {rememberRunningHost,keepManagedLaunchers}from '../native/host-manager.mjs';
+test('Discord host upgrade and rollback keep one channel without choosing a stale higher version',t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'kyve-native-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ for(const v of ['1.0.9274','1.0.9275']){
+  const target=path.join(root,'app-'+v);
+  fs.mkdirSync(path.join(target,'resources'),{recursive:true});
+  fs.writeFileSync(path.join(target,'Discord.exe'),'fixture');
+  fs.writeFileSync(path.join(target,'resources/app.asar'),'fixture');
+ }
+ assert.equal(keepManagedLaunchers(root,'stable',path.join(root,'resources/artocord.asar')).length,2);
+ for(const v of ['1.0.9274','1.0.9275','1.0.9274']){
+  rememberRunningHost(root,'stable',path.join(root,'app-'+v,'Discord.exe'));
+  const host=findHost(root,'stable');
+  assert.equal(host.version,v);assert.equal(fs.readFileSync(path.join(host.resource,'_app.asar'),'utf8'),'fixture');
+  assert.ok(fs.existsSync(path.join(host.resource,'app/index.js')));
+ }
+ assert.equal(findHost(root,'second').version,'1.0.9275');
+ fs.rmSync(path.join(root,'app-1.0.9274'),{recursive:true,force:true});
+ assert.equal(findHost(root,'stable').version,'1.0.9275');
+});

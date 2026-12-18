@@ -166,3 +166,5 @@ jobs:
 # Pin verified Windows x64 version 1.0.9275 and match its Chromium startup files
 
 # Allow the verified Windows setup helper to exit before cleaning the test directory
+
+# Preserve both desktop profiles across vendor host upgrades and rollbacks during the splash screen

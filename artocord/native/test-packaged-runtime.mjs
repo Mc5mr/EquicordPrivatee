@@ -26,10 +26,10 @@ async function available(){
 }
 async function freshPorts(){
  gatewayPort=await available();hostPort=await available();
- fs.writeFileSync(portsPath,JSON.stringify({gatewayPort,hostPort}));
+ fs.writeFileSync(portsPath,JSON.stringify({gatewayPort,hostPort,spares:[await available(),await available(),await available()]}));
 }
-function debugging(key){return 'e.app.commandLine.appendSwitch("remote-debugging-port",String(JSON.parse(require("node:fs").readFileSync('+JSON.stringify(portsPath)+',"utf8")).'+key+'));';}
-async function targets(port){return(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1000)})).json();}
+function debugging(key){return '(()=>{const fs=require("node:fs"),f='+JSON.stringify(portsPath)+',info=JSON.parse(fs.readFileSync(f,"utf8")),key='+JSON.stringify(key)+';if(key==="hostPort"){if(info.opened)info.hostPort=info.spares.shift();info.opened=true;fs.writeFileSync(f,JSON.stringify(info));}e.app.commandLine.removeSwitch("remote-debugging-port");e.app.commandLine.appendSwitch("remote-debugging-port",String(info[key]));})();';}
+async function targets(port){if(port===hostPort)port=JSON.parse(fs.readFileSync(portsPath)).hostPort;return(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1000)})).json();}
 async function evaluate(target,expression){const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});try{return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Packaged runtime evaluation timed out')),12000);socket.addEventListener('message',event=>{const data=JSON.parse(event.data);if(data.id!==1)return;clearTimeout(timer);if(data.result?.exceptionDetails)reject(Error(data.result.exceptionDetails.text));else resolve(data.result?.result?.value);});socket.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});}finally{socket.close();}}
 // Only a non-secret per-channel sentinel in a disposable test profile.
 async function verifyStore(target,channel,create) {

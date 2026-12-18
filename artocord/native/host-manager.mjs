@@ -4,9 +4,10 @@ import {embeddedSetupZip,zipEntries,extractZipPrefix}from './installer-archive.m
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 function childOf(root,target){const value=path.resolve(target),base=path.resolve(root);if(!value.startsWith(base+path.sep))throw Error('Invalid runtime path');return value;}
 export function findHost(root,channel){
- const config=channelInfo(channel);let folders=[];try{folders=fs.readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&/^(?:app|bootstrap)-\d+\.\d+\.\d+$/.test(e.name)).map(e=>e.name);}catch{}
- try{const file=path.join(root,'artocord-managed-host.json');if(fs.lstatSync(file).isFile()&&fs.statSync(file).size<2000){const saved=JSON.parse(fs.readFileSync(file,'utf8'));if(saved.channel===channel&&typeof saved.directory==='string'&&!path.isAbsolute(saved.directory)&&!saved.directory.split(/[\\/]/).includes('..')&&/^app-\d+\.\d+\.\d+$/.test(path.basename(saved.directory)))folders.push(saved.directory);}}catch{}
+ const config=channelInfo(channel);let preferred,folders=[];try{folders=fs.readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&/^(?:app|bootstrap)-\d+\.\d+\.\d+$/.test(e.name)).map(e=>e.name);}catch{}
+ try{const file=path.join(root,'artocord-managed-host.json');if(fs.lstatSync(file).isFile()&&fs.statSync(file).size<2000){const saved=JSON.parse(fs.readFileSync(file,'utf8'));if(saved.channel===channel&&typeof saved.directory==='string'&&!path.isAbsolute(saved.directory)&&!saved.directory.split(/[\\/]/).includes('..')&&/^app-\d+\.\d+\.\d+$/.test(path.basename(saved.directory)))preferred=saved.directory;}}catch{}
  folders.sort((a,b)=>{a=path.basename(a);b=path.basename(b);if(a.startsWith('app-')!==b.startsWith('app-'))return a.startsWith('app-')?-1:1;const left=a.slice(a.indexOf('-')+1).split('.').map(Number),right=b.slice(b.indexOf('-')+1).split('.').map(Number);for(let i=0;i<3;i++)if(left[i]!==right[i])return right[i]-left[i];return 0;});
+ if(preferred)folders.unshift(preferred);
  for(const name of folders){const directory=childOf(root,path.join(root,name)),exe=path.join(directory,config.discordExecutable),resource=path.join(directory,'resources'),base=path.basename(name);if(fs.existsSync(exe)&&(fs.existsSync(path.join(resource,'app.asar'))||fs.existsSync(path.join(resource,'_app.asar'))))return {directory,exe,resource,version:base.slice(base.indexOf('-')+1)};}
  return undefined;
 }
@@ -42,4 +43,31 @@ export function desktopLaunchArguments(root,channel,minimized=false){
  const argv=hostLaunchArguments(root,channel);
  if(minimized)argv.push('--start-minimized');
  return argv;
+}
+
+// A native rollback can occur on the splash screen before Discord's desktop
+// core loads. Cover both upgrade and rollback in this managed channel only.
+export function rememberRunningHost(root,channel,exe){
+ const file=path.join(root,'artocord-managed-host.json'),name=path.basename(path.dirname(exe));
+ if(!/^app-\d+\.\d+\.\d+$/.test(name)||path.resolve(exe)!==path.join(path.resolve(root),name,channelInfo(channel).discordExecutable))return;
+ const data=JSON.stringify({channel,directory:name,version:name.slice(4)});
+ if(fs.existsSync(file)&&fs.lstatSync(file).isFile()&&fs.statSync(file).size<512&&fs.readFileSync(file,'utf8')===data)return;
+ const tmp=file+'.'+randomUUID();
+ try{fs.writeFileSync(tmp,data,{flag:'wx'});fs.renameSync(tmp,file);}finally{try{fs.unlinkSync(tmp);}catch{}}
+}
+export function keepManagedLaunchers(root,channel,coreArchive){
+ const info=channelInfo(channel),kept=[];
+ for(const entry of fs.readdirSync(root,{withFileTypes:true})){
+  if(!entry.isDirectory()||!/^app-\d+\.\d+\.\d+$/.test(entry.name))continue;
+  const directory=path.join(root,entry.name),resource=path.join(directory,'resources'),exe=path.join(directory,info.discordExecutable);
+  try{
+   if(!fs.lstatSync(exe).isFile()||!fs.lstatSync(resource).isDirectory())continue;
+   if(!['app.asar','_app.asar'].some(n=>fs.existsSync(path.join(resource,n))&&fs.lstatSync(path.join(resource,n)).isFile()))continue;
+   const dir=path.join(resource,'app');
+   if(fs.existsSync(dir)&&!fs.lstatSync(dir).isDirectory())continue;
+   if(['package.json','index.js'].some(n=>fs.existsSync(path.join(dir,n))&&!fs.lstatSync(path.join(dir,n)).isFile()))continue;
+   injectHost({root,host:{directory,resource,exe},coreArchive});kept.push(entry.name);
+  }catch(e){if(e.code!=='ENOENT')console.error('kyvecord host handoff',entry.name,e.code);}
+ }
+ return kept;
 }

@@ -6,7 +6,7 @@ const {config}=createConfig();config.publicUrl='http://127.0.0.1:17860';config.p
 const children=[];
 async function wait(fn,timeout=300000){const start=Date.now();let last;for(;;){try{const result=await fn();if(result)return result;}catch(error){if(error.fatal)throw error;last=error.message;}if(Date.now()-start>timeout)throw Error('Native desktop timeout: '+(last??''));await new Promise(r=>setTimeout(r,500));}}
 function fatal(message){const error=Error(message);error.fatal=true;throw error;}
-async function targets(port){return (await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(2000)})).json();}
+async function targets(port){const active=path.join(root,'test-port-'+port);if(fs.existsSync(active))port=Number(fs.readFileSync(active,'utf8'));return (await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(2000)})).json();}
 async function connect(target){
  const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});let next=0;const pending=new Map();
  socket.addEventListener('message',event=>{const value=JSON.parse(event.data),job=pending.get(value.id);if(job){pending.delete(value.id);clearTimeout(job.timer);value.error?job.reject(Error(value.error.message)):job.resolve(value.result);}});
@@ -21,7 +21,7 @@ try{
   if(channel==='stable'){const vendor=path.join(host.resource,'app.asar');for(const name of asar.listPackage(vendor)){if(!name.endsWith('.js'))continue;const source=asar.extractFile(vendor,name.replace(/^[/\\]/,'')).toString('utf8'),at=source.indexOf('registerSchemesAsPrivileged');if(at>=0)console.log('ARTOCORD_OFFICIAL_PROTOCOL_SOURCE',name,source.slice(Math.max(0,at-350),at+2200));}}
   const stage=path.join(root,channel,'test-core');asar.extractAll(path.join(root,channel,'desktop.asar'),stage);
   const trustFile=path.join(stage,'artocord/static/trust.json'),trust=JSON.parse(fs.readFileSync(trustFile));trust.licensePublicKey=config.licensePublicKey;fs.writeFileSync(trustFile,JSON.stringify(trust));
-  const patcher=path.join(stage,'patcher.js'),prefix='require("electron").dialog.showMessageBox=async()=>({response:0});require("electron").app.setPath("appData",'+JSON.stringify(path.join(profiles,'Roaming'))+');require("electron").app.commandLine.appendSwitch("remote-debugging-port",'+JSON.stringify(String(port))+');process.env.LOCALAPPDATA='+JSON.stringify(path.join(profiles,'Local'))+';\n';fs.writeFileSync(patcher,prefix+fs.readFileSync(patcher,'utf8'));
+  const patcher=path.join(stage,'patcher.js'),prefix='require("electron").dialog.showMessageBox=async()=>({response:0});require("electron").app.setPath("appData",'+JSON.stringify(path.join(profiles,'Roaming'))+');(()=>{const fs=require("node:fs"),file='+JSON.stringify(path.join(root,'test-port-'+port))+',p=fs.existsSync(file)?Number(fs.readFileSync(file,"utf8"))+10:'+port+';fs.writeFileSync(file,String(p));const c=require("electron").app.commandLine;c.removeSwitch("remote-debugging-port");c.appendSwitch("remote-debugging-port",String(p));})();process.env.LOCALAPPDATA='+JSON.stringify(path.join(profiles,'Local'))+';\n';fs.writeFileSync(patcher,prefix+fs.readFileSync(patcher,'utf8'));
   const core=path.join(root,channel,'test-desktop.asar');await asar.createPackage(stage,core);injectHost({root:runtimeRoot,host,coreArchive:core});
   const child=spawn(host.exe,[...hostLaunchArguments(runtimeRoot,channel),'--remote-debugging-port='+port,'--disable-gpu'],{cwd:host.directory,env:{...process.env,ELECTRON_ENABLE_LOGGING:'1'},stdio:['ignore','pipe','pipe'],windowsHide:true});children.push(child);let output='',fatalOutput=false;
   const capture=part=>{const text=part.toString();output=(output+text).slice(-30000);if(/fatal: Error:|Native bootstrap failure:|artocord native startup:/i.test(output))fatalOutput=true;};child.stdout.on('data',capture);child.stderr.on('data',capture);
@@ -97,5 +97,6 @@ try{
  fs.writeFileSync(path.join(root,'native-desktop-smoke.json'),JSON.stringify(result,null,2));console.log('ARTOCORD_NATIVE_DUAL_INSTANCE_PASSED');
 }finally{
  for(const child of children)if(child.exitCode===null)try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore',windowsHide:true});}catch{}
+ try{execFileSync("powershell.exe",["-NoProfile","-NonInteractive","-Command","$root=[Console]::In.ReadToEnd(); Get-Process -Name Discord -ErrorAction SilentlyContinue | Where-Object {$_.Path -and $_.Path.StartsWith($root,[StringComparison]::OrdinalIgnoreCase)} | Stop-Process -Force"],{input:profiles,stdio:['pipe','ignore','ignore']});}catch{}
  await service.close();
 }

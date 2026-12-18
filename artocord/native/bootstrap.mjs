@@ -4,7 +4,7 @@ import {pinProfile,prepareProfile,attachSessionLifecycle} from './session-lifecy
 import {markHost} from './startup-update.mjs';
 import {prepareSettings} from './boot-settings.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {restoreNativeSettings}from './migration.mjs';
-import {findHost,injectHost}from './host-manager.mjs';
+import {rememberRunningHost,keepManagedLaunchers}from './host-manager.mjs';
 import {retainNativeUpdates}from './host-updates.mjs';
 import {installDesktopControls}from './desktop-controls.mjs';
 export function startNative({coreDirectory,channel,version,startOriginal}){
@@ -18,6 +18,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  const originalModel=app.setAppUserModelId?.bind(app);if(originalModel)app.setAppUserModelId=()=>originalModel(selected.appId);
  if(!app.requestSingleInstanceLock()){app.quit();return;}
  markHost(app,paths.runtime);
+ try{rememberRunningHost(paths.runtime,channel,process.execPath);}catch(error){console.warn('Host record',error.code);}
  globalThis.__KYVE_FLUSH=attachSessionLifecycle({app,powerMonitor:require('electron').powerMonitor});
  // Release the lock while quitting, before the vendor updater starts the
  // next process. Without this the new host can be treated as a second click.
@@ -30,7 +31,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  try{globalThis.__ARTOCORD_DESKTOP=installDesktopControls({electron:require('electron'),profile:paths.profile,appData,channel,version,coreDirectory});}catch(error){console.error('Native bootstrap failure:',error.stack);app.exit(1);return;}
  const runtime=require(path.join(coreDirectory,'artocord/runtime.cjs')),pending=new Map(),windows=new Map();let unlocked=false,accountOpened=false;
  const retainHost=retainNativeUpdates({root:paths.runtime,channel,coreArchive:coreDirectory,onUpdate:runtime.hostReady});app.on('before-quit',retainHost);
- app.on('before-quit',()=>{try{const host=findHost(paths.runtime,channel);if(host)injectHost({root:paths.runtime,host,coreArchive:coreDirectory});}catch(error){console.error('artocord host update handoff:',error.message);}});
+ app.on('before-quit',()=>{try{keepManagedLaunchers(paths.runtime,channel,coreDirectory);}catch(error){console.error('artocord host update handoff:',error.message);}});
  const emit=app.emit;app.emit=function(name,...args){if(name==='window-all-closed'&&!accountOpened)return false;return emit.call(this,name,...args);};
  const accountReady=()=>{accountOpened=true;fs.writeFileSync(path.join(paths.runtime,'artocord-host-ready.json'),JSON.stringify({channel,hostVersion:app.getVersion()}));};
  const discordURL=value=>{try{return new URL(value).origin==='https://discord.com';}catch{return false;}};
