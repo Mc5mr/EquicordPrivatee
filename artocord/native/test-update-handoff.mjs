@@ -15,4 +15,4 @@ try{
  const deadline=Date.now()+30000;let result;while(Date.now()<deadline){try{result=JSON.parse(fs.readFileSync(status,'utf8').replace(/^\uFEFF/,''));if(result.completed)break;if(result.completed===false)throw Error(result.error);}catch(error){if(error.code!=='ENOENT'&&!(error instanceof SyntaxError))throw error;}await new Promise(r=>setTimeout(r,100));}
  assert.equal(result.completed,true,JSON.stringify(result));assert.equal(result.exitCode,0);const args=fs.readFileSync(path.join(root,'args.txt'),'utf8');assert.ok(args.includes('--force-run'));assert.ok(args.includes('/D='+installationDirectory));
  console.log('ARTOCORD_UPDATE_HANDOFF_PASSED parent exit, native GUI helper readiness, installer startup, explicit install directory');
-}finally{fs.rmSync(root,{recursive:true,force:true});}
+}finally{fs.rmSync(root,{recursive:true,force:true,maxRetries:15,retryDelay:100});}
