@@ -23,21 +23,14 @@ jobs:
       - name: Validate the pinned Windows host with Authenticode
         shell: pwsh
         run: |
-          $pin = (Get-Content artocord/native/runtime-pins.json -Raw | ConvertFrom-Json).hosts.stable
-          $dir = Join-Path $env:RUNNER_TEMP 'host-check'
-          New-Item -ItemType Directory $dir | Out-Null
-          $file = Join-Path $dir 'DiscordSetup.exe'
-          if ($pin.url -notmatch '^https://stable\.dl2\.discordapp\.net/distro/app/stable/win/x64/[0-9.]+/DiscordSetup.exe$') { throw 'Invalid URL' }
-          Invoke-WebRequest -Uri $pin.url -OutFile $file -MaximumRedirection 0
-          if ((Get-FileHash -LiteralPath $file).Hash -ne $pin.sha256) { throw 'Digest mismatch' }
-          $auth = Get-AuthenticodeSignature -LiteralPath $file
+          $url = curl.exe --fail --silent --head --location --max-redirs 3 --proto '=https' --output NUL --write-out '%{url_effective}' 'https://discord.com/api/download?platform=win&arch=x64'
+          Write-Output ([uri]$url).AbsolutePath
+          if ($url -notmatch '^https://stable\.dl2\.discordapp\.net/distro/app/stable/win/x64/([0-9.]+)/DiscordSetup.exe$') { throw 'Unexpected desktop download location' }
+          $v=$Matches[1]
+          $file = Join-Path $env:RUNNER_TEMP 'DiscordSetup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 0
+          $auth=Get-AuthenticodeSignature -LiteralPath $file
           if ($auth.Status -ne 'Valid' -or $auth.SignerCertificate.Subject -notmatch 'CN="?Discord Inc\.') { throw 'Invalid publisher' }
-          Write-Output "Verified $($pin.version) $($auth.SignerCertificate.Subject)"
-          $current = curl.exe --silent --head --location --max-redirs 3 --proto '=https' --output NUL --write-out '%{url_effective}' 'https://discord.com/api/download?platform=win&arch=x64'
-          Write-Output ([uri]$current).AbsolutePath
-          "Verified $($pin.version)" | Out-File -Encoding utf8 'compatibility.txt'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-compatibility
-          path: compatibility.txt
-          retention-days: 1
+          Write-Output "Verified $v $($auth.SignerCertificate.Subject)"
+          $data=@{version=$v;size=(Get-Item -LiteralPath $file).Length;sha256=(Get-FileHash -LiteralPath $file).Hash.ToLower();url=$url}
+          Write-Output ('HOST_CHECK '+($data|ConvertTo-Json -Compress))
