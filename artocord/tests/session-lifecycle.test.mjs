@@ -35,3 +35,14 @@ test('flush only local Discord windows across suspension, close and quit',async(
  powerMonitor.emit('suspend');win.emit('query-session-end');win.emit('close');app.emit('before-quit');
  assert.equal(n,4);assert.equal(c,4);web.emit('destroyed');app.emit('before-quit');assert.equal(n,4);
 });
+
+import {desktopLaunchArguments}from '../native/host-manager.mjs';
+test('Squirrel first-run is always the first argument, only until the correct profile is ready',t=>{
+ const r=fs.mkdtempSync(path.join(os.tmpdir(),'kyve-args-'));
+ t.after(()=>fs.rmSync(r,{recursive:true,force:true}));
+ assert.deepEqual(desktopLaunchArguments(r,'stable'),['--squirrel-firstrun']);
+ assert.deepEqual(desktopLaunchArguments(r,'second',true),['--squirrel-firstrun','--start-minimized']);
+ fs.writeFileSync(path.join(r,'artocord-host-ready.json'),JSON.stringify({channel:'stable'}));
+ assert.deepEqual(desktopLaunchArguments(r,'stable',true),['--start-minimized']);
+ assert.deepEqual(desktopLaunchArguments(r,'second'),['--squirrel-firstrun']);
+});

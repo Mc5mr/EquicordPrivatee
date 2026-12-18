@@ -5,7 +5,7 @@ import {prepareProfile} from './session-lifecycle.mjs';
 import {firstVoice,setVoicePreference}from './first-voice.mjs';
 import {bundledPurify}from './bundled-purify.mjs';
 import {applyVoice,requestRecovery}from './voice-install.mjs';
-import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,hostLaunchArguments}from './host-manager.mjs';
+import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,desktopLaunchArguments}from './host-manager.mjs';
 const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
 const appData=app.getPath('appData'),paths=channelPaths({appData,localAppData:process.env.LOCALAPPDATA??path.join(appData,'..','Local'),channel:selected.id}),core=path.join(resources,'artocord.asar'),staticRoot=path.resolve(core,'artocord/static');
 app.setName(selected.name);app.setAppUserModelId(selected.appId);app.on('browser-window-created',(_event,win)=>{win.setAppDetails({appId:selected.appId,appIconPath:path.join(resources,'icon.ico'),appIconIndex:0,relaunchCommand:'\"'+process.execPath+'\"',relaunchDisplayName:selected.name});});app.setPath('userData',path.join(appData,'artocord-launcher',selected.id));
@@ -39,7 +39,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
    if(fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json')))throw error;
   }
   const exe=injectHost({root:paths.runtime,host,coreArchive:core});
-  const child=spawn(exe,["--user-data-dir="+paths.profile,...hostLaunchArguments(paths.runtime,selected.id),...(process.argv.includes('--start-minimized')?['--start-minimized']:[])],{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
+  const child=spawn(exe,desktopLaunchArguments(paths.runtime,selected.id,process.argv.includes('--start-minimized')),{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();app.quit();
  }
  app.on('second-instance',()=>{if(window&&!window.isDestroyed()){window.show();window.focus();}else runtime?.showActivation();});

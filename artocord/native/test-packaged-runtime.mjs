@@ -81,7 +81,9 @@ try{
    await freshPorts();
    const child=spawn(exe,['--disable-gpu'],{stdio:['ignore','pipe','pipe'],windowsHide:true,env:{...process.env,ELECTRON_ENABLE_LOGGING:'1'}});let output='';for(const stream of [child.stdout,child.stderr])stream.on('data',b=>output=(output+b.toString()).slice(-15000));
    try{
-    const target=await wait(async()=>{try{const pages=await targets(gatewayPort);assert.ok(!pages.some(p=>p.url==='artocord://static/license/index.html'),'Saved activation unexpectedly opened the code form');}catch(error){if(/code form/.test(error.message)){error.fatal=true;throw error;}}const pages=await targets(hostPort);assert.ok(!pages.some(p=>p.url==='artocord://static/license/index.html'),'Native saved activation opened the code form');return pages.find(p=>/^https:\/\/discord\.com\//.test(p.url));},360000).catch(error=>{
+    const target=await wait(async()=>{
+       try{const diagnostic=fs.readFileSync(path.join(root,'native-startup.log'),'utf8');if(diagnostic.includes('InconsistentInstallerState'))throw Object.assign(Error('Discord host installer conflict'),{fatal:true});}catch(e){if(e.fatal)throw e;}
+       try{const pages=await targets(gatewayPort);assert.ok(!pages.some(p=>p.url==='artocord://static/license/index.html'),'Saved activation unexpectedly opened the code form');}catch(error){if(/code form/.test(error.message)){error.fatal=true;throw error;}}const pages=await targets(hostPort);assert.ok(!pages.some(p=>p.url==='artocord://static/license/index.html'),'Native saved activation opened the code form');return pages.find(p=>/^https:\/\/discord\.com\//.test(p.url));},360000).catch(error=>{
        const log=path.join(root,'native-startup.log'),runtime=path.join(profiles,'Local','artocord-native',channel,'Discord');
        console.log('LAUNCH_DIAGNOSTIC',channel,pass,child.exitCode,fs.existsSync(runtime)?fs.readdirSync(runtime):'no host',fs.existsSync(log)?fs.readFileSync(log,'utf8').slice(-2500):'no log');
        throw Error(error.message+' '+output);

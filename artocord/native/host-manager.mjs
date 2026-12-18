@@ -36,3 +36,10 @@ export function injectHost({root,host,coreArchive}){
  return host.exe;
 }
 export function hostLaunchArguments(root,channel){try{const file=path.join(root,'artocord-host-ready.json');if(fs.statSync(file).size<2000&&JSON.parse(fs.readFileSync(file,'utf8')).channel===channel)return [];}catch{}return ['--squirrel-firstrun'];}
+// The vendor first-run switch is positional. Pin the profile in the early
+// bootstrap, never add a Chromium path option before the Squirrel argument.
+export function desktopLaunchArguments(root,channel,minimized=false){
+ const argv=hostLaunchArguments(root,channel);
+ if(minimized)argv.push('--start-minimized');
+ return argv;
+}
