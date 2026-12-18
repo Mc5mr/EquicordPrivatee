@@ -27,6 +27,10 @@ jobs:
           Write-Output ([uri]$url).AbsolutePath
           if ($url -notmatch '^https://stable\.dl2\.discordapp\.net/distro/app/stable/win/x64/([0-9.]+)/DiscordSetup.exe$') { throw 'Unexpected desktop download location' }
           $v=$Matches[1]
+          if ([version]$v -lt [version]'1.0.9275') {
+            $v='1.0.9275'
+            $url='https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9275/DiscordSetup.exe'
+          }
           $file = Join-Path $env:RUNNER_TEMP 'DiscordSetup.exe'
           Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 0
           $auth=Get-AuthenticodeSignature -LiteralPath $file
@@ -34,3 +38,6 @@ jobs:
           Write-Output "Verified $v $($auth.SignerCertificate.Subject)"
           $data=@{version=$v;size=(Get-Item -LiteralPath $file).Length;sha256=(Get-FileHash -LiteralPath $file).Hash.ToLower();url=$url}
           Write-Output ('HOST_CHECK '+($data|ConvertTo-Json -Compress))
+          Copy-Item $file official-setup.exe
+      - run: node artocord/native/current-layout.mjs
+
