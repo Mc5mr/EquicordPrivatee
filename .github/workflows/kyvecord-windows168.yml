@@ -170,3 +170,5 @@ jobs:
 # Preserve both desktop profiles across vendor host upgrades and rollbacks during the splash screen
 
 # Resolve voice against the running Discord version even when a newer folder remains
+
+# Wait for the packaged renderer and preload bridge before exercising activation and updater tests
