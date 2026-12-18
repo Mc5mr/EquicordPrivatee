@@ -73,6 +73,7 @@ export function showActivation(message = activationNotice) {
     currentWindow.loadURL(uiURL('license')).then(() => {if(!currentWindow.isDestroyed())currentWindow.webContents.send('artocord:notice',activationNotice);}).catch(error => {if(currentWindow.isDestroyed()||verifiedActivationClosures.has(currentWindow))return;console.error('artocord startup error:',error.message);app.exit(1);});
 }
 function lock(reason) {
+    globalThis.__KYVE_FLUSH?.();
     client?.clear(); clearInterval(refreshTimer); clearTimeout(expiryTimer); refreshTimer = expiryTimer = undefined;
     showActivation(/ENOSPC/.test(String(reason))?'مساحة القرص غير كافية. فضّ مساحة على قرص البيانات ثم أعد المحاولة؛ التفعيل المحفوظ لم يُحذف.':reason);
     for (const win of BrowserWindow.getAllWindows()) {

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,protocol,net}from 'electron';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL}from 'node:url';
+import {pinProfile,prepareProfile,attachSessionLifecycle} from './session-lifecycle.mjs';
 import {markHost} from './startup-update.mjs';
 import {prepareSettings} from './boot-settings.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {restoreNativeSettings}from './migration.mjs';
@@ -8,7 +9,8 @@ import {retainNativeUpdates}from './host-updates.mjs';
 import {installDesktopControls}from './desktop-controls.mjs';
 export function startNative({coreDirectory,channel,version,startOriginal}){
  const selected=channelInfo(channel),appData=app.getPath('appData'),localAppData=process.env.LOCALAPPDATA??path.join(appData,'..','Local'),paths=channelPaths({appData,localAppData,channel});
- fs.mkdirSync(paths.profile,{recursive:true});app.setName(selected.name);app.setPath('userData',paths.profile);app.setPath('sessionData',paths.profile);app.setAppUserModelId?.(selected.appId);
+ try{prepareProfile(paths,channel);}catch{require('electron').dialog.showErrorBox('kyvecord','تعذّر فتح مجلد حسابك المعتاد. تأكد إن قرص البيانات متصل وفيه مساحة، وافتح النسخة من اختصارها.');app.exit(1);return;}
+ app.setName(selected.name);pinProfile(app,paths.profile);app.setAppUserModelId?.(selected.appId);
  process.env.EQUICORD_USER_DATA_DIR=paths.profile;process.env.DISCORD_USER_DATA_DIR=paths.profile;process.env.DATA_DIR=paths.profile;
  globalThis.__ARTOCORD_NATIVE={channel,version,profileDirectory:paths.profile,licenseDirectory:paths.license,runtimeRoot:paths.runtime,legacyActivation:channel==='stable'?path.join(appData,'artocord/activation.json'):undefined};
  const originalSetPath=app.setPath.bind(app);app.setPath=(name,value)=>originalSetPath(name,['userData','sessionData'].includes(name)?paths.profile:value);
@@ -16,6 +18,7 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  const originalModel=app.setAppUserModelId?.bind(app);if(originalModel)app.setAppUserModelId=()=>originalModel(selected.appId);
  if(!app.requestSingleInstanceLock()){app.quit();return;}
  markHost(app,paths.runtime);
+ globalThis.__KYVE_FLUSH=attachSessionLifecycle({app,powerMonitor:require('electron').powerMonitor});
  // Release the lock while quitting, before the vendor updater starts the
  // next process. Without this the new host can be treated as a second click.
  app.once('will-quit',()=>{if(app.hasSingleInstanceLock())app.releaseSingleInstanceLock();});

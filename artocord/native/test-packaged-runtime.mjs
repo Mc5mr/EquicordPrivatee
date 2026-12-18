@@ -31,6 +31,22 @@ async function freshPorts(){
 function debugging(key){return 'e.app.commandLine.appendSwitch("remote-debugging-port",String(JSON.parse(require("node:fs").readFileSync('+JSON.stringify(portsPath)+',"utf8")).'+key+'));';}
 async function targets(port){return(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1000)})).json();}
 async function evaluate(target,expression){const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});try{return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Packaged runtime evaluation timed out')),12000);socket.addEventListener('message',event=>{const data=JSON.parse(event.data);if(data.id!==1)return;clearTimeout(timer);if(data.result?.exceptionDetails)reject(Error(data.result.exceptionDetails.text));else resolve(data.result?.result?.value);});socket.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});}finally{socket.close();}}
+// Only a non-secret per-channel sentinel in a disposable test profile.
+async function verifyStore(target,channel,create) {
+ const got=await evaluate(target,`new Promise((resolve,reject)=>{
+    const open=indexedDB.open("kyve-fixture-storage",1);
+    open.onupgradeneeded=()=>open.result.createObjectStore("sentinels");
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+       const db=open.result, tx=db.transaction("sentinels","readwrite"), store=tx.objectStore("sentinels");
+       const prior=store.get("channel");
+       if(${create})store.put("${channel}","channel");
+       tx.oncomplete=()=>{db.close();resolve(prior.result??"new");};
+       tx.onerror=()=>reject(tx.error);
+    };
+ })`);
+ assert.equal(got,create?'new':channel);
+}
 function stopHosts(){const script="$root=[Console]::In.ReadToEnd();Get-Process -Name Discord -ErrorAction SilentlyContinue|Where-Object { $_.Path -and $_.Path.StartsWith($root,[StringComparison]::OrdinalIgnoreCase) }|Stop-Process -Force";try{execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{input:profiles,stdio:['pipe','ignore','ignore'],windowsHide:true});}catch{}}
 const report={version:pins.version,savedActivationReused:true,codeEntryCount:0,channels:[]};
 const nextVersion=(Number(pins.version.split('.')[0])+1)+'.0.0',nextName='artocord-Setup-'+nextVersion+'.exe',nextInstaller=path.join(root,nextName),feed=path.join(root,'fixture-feed.json');let installedFixture;
@@ -73,6 +89,7 @@ try{
     const data=await wait(()=>evaluate(target,'typeof Vencord!=="undefined"&&({plugins:Object.keys(Vencord.Plugins.plugins).length,voiceCard:!!Vencord.Plugins.plugins.Mc5mrVoiceCards,version:window.ArtocordNative?true:false})'));assert.equal(data.plugins,751);assert.equal(data.voiceCard,false);assert.equal(data.version,true);
     identity=await wait(()=>{const value=windowIdentity(channel);return value.appId===info.appId&&value.icon&&value.relaunch?value:undefined;});assert.equal(identity.appId,info.appId);assert.ok(identity.icon.includes('icon-'+pins.version+'.ico'));assert.ok(identity.relaunch.includes(info.executable));assert.ok(identity.title.startsWith(info.name));const iconPath=(identity.icon.match(/^(.*),-?\d+$/)?.[1]??identity.icon).replace(/^\"|\"$/g,'');assert.equal(sha256(fs.readFileSync(iconPath)),sha256(fs.readFileSync('artocord/native/icons/'+channel+'.ico')));
     if(channel==='stable' && pass===1)await evaluate(target,'window.ArtocordNative.setDesktopSettings({staticTitle:true})');
+    await verifyStore(target,channel,pass===0);
     const saved=initialized.store.read();assert.equal(saved.publicKey,original.publicKey);assert.equal(saved.license,original.license);assert.equal(saved.server,config.publicUrl);console.log('ARTOCORD_PACKAGED_RUNTIME_SAVED_ACTIVATION_PASSED',channel,pass===0?'fresh-extraction':'restart');
    }finally{if(child.exitCode===null)try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'});}catch{}stopHosts();await wait(async()=>{try{await targets(hostPort);return false;}catch{return true;}},15000);}
   }
@@ -83,11 +100,11 @@ try{
    execFileSync('reg.exe',['delete','HKCU\\Software\\artocord\\Channels\\stable','/f']);
    const child=spawn(exe,['--disable-gpu'],{stdio:'ignore',windowsHide:true});
    try{
-    await wait(async()=>{const pages=await targets(hostPort);assert.ok(!pages.some(p=>p.url==='artocord://static/license/index.html'));const target=pages.find(p=>/^https:\/\/discord\.com\//.test(p.url));if(!target)return;const state=await evaluate(target,'window.ArtocordNative.updateState()');if(state.currentVersion!==nextVersion)return;const prefs=await evaluate(target,'window.ArtocordNative.desktopSettings()');assert.equal(prefs.values.staticTitle,true);return true;},240000).catch(error=>{const status=path.join(profiles,'Roaming/artocord-desktop/updates/install-status.json');let detail='';for(const file of [status,path.join(profiles,'Roaming/artocord-desktop/updates/installer-handoff.log'),path.join(root,'native-startup.log'),path.join(installedFixture,'resources/channel.json')]){try{detail+='\n'+path.basename(file)+': '+fs.readFileSync(file,'utf8').slice(-12000);}catch{}}throw Error(error.message+' Installer status: '+detail);});
+    await wait(async()=>{const pages=await targets(hostPort);assert.ok(!pages.some(p=>p.url==='artocord://static/license/index.html'));const target=pages.find(p=>/^https:\/\/discord\.com\//.test(p.url));if(!target)return;const state=await evaluate(target,'window.ArtocordNative.updateState()');if(state.currentVersion!==nextVersion)return;await verifyStore(target,channel,false);const prefs=await evaluate(target,'window.ArtocordNative.desktopSettings()');assert.equal(prefs.values.staticTitle,true);return true;},240000).catch(error=>{const status=path.join(profiles,'Roaming/artocord-desktop/updates/install-status.json');let detail='';for(const file of [status,path.join(profiles,'Roaming/artocord-desktop/updates/installer-handoff.log'),path.join(root,'native-startup.log'),path.join(installedFixture,'resources/channel.json')]){try{detail+='\n'+path.basename(file)+': '+fs.readFileSync(file,'utf8').slice(-12000);}catch{}}throw Error(error.message+' Installer status: '+detail);});
     assert.equal(initialized.store.read().publicKey,original.publicKey);assert.equal(initialized.store.read().license,original.license);report.onStartup=true;report.silentUpdateRestart='passed';report.updateWithoutRegistry=true;console.log('ARTOCORD_REAL_SILENT_UPDATE_RESTART_PASSED',pins.version,nextVersion);
    }finally{if(child.exitCode===null)try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'});}catch{}stopHosts();}
   }
-  report.channels.push({channel,freshExtraction:'passed',restartWithoutCode:'passed',sharedProofKey:true,pluginCount:751,windowsIdentity:identity});
+  report.channels.push({channel,freshExtraction:'passed',restartWithoutCode:'passed',browserStorage:'isolated-and-persistent',sharedProofKey:true,pluginCount:751,windowsIdentity:identity});
  }
  assert.notEqual(report.channels[0].windowsIdentity.appId,report.channels[1].windowsIdentity.appId);assert.equal(report.silentUpdateRestart,'passed');
  assert.equal(service.store.db.prepare('SELECT count(*) n FROM licenses WHERE activated IS NOT NULL').get().n,1);fs.writeFileSync('native-release/artocord-packaged-runtime-smoke.json',JSON.stringify(report,null,2));

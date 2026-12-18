@@ -33,3 +33,24 @@ test('signed update channels cannot install a sibling or renamed executable',()=
  assert.equal(verifyUpdate(signed,pair.publicKey,'161.0.0',{channel:'second'}).version,'162.0.0');assert.throws(()=>verifyUpdate(signed,pair.publicKey,'161.0.0'),/channel/);
  assert.throws(()=>verifyUpdate(signedEnvelope({...manifest,asset:{...manifest.asset,url:manifest.asset.url.replace('Second-','')}},pair.privateKey),pair.publicKey,'161.0.0',{channel:'second'}));
 });
+
+import {repairBootFiles} from '../native/recover-engine.mjs';
+import {createHash}from 'node:crypto';
+test('V8 repair needs an exact engine and archive, preserves a damaged copy, ignores unknown versions', t=>{
+ const hash=x=>createHash('sha256').update(x).digest('hex'),root=fs.mkdtempSync(path.join(os.tmpdir(),'compat-'));
+ t.after(()=>fs.rmSync(root,{force:true,recursive:true}));
+ const host={version:'1.0.1',directory:path.join(root,'app-1.0.1')};
+ fs.mkdirSync(host.directory);fs.mkdirSync(path.join(root,'packages'));
+ const name='snapshot_blob.bin',dst=path.join(host.directory,name),cache=path.join(root,'packages/Discord-1.0.1-full.nupkg');
+ const data=Buffer.from('correct'),archive=zip([['lib/net45/'+name,data]]);
+ const pins={'1.0.1':{pkg:hash(archive),files:{[name]:hash(data)},exe:hash('host')}};
+ fs.writeFileSync(path.join(host.directory,'Discord.exe'),'host');
+ fs.writeFileSync(cache,'bad');assert.throws(()=>repairBootFiles(root,host,pins));assert(!fs.existsSync(dst));
+ fs.writeFileSync(cache,archive);assert.deepEqual(repairBootFiles(root,host,pins),[name]);
+ assert.deepEqual(fs.readFileSync(dst),data);
+ assert.deepEqual(repairBootFiles(root,host,pins),[]);
+ fs.writeFileSync(dst,'damaged');
+ assert.deepEqual(repairBootFiles(root,host,{}),[]);
+ assert.deepEqual(repairBootFiles(root,host,pins),[name]);
+ assert.equal(fs.readFileSync(path.join(host.directory,fs.readdirSync(host.directory).find(k=>k.endsWith('.bak'))),'utf8'),'damaged');
+});

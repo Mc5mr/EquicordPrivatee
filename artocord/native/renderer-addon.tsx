@@ -22,7 +22,7 @@ const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحق
 function __acPanel(){
  if(!__acReady)return null;
  const React=__acReact,api=__acApi(),h=React.createElement;
- const [state,setState]=React.useState({state:"idle",currentVersion:"167.0.0"} as any);
+ const [state,setState]=React.useState({state:"idle",currentVersion:"168.0.0"} as any);
  const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord"} as any);
  const [host,setHost]=React.useState({available:false,version:""});
  const [message,setMessage]=React.useState("");

@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,net,protocol,dialog}from 'electron';import fs from 'node:fs';import path from 'node:path';import {spawn}from 'node:child_process';import {pathToFileURL}from 'node:url';
+import {repairBootFiles} from './recover-engine.mjs';
+import {prepareProfile} from './session-lifecycle.mjs';
 import {firstVoice,setVoicePreference}from './first-voice.mjs';
 import {bundledPurify}from './bundled-purify.mjs';
 import {applyVoice,requestRecovery}from './voice-install.mjs';
@@ -20,7 +22,9 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
   await window.webContents.executeJavaScript('document.getElementById("title").textContent='+JSON.stringify(selected.name)+';document.getElementById("detail").textContent='+JSON.stringify(detail)+';document.getElementById("progress").value='+Number(progress.percent||0));
  };
  async function launchNative(){
+  try{prepareProfile(paths,selected.id);}catch{throw Error('مجلد حسابك المعتاد غير متاح. تأكد إن قرص البيانات متصل وفيه مساحة. ما أنشأنا حساب جديد.');}
   const host=await installHost({root:paths.runtime,channel:selected.id,pin:pins.hosts[selected.id],fetch:net.fetch,progress:value=>void render(value).catch(()=>{})});
+  repairBootFiles(paths.runtime,host);
   try{
    if(process.argv.includes('--restore-voice')&&!fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json'))){
     const answer=await dialog.showMessageBox({type:'question',message:'استعادة ملفات الصوت الاحتياطية الخاصة بـ '+selected.name+'؟',buttons:['إلغاء','استعادة'],cancelId:0,defaultId:0});
@@ -35,7 +39,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
    if(fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json')))throw error;
   }
   const exe=injectHost({root:paths.runtime,host,coreArchive:core});
-  const child=spawn(exe,[...hostLaunchArguments(paths.runtime,selected.id),...(process.argv.includes('--start-minimized')?['--start-minimized']:[])],{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
+  const child=spawn(exe,["--user-data-dir="+paths.profile,...hostLaunchArguments(paths.runtime,selected.id),...(process.argv.includes('--start-minimized')?['--start-minimized']:[])],{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:true,env:{...process.env,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();app.quit();
  }
  app.on('second-instance',()=>{if(window&&!window.isDestroyed()){window.show();window.focus();}else runtime?.showActivation();});
