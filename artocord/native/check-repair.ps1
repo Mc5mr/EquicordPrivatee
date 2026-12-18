@@ -5,6 +5,7 @@ $env:KYVE_TEST_NO_PAUSE='1'
 foreach($pin in (Get-Content pins.json -Raw | ConvertFrom-Json)){
   $ch=if($pin.version -eq '1.0.9273'){'stable'}else{'second'}
   $cmd=if($ch -eq 'stable'){'Repair-Main.cmd'}else{'Repair-Second.cmd'}
+  $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP ('Fixture with spaces '+$pin.version)
   $root=Join-Path $env:LOCALAPPDATA ('artocord-native\'+$ch+'\Discord')
   $app=Join-Path $root ('app-'+$pin.version)
   New-Item -Type Directory -Force -Path $app,($root+'\packages')|Out-Null

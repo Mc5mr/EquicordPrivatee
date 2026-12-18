@@ -22,3 +22,5 @@ jobs:
       - name: Restore missing and damaged startup snapshots and decline a corrupted cache
         shell: powershell
         run: ./artocord/native/check-repair.ps1
+
+# Test the native updater rollout, Windows 1.0.9275.

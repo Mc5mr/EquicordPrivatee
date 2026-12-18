@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const pins={'1.0.9273':'c3cc0f95105efd8698425d7d92ced95d7ae0a1d9a55ce443d36fb9d776e1afe0','1.0.9274':'8cd197b8fdc0620dbf7aa15484bdd68f63536bce7ce6e290e301742de47bcb1e'};
+const pins={'1.0.9275':'03e2179416784ed9b181bec6dbc15ef8e451f2dfa69b2c81ebbb97dae7b892de','1.0.9273':'c3cc0f95105efd8698425d7d92ced95d7ae0a1d9a55ce443d36fb9d776e1afe0','1.0.9274':'8cd197b8fdc0620dbf7aa15484bdd68f63536bce7ce6e290e301742de47bcb1e'};
 const records=[];
 for (const [version,expected] of Object.entries(pins)){
  const download=await fetch('https://stable.dl2.discordapp.net/distro/app/stable/win/x64/'+version+'/DiscordSetup.exe',{redirect:'error',signal:AbortSignal.timeout(120000)});
