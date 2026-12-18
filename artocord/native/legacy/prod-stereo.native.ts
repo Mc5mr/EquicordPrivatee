@@ -138,7 +138,17 @@ function clientState(item: { id: string; name: string; root: string; }): StereoC
     if (!directory(item.root)) return state;
     const versions = readdirSync(item.root).filter(name => /^app-\d+\.\d+\.\d+$/.test(name) && directory(join(item.root, name)))
         .sort((a, b) => { const aa = a.slice(4).split(".").map(Number); const bb = b.slice(4).split(".").map(Number); return bb[0] - aa[0] || bb[1] - aa[1] || bb[2] - aa[2]; });
-    state.version = versions[0] || "";
+    // The current rollout may be lower than the leftover installer directory.
+    const ownHost = dirname(process.execPath);
+    const current = basename(ownHost);
+    const live = resolve(dirname(ownHost)).toLowerCase() === resolve(item.root).toLowerCase();
+    state.version = live && versions.includes(current) ? current : versions[0] || "";
+    if (item.id === "artocord" && !live) {
+        const record = readJSON(join(item.root, "artocord-managed-host.json"));
+        if (record && typeof record === "object" && "directory" in record &&
+            typeof record.directory === "string" && versions.includes(record.directory))
+            state.version = record.directory;
+    }
     if (!state.version) return state;
     const app = join(item.root, state.version);
     const client = names[basename(item.root)];

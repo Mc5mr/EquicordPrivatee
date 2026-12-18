@@ -168,3 +168,5 @@ jobs:
 # Allow the verified Windows setup helper to exit before cleaning the test directory
 
 # Preserve both desktop profiles across vendor host upgrades and rollbacks during the splash screen
+
+# Resolve voice against the running Discord version even when a newer folder remains

@@ -48,11 +48,14 @@ try{
   // Invoke only these real registration hooks to inspect their Settings entries.
   await page.evaluate('Vencord.Plugins.plugins.Mc5mrUpdates.start();Vencord.Plugins.plugins.ProdHallowStereo.start();true');result.settingsHookInvocation='explicit in logged-out native fixture';result.authenticatedVoiceCall='not performed';
   const entries=await wait(()=>page.evaluate('(()=>{const p=Vencord.Plugins.plugins.Settings,s=p.buildLayout({key:"$Root",buildLayout:()=>[]}).find(v=>v.key==="equicord_section");const keys=s?.buildLayout().map(v=>v.key);return keys?.includes("artocord_updater")?keys:null;})()'),60000);assert.ok(!entries.includes('equicord_updater'),'Unsigned stock updater remained visible');assert.equal(entries.indexOf('artocord_settings'),entries.indexOf('artocord_updater')+1,'Application settings must stay directly below Updater');for(const key of ['equicord_changelog','equicord_cloud','equicord_backup_restore'])assert.ok(entries.includes(key),'Missing original settings category: '+key);assert.ok(entries.some(key=>/stereo/i.test(key)),'Original StereoInstaller settings entry missing');
-  const stereo=await page.evaluate('VencordNative.pluginHelpers.ProdHallowStereo.getState()'),voice=stereo.clients.find(value=>value.id==='artocord');assert.equal(stereo.current,'artocord');assert.equal(voice.root.toLowerCase(),runtimeRoot.toLowerCase());assert.equal(voice.name,'kyvecord');assert.equal(voice.installed,true,'Native voice module was not resolved');result.channelsReadyForStereo??=[];result.channelsReadyForStereo.push({channel,moduleResolved:true,voiceDirectory:voice.voice});
+  const stereo=await wait(async()=>{const current=await page.evaluate('VencordNative.pluginHelpers.ProdHallowStereo.getState()');return current.clients.find(v=>v.id==='artocord')?.installed?current:undefined;},40000),voice=stereo.clients.find(value=>value.id==='artocord');assert.equal(stereo.current,'artocord');assert.equal(voice.root.toLowerCase(),runtimeRoot.toLowerCase());assert.equal(voice.name,'kyvecord');assert.equal(voice.installed,true,'Native voice module was not resolved');
+  const running=JSON.parse(fs.readFileSync(path.join(runtimeRoot,'artocord-managed-host.json'),'utf8'));
+  assert.equal(voice.version,running.directory,'Stereo must use the active Discord version');
+  console.log('CHECKED_CURRENT_VOICE',channel,running.directory);result.channelsReadyForStereo??=[];result.channelsReadyForStereo.push({channel,moduleResolved:true,voiceDirectory:voice.voice});
   {
    // Inspect the actual packaged resources. The isolated copy is never loaded
    // as native code and is kept outside both running profile directories.
-   const folder=path.join(root,'stock-voice-check-'+channel),hostFolder=path.join(folder,'app-'+host.version);
+   const folder=path.join(root,'stock-voice-check-'+channel),hostFolder=path.join(folder,voice.version);
    const fixture=path.join(hostFolder,'modules','discord_voice-1','discord_voice');
    fs.cpSync(voice.voice,fixture,{recursive:true});
    const {stageVoice,applyVoice,requestRecovery,verifyPurify}=await import('./voice-install.mjs');
