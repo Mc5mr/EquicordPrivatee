@@ -162,3 +162,5 @@ jobs:
           retention-days: 1
 
 # Verify positional Discord first launch and persisted channel profiles.
+
+# Pin verified Windows x64 version 1.0.9275 and match its Chromium startup files

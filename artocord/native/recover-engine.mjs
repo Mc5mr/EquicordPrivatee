@@ -20,6 +20,14 @@ const trusted={
       "snapshot_blob.bin": "134f91fd85a172a9e95a91f2cebc76a3a5352e2fc890da283bcc5dbc41647231",
       "v8_context_snapshot.bin": "209f155f4c36548923e6bb12be7aa8434fe7ab66ca2fe6d640bc2b54d79cce4a"
     }
+  },
+  "1.0.9275": {
+    "exe": "5b050701fefa4671331762540dbe76536a6e7c0505f7dac6c780934429cf2813",
+    "pkg": "4b4dfbcb0c4ef0849a7956032deccfbd77becfebdbecd729cf1b9716c67c0ffe",
+    "files": {
+      "snapshot_blob.bin": "085532fdd91f9b60505033a08511453eeb1a317ee62b26da958a667111970671",
+      "v8_context_snapshot.bin": "64372aaad5d34a7c4d83b4773b84e800370a97c05c904753e9415269a443e74e"
+    }
   }
 };
 const hash=b=>createHash('sha256').update(b).digest('hex');

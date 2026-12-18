@@ -7,16 +7,16 @@
   },
   "hosts": {
     "stable": {
-      "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9274/DiscordSetup.exe",
-      "sha256": "8cd197b8fdc0620dbf7aa15484bdd68f63536bce7ce6e290e301742de47bcb1e",
-      "size": 164737976,
-      "version": "1.0.9274"
+      "sha256": "03e2179416784ed9b181bec6dbc15ef8e451f2dfa69b2c81ebbb97dae7b892de",
+      "version": "1.0.9275",
+      "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9275/DiscordSetup.exe",
+      "size": 164678072
     },
     "second": {
-      "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9274/DiscordSetup.exe",
-      "sha256": "8cd197b8fdc0620dbf7aa15484bdd68f63536bce7ce6e290e301742de47bcb1e",
-      "size": 164737976,
-      "version": "1.0.9274"
+      "sha256": "03e2179416784ed9b181bec6dbc15ef8e451f2dfa69b2c81ebbb97dae7b892de",
+      "version": "1.0.9275",
+      "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9275/DiscordSetup.exe",
+      "size": 164678072
     }
   }
 }
