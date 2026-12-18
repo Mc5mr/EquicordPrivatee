@@ -23,7 +23,7 @@ jobs:
       - name: Validate the pinned Windows host with Authenticode
         shell: pwsh
         run: |
-          $url = curl.exe --fail --silent --head --location --max-redirs 3 --proto '=https' --output NUL --write-out '%{url_effective}' 'https://discord.com/api/download?platform=win&arch=x64'
+          $url = curl.exe --fail --silent --head --location --max-redirs 3 --proto '=https' --output NUL --write-out '%{url_effective}' 'https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64'
           Write-Output ([uri]$url).AbsolutePath
           if ($url -notmatch '^https://stable\.dl2\.discordapp\.net/distro/app/stable/win/x64/([0-9.]+)/DiscordSetup.exe$') { throw 'Unexpected desktop download location' }
           $v=$Matches[1]
