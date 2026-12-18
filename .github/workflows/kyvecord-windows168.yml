@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Mc5mr/EquicordPrivatee
-          ref: 594a54fbc93168a29615c65f2e2918365fe1eeee
+          ref: 594a54fbc93167a29615c65f2e2918365fe1eeee
           path: original-source
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -79,7 +79,7 @@ jobs:
           Copy-Item native-build/original-core/THIRD_PARTY_PLUGINS.md native-source/THIRD_PARTY_PLUGINS.md
           @'
           kyvecord 168 native source and build provenance
-          Original 158 source snapshot: Mc5mr/EquicordPrivatee@594a54fbc93168a29615c65f2e2918365fe1eeee.
+          Original 158 source snapshot: Mc5mr/EquicordPrivatee@594a54fbc93167a29615c65f2e2918365fe1eeee.
           The native core build uses the SHA256-pinned original 158 desktop.asar described in artocord/native/runtime-pins.json. Its original archive has no source maps; the original repository snapshot and release-v158-data build recipes are included.
           New wrapper, activation, updater, channel isolation, source tests and packaging scripts are in artocord/native and artocord/common. Original plugin attribution and licenses are retained.
           Build dependencies: Node 26; @electron/asar 4.2.0, esbuild 0.28.2, TypeScript 6.0.3, Electron 45.6.1, electron-builder 26.18.0. Install dependencies under native-tools, then run artocord/native/build-core.mjs, test-desktop.mjs and package.mjs on Windows x64.
@@ -172,3 +172,5 @@ jobs:
 # Resolve voice against the running Discord version even when a newer folder remains
 
 # Wait for the packaged renderer and preload bridge before exercising activation and updater tests
+
+# Preserve the exact original 158 snapshot hash when bundling source attribution
