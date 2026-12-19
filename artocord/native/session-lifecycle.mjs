@@ -65,6 +65,7 @@ export function attachSessionLifecycle({app,powerMonitor}) {
         if(u.pathname.startsWith('/channels/')||u.pathname==='/login')soon();
     }
     app.on('web-contents-created',(_ev,web)=>{
+        web.on('render-process-gone',()=>{if(active.has(web))void flush();});
         web.on('did-navigate',(_e,url)=>track(web,url));
         web.on('did-navigate-in-page',(_e,url,main)=>{if(main!==false)track(web,url);});
     });
@@ -72,7 +73,7 @@ export function attachSessionLifecycle({app,powerMonitor}) {
         win.on('query-session-end',flush);
         win.on('close',flush);
     });
-    app.on('browser-window-blur',soon);
+    app.on('browser-window-blur',()=>{if(active.size&&!draining)soon();});
     const periodic=setInterval(()=>{if(active.size&&!draining)void flush();},45000);
     periodic.unref?.();
     app.on('before-quit',event=>{

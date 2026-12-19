@@ -62,3 +62,14 @@ test('Private Stable and Second feeds keep independent signed assets and caches'
  }finally{store.close();}
 });
 
+test('a share issued across a millisecond boundary lasts exactly one day',async t=>{
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const source=new PrivateUpdateSource({db:{exec(){},prepare:()=>({get:()=>({id:'local'})})}},{licensePrivateKey:privateKey,licensePublicKey:publicKey});
+ source.release=async()=>({});
+ let now=Date.now();
+ t.mock.method(Date,'now',()=>now++);
+ const {url}=await source.share('local','https://example.invalid');
+ const {openEnvelope}=await import('../common/protocol.mjs');
+ const ticket=openEnvelope(JSON.parse(Buffer.from(url.split('/').pop(),'base64url')),publicKey);
+ assert.equal(ticket.validUntil-ticket.issuedAt,DAY);
+});

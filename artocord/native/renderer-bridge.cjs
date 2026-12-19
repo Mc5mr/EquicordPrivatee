@@ -2,6 +2,8 @@
 var __acElectron=require('electron/renderer'),__acIpc=__acElectron.ipcRenderer,__acBridge=__acElectron.contextBridge;
 var __acListen=function(name,callback){var listener=function(_event,value){callback(value);};__acIpc.on(name,listener);return function(){__acIpc.removeListener(name,listener);};};
 __acBridge.exposeInMainWorld('ArtocordNative',{
+ profileEnabled:function(){return __acIpc.invoke('artocord:profile-enabled');},
+ selectProfile:function(id,mode,plugins){return __acIpc.invoke('artocord:profile-select',id,mode,plugins);},
  downloadOptionalAudio:function(){return __acIpc.invoke('artocord:optional-audio');},
  voiceInventory:function(){return __acIpc.invoke('artocord:voice-inventory');},
  nativeHistory:function(){return __acIpc.sendSync('artocord:native-history')!==false;},
@@ -18,6 +20,27 @@ __acBridge.exposeInMainWorld('ArtocordNative',{
 });
 var __acExpose=__acBridge.exposeInMainWorld;
 __acBridge.exposeInMainWorld=function(name,api){
+ if(name==='VencordNative'&&api.settings){
+  const shared=api.settings;
+  let scope;
+  api=Object.assign({},api,{settings:Object.assign({},shared,{
+   get:function(){
+    const data=shared.get();
+    if(scope===undefined)scope=__acIpc.sendSync('artocord:plugin-profile');
+    if(scope?.error)return {...data,plugins:{}};
+    return scope?.plugins?{...data,plugins:scope.plugins}:data;
+   },
+   set:async function(data,path){
+    if(scope?.error)throw Error('Cannot load plugin preferences');
+    if(!scope)return shared.set(data,path);
+    const scoped=await __acIpc.invoke('artocord:profile-save',scope.generation,scope.plugins?data.plugins:null);
+    if(!scoped)return shared.set(data,path);
+    scope.plugins=data.plugins;
+    if(typeof path==='string'&&(path==='plugins'||path.startsWith('plugins.')))return;
+    return shared.set({...data,plugins:shared.get().plugins},path);
+   }
+  })});
+ }
  if(name==='VencordNative'&&api.pluginHelpers&&api.pluginHelpers.Mc5mrUpdates){
   api=Object.assign({},api,{pluginHelpers:Object.assign({},api.pluginHelpers,{Mc5mrUpdates:Object.assign({},api.pluginHelpers.Mc5mrUpdates,{check:async function(){var state=await __acIpc.invoke('artocord:update-state');return {state:'current',version:state.currentVersion,message:'تحديثات التطبيق والبلوقنات من Updater داخل إعدادات kyvecord.'};}})})});
  }

@@ -50,7 +50,7 @@ export class PrivateUpdateSource {
  async share(id,origin){
   const row=this.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(id);if(!row||row.revoked||row.expires&&row.expires<=Date.now())throw Error('Subscription unavailable');
   const release=await this.release();if(!release)throw Error('Publish a verified release first');
-  const token=Buffer.from(JSON.stringify(signedEnvelope({app:APP_ID,v:1,purpose:'installer-share',license:id,issuedAt:Date.now(),validUntil:Date.now()+DAY},this.config.licensePrivateKey))).toString('base64url');
+  const issuedAt=Date.now(),token=Buffer.from(JSON.stringify(signedEnvelope({app:APP_ID,v:1,purpose:'installer-share',license:id,issuedAt,validUntil:issuedAt+DAY},this.config.licensePrivateKey))).toString('base64url');
   return{url:origin+'/download/'+token,sourceUrl:origin+'/download/'+token+'/source'};
  }
  async sharedDownload(token,source=false){

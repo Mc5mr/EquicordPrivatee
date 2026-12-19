@@ -31,6 +31,7 @@ walk(program,node=>{
  }
 });
 catalog.push({name:'Mc5mrVoiceHub',folder:'Mc5mrVoiceHub',userPlugin:true});
+catalog.push({name:'PlatformSpooferLocal',folder:'PlatformSpooferLocal',userPlugin:true});
 const actual=[...new Map(catalog.map(value=>[value.name,value])).values()];if(actual.length<300){console.log('NATIVE_METADATA_DIAGNOSTIC',JSON.stringify({names:names.size,actual:actual.length,unresolved:unresolved.slice(0,10),examples:[...originalRenderer.matchAll(/.{0,80}folderName.{0,180}/g)].slice(0,4).map(v=>v[0])}));throw Error('Original plugin metadata could not be enumerated');}
 fs.writeFileSync(path.join(out,'plugin-catalog.json'),JSON.stringify({baseVersion:158,version:pins.version,plugins:actual,total:actual.length,userPlugins:actual.filter(p=>p.userPlugin).length,unresolvedMetadata:unresolved},null,2));
 const addition=await esbuild.build({entryPoints:[path.join(home,'native/renderer-addon.tsx')],bundle:true,write:false,outfile:'kyve-addon.js',sourcemap:'external',alias:Object.fromEntries(['@webpack/common','@api/Notifications','@api/DataStore','@components/ErrorBoundary','@utils/types'].map(name=>[name,path.join(home,'native/voice-hub',name==='@components/ErrorBoundary'?'boundary.ts':name==='@utils/types'?'define.ts':'bridge.ts')])),plugins:[{name:'css-separate',setup(build){build.onLoad({filter:/style\.css$/},()=>({contents:'',loader:'js'}));}}],format:'iife',platform:'browser',target:'es2022',minify:true,legalComments:'inline'});

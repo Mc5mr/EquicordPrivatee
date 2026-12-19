@@ -7,6 +7,21 @@ using System.Text;
 public static class ArtocordUpdateHelper {
  static string Quote(string value) { return "\""+value.Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r","\\r").Replace("\n","\\n")+"\""; }
  static void Status(string file,string json) { File.WriteAllText(file,json,new UTF8Encoding(false)); }
+ // Electron sub-processes may still be exiting after the window closes.
+ // Wait only for launchers in this installation, never terminate a sibling.
+ static void WaitForLauncher(string directory) {
+  var timeout=Stopwatch.StartNew();
+  foreach(string name in new[]{"artocord","artocord-second"}) {
+   string target=Path.GetFullPath(Path.Combine(directory,name+".exe"));
+   foreach(var p in Process.GetProcessesByName(name)) using(p) {
+    try {
+     if(!String.Equals(p.MainModule.FileName,target,StringComparison.OrdinalIgnoreCase))continue;
+     int remaining=Math.Max(0,15000-(int)timeout.ElapsedMilliseconds);
+     if(!p.WaitForExit(remaining))throw new TimeoutException("Close the target KyveCord launcher and retry.");
+    } catch(InvalidOperationException) {} catch(System.ComponentModel.Win32Exception) {}
+   }
+  }
+ }
  [STAThread] public static int Main(string[] args) {
   if(args.Length!=5)return 2;
   string installer=args[0],directory=args[1],status=args[3];int parentId;
@@ -15,6 +30,7 @@ public static class ArtocordUpdateHelper {
    Status(status,"{\"phase\":\"waiting-for-exit\",\"parentPid\":"+parentId+"}");
    try { using(var parent=Process.GetProcessById(parentId)) { if(!parent.WaitForExit(60000))throw new Exception("The running application did not exit. No update was installed."); } } catch(ArgumentException) { }
    if(!File.Exists(installer)||!Directory.Exists(directory))throw new Exception("The verified installer or installation folder is missing.");
+   WaitForLauncher(directory);
    using(var source=File.Open(installer,FileMode.Open,FileAccess.Read,FileShare.Read))
    using(var sha=SHA256.Create()){
     var digest=BitConverter.ToString(sha.ComputeHash(source)).Replace("-","").ToLowerInvariant();

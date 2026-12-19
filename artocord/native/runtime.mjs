@@ -2,6 +2,7 @@
 import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor, dialog } from 'electron';
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import {accountPlugins} from './account-plugins.mjs';
 import {inspectVoiceFiles} from './voice-inventory.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
@@ -126,6 +127,19 @@ export async function startArtocord(options) {
     handler('install-update', e => isLicensed()&&(ownDiscord(e)||allowedWindow(e, updaterWindow, 'updater')), () => updates.install());
     handler('apply-update',e=>isLicensed()&&(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater')),async()=>{if(updates.snapshot().state==='available')await updates.downloadUpdate();if(updates.snapshot().state==='ready')await updates.install();return updates.snapshot();});
     const desktopGuard=e=>isLicensed()&&ownDiscord(e),desktop=()=>{if(!globalThis.__ARTOCORD_DESKTOP)throw Error('Desktop settings are unavailable in this window');return globalThis.__ARTOCORD_DESKTOP;};
+    let profileStore;
+    const profiles=()=>profileStore??=accountPlugins(NATIVE.profileDirectory);
+    ipcMain.on('artocord:plugin-profile',event=>{
+        try{event.returnValue=desktopGuard(event)?profiles().snapshot():null;}
+        catch{event.returnValue={error:true};}
+    });
+    handler('profile-save',desktopGuard,(token,plugins)=>profiles().save(token,plugins));
+    handler('profile-enabled',desktopGuard,()=>profiles().enabled());
+    handler('profile-select',desktopGuard,(id,mode,plugins)=>{
+        if(mode==='enable')return profiles().enable(id,plugins);
+        if(mode==='disable')return profiles().disable();
+        return profiles().switchTo(id);
+    });
     // A synchronous boolean is needed before the renderer registers patches.
     // No disk access or network calls on this path.
     ipcMain.on('artocord:native-history',event=>{

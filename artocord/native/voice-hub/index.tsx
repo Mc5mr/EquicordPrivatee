@@ -82,7 +82,7 @@ function channelMenu(children: any[], props: any) {
 }
 function SelfPlatform() {
     const name = React.useSyncExternalStore(badge.subscribe, badge.snapshot);
-    return name === "Off" ? null : <span title="شارة محلية" dir="ltr" style={{fontSize:11, color:"var(--text-muted)", marginInline:4}}>{name}</span>;
+    return name === "Off" || (window as any).Vencord?.Plugins?.plugins?.PlatformSpooferLocal?.started ? null : <span title="شارة محلية" dir="ltr" style={{fontSize:11, color:"var(--text-muted)", marginInline:4}}>{name}</span>;
 }
 export default definePlugin({ name: "Mc5mrVoiceHub", description: "Friends in Voice home page, room tools and shared-voice speaking evidence.", authors: [{ name: "Mc5mr", id: 523157034141745153n }], enabledByDefault: true, dependencies: ["MemberListDecoratorsAPI", "NicknameIconsAPI"],
     renderMemberListDecorator: props => <React.Fragment>{props.user.id && props.user.id === UserStore.getCurrentUser()?.id && <SelfPlatform />}<SignalBadge id={props.user.id} /></React.Fragment>,
