@@ -1,0 +1,41 @@
+name: Test 173 installer assembly
+on:
+  push:
+    branches: [test/prepare-173]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools173
+          persist-credentials: false
+      - name: Test valid, missing and corrupt parts
+        shell: pwsh
+        run: |
+          mkdir 'Test (173) & parts'
+          cd 'Test (173) & parts'
+          $cmd = Get-Content ../tools173/Prepare-173.cmd -Raw
+          foreach ($name in @('artocord-Setup-173.0.0','artocord-Second-Setup-173.0.0')) {
+            $all = [byte[]]@()
+            foreach ($i in 0..4) {
+              $data = [Text.Encoding]::UTF8.GetBytes("$name-$i" + [char]0 + [char]26)
+              [IO.File]::WriteAllBytes("$pwd/$name.part$i",$data)
+              $all += $data
+            }
+            $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([byte[]]$all)).ToLower()
+            $cmd = $cmd -replace ("call :assemble " + [regex]::Escape($name) + " [a-f0-9]{64}"), "call :assemble $name $hash"
+          }
+          Set-Content Prepare-173.cmd $cmd -Encoding ascii
+          Set-Content artocord-Setup-173.0.0.exe 'old'
+          .\Prepare-173.cmd --quiet
+          if ($LASTEXITCODE -ne 0 -or (Get-ChildItem KyveCord-173-Ready/*.exe).Count -ne 2) {throw 'assembly failed'}
+          Add-Content artocord-Second-Setup-173.0.0.part3 'wrong'
+          .\Prepare-173.cmd --quiet
+          if ($LASTEXITCODE -eq 0) {throw 'corruption accepted'}
+          Rename-Item artocord-Setup-173.0.0.part1 absent
+          .\Prepare-173.cmd --quiet
+          if ($LASTEXITCODE -eq 0) {throw 'missing part accepted'}
+          exit 0
