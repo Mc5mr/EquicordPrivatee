@@ -46,3 +46,23 @@ test('Squirrel first-run is always the first argument, only until the correct pr
  assert.deepEqual(desktopLaunchArguments(r,'stable',true),['--start-minimized']);
  assert.deepEqual(desktopLaunchArguments(r,'second'),['--squirrel-firstrun']);
 });
+test('pass the correct profile at process creation even when the directory contains spaces',t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'kyve boot '));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const p=path.join(root,'artocord-second-desktop');
+ assert.deepEqual(desktopLaunchArguments(root,'second',true,p),['--squirrel-firstrun','--start-minimized','--user-data-dir='+p]);
+ assert.throws(()=>desktopLaunchArguments(root,'stable',true,p));
+});
+test('normal exit waits for one browser commit and resumes quit exactly once',async()=>{
+ const app=new EventEmitter(),powerMonitor=new EventEmitter(),web=new EventEmitter();
+ let complete,quits=0,stops=0,flushes=0;
+ const event={preventDefault(){stops++}};
+ app.whenReady=()=>Promise.resolve();app.quit=()=>{quits++;app.emit('before-quit',event);app.emit('will-quit')};
+ web.session={flushStorageData(){flushes++},cookies:{flushStore(){return new Promise(r=>complete=r)}}};
+ attachSessionLifecycle({app,powerMonitor});await Promise.resolve();
+ app.emit('web-contents-created',{},web);web.emit('did-navigate',{},'https://discord.com/channels/@me');
+ app.emit('before-quit',event);app.emit('before-quit',event);
+ assert.equal(quits,0);assert.equal(flushes,1);
+ complete();await new Promise(r=>setImmediate(r));
+ assert.equal(quits,1);assert.equal(stops,2);assert.equal(powerMonitor.listenerCount('suspend'),0);
+});

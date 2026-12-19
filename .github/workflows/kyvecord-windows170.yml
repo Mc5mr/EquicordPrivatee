@@ -1,0 +1,196 @@
+name: Kyvecord Windows 170 validation
+on:
+  push:
+    branches: [codex/artocord162-native]
+    paths:
+      - '.github/workflows/kyvecord-windows170.yml'
+permissions:
+  contents: read
+concurrency:
+  group: desktop-validation-170
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            artocord
+            plugins
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install build tools
+        run: npm install --prefix native-tools --no-audit --no-fund --ignore-scripts @electron/asar@4.2.0 esbuild@0.28.2 typescript@6.0.3 electron@45.6.1 electron-builder@26.18.0 puppeteer-core@24.37.2 react@19.2.3 react-dom@19.2.3
+      - name: Verify licensing, channels, signatures and archive boundaries
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Build windowless native update helper
+        shell: powershell
+        run: ./artocord/native/build-update-helper.ps1
+      - name: Verify updater helper can outlive its parent and start the installer
+        run: node artocord/native/test-update-handoff.mjs
+      - name: Prepare verified original 158 native core
+        run: node artocord/native/build-core.mjs
+      - name: Exercise Friends in Voice on a synthetic home screen
+        shell: pwsh
+        run: |
+          $env:VOICE_UI_DEPS=(Resolve-Path native-tools).Path
+          node artocord/native/test-voice-home.mjs
+      - name: Compare the official Windows x64 download with the pinned runtime
+        shell: pwsh
+        run: |
+          node --input-type=module -e 'try{const r=await fetch("https://discord.com/api/download?platform=win&arch=x64",{redirect:"manual",signal:AbortSignal.timeout(18000)});console.log("DISCORD_WINDOWS_X64",r.status,new URL(r.headers.get("location")).pathname.match(/\d+\.\d+\.\d+/)?.[0])}catch{console.log("No version on redirect")}'
+      - name: Boot both official native hosts and activate with shared device proof
+        run: node artocord/native/test-desktop.mjs
+      - name: Build and verify both branded Windows installers
+        run: node artocord/native/package.mjs
+      - name: Verify packaged activation, sandbox and updater
+        run: node artocord/native/test-launchers.mjs
+      - name: Verify independent installer registration and repair
+        shell: pwsh
+        run: ./artocord/native/test-installers.ps1
+      - uses: actions/checkout@v4
+        with:
+          repository: Mc5mr/EquicordPrivatee
+          ref: 594a54fbc93167a29615c65f2e2918365fe1eeee
+          path: original-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.exe
+            !*.asar
+            !*.wasm
+            !*.zip
+            !/release-v*-parts/
+            !/release-staging/
+            !/release-v84/
+            !/release-v88/
+          persist-credentials: false
+      - name: Package original sources, build recipes and updated application code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory native-source -Force | Out-Null
+          git -C original-source archive --format=zip --output=../native-source/original158-source.zip HEAD -- . ':!*.exe' ':!*.asar' ':!*.wasm' ':!*.zip' ':!release-v*-parts/**' ':!release-staging/**' ':!release-v84/**' ':!release-v88/**'
+          if($LASTEXITCODE -ne 0){throw 'Could not package original source snapshot'}
+          Copy-Item artocord native-source/artocord -Recurse
+          Copy-Item native-build/original-core/LICENSE native-source/LICENSE
+          Copy-Item native-build/original-core/THIRD_PARTY_PLUGINS.md native-source/THIRD_PARTY_PLUGINS.md
+          @'
+          kyvecord 170 native source and build provenance
+          Original 158 source snapshot: Mc5mr/EquicordPrivatee@594a54fbc93167a29615c65f2e2918365fe1eeee.
+          The native core build uses the SHA256-pinned original 158 desktop.asar described in artocord/native/runtime-pins.json. Its original archive has no source maps; the original repository snapshot and release-v158-data build recipes are included.
+          New wrapper, activation, updater, channel isolation, source tests and packaging scripts are in artocord/native and artocord/common. Original plugin attribution and licenses are retained.
+          Build dependencies: Node 26; @electron/asar 4.2.0, esbuild 0.28.2, TypeScript 6.0.3, Electron 45.6.1, electron-builder 26.18.0. Install dependencies under native-tools, then run artocord/native/build-core.mjs, test-desktop.mjs and package.mjs on Windows x64.
+          Official Discord executables are downloaded from Discord on first launch and are not redistributed in these installers or this source package.
+          Friends in Voice uses the 154/155 Mc5mrVoiceHub sources adapted through a classic Webpack bridge. Phoenix support is not included.
+          StereoInstaller reads the eight PURIFY resources from the existing 158 package after local selection or installation using the dedicated PURIFY edition. A custom JS adapter controls microphone filtering. The seven other files are byte-identical. Run package.mjs --purify-edition to build the dedicated edition. Modified native binaries are not authenticated by Discord. If a module prevents startup, quit the app and start its registered launcher with --restore-voice to restore the previous copy.
+          '@ | Set-Content native-source/README.txt -Encoding utf8
+          Compress-Archive -Path native-source/* -DestinationPath native-release/artocord-corresponding-source-170.zip -CompressionLevel Optimal
+      - name: Seal verified binaries for the maintainer
+        run: node artocord/native/ci-seal.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-0
+          path: delivery/chunk-0.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-1
+          path: delivery/chunk-1.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-2
+          path: delivery/chunk-2.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-3
+          path: delivery/chunk-3.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-4
+          path: delivery/chunk-4.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-5
+          path: delivery/chunk-5.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-6
+          path: delivery/chunk-6.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-7
+          path: delivery/chunk-7.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-8
+          path: delivery/chunk-8.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-170-9
+          path: delivery/chunk-9.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+
+
+  startup:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            artocord
+            plugins
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install build tools
+        run: npm install --prefix native-tools --no-audit --no-fund --ignore-scripts @electron/asar@4.2.0 esbuild@0.28.2 typescript@6.0.3 electron@45.6.1 electron-builder@26.18.0 puppeteer-core@24.37.2 react@19.2.3 react-dom@19.2.3
+      - name: Verify licensing, channels, signatures and archive boundaries
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Build windowless native update helper
+        shell: powershell
+        run: ./artocord/native/build-update-helper.ps1
+      - name: Verify updater helper can outlive its parent and start the installer
+        run: node artocord/native/test-update-handoff.mjs
+      - name: Prepare verified original 158 native core
+        run: node artocord/native/build-core.mjs
+      - name: Verify packaged fresh extraction and restart with saved device activation
+        run: node artocord/native/test-packaged-runtime.mjs
+      - name: Record tested startup and storage behavior
+        shell: pwsh
+        run: Write-Host ('PACKAGED_REPORT '+(Get-Content -Raw native-release/artocord-packaged-runtime-smoke.json | ConvertFrom-Json | ConvertTo-Json -Depth 15 -Compress))

@@ -44,13 +44,15 @@ export function pinProfile(app,profile) {
 // Flush the browser's own store. Never export, read, restore or replay login data.
 export function attachSessionLifecycle({app,powerMonitor}) {
     const active=new Map();
-    let pending;
+    let pending,draining=false,exiting=false;
     function flush(){
         if(pending){clearTimeout(pending);pending=undefined;}
+        const writes=[];
         for (const store of new Set(active.values())) {
-            try{store.flushStorageData();}catch{}
-            try{Promise.resolve(store.cookies.flushStore()).catch(()=>{});}catch{}
+            try{writes.push(Promise.resolve(store.flushStorageData()));}catch{}
+            try{writes.push(Promise.resolve(store.cookies.flushStore()));}catch{}
         }
+        return Promise.allSettled(writes);
     }
     function soon(){pending??=setTimeout(flush,1200);pending.unref?.();}
     function track(web,url) {
@@ -71,7 +73,26 @@ export function attachSessionLifecycle({app,powerMonitor}) {
         win.on('close',flush);
     });
     app.on('browser-window-blur',soon);
-    app.on('before-quit',flush);
+    const periodic=setInterval(()=>{if(active.size&&!draining)void flush();},45000);
+    periodic.unref?.();
+    app.on('before-quit',event=>{
+        if(exiting)return;
+        if(!event?.preventDefault||!active.size){void flush();return;}
+        event.preventDefault();
+        if(draining)return;
+        draining=true;
+        // Wait for Electron's cookie commit, but never hang an update if the
+        // disk stops responding. Do not inspect cookie or local-storage data.
+        let timer;
+        const limit=new Promise(resolve=>{timer=setTimeout(resolve,1800);});
+        Promise.race([flush(),limit]).finally(()=>{
+            clearTimeout(timer);exiting=true;app.quit();
+        });
+    });
+    app.once('will-quit',()=>{
+        clearTimeout(pending);clearInterval(periodic);
+        powerMonitor.removeListener('suspend',flush);
+    });
     app.whenReady().then(()=>powerMonitor.on('suspend',flush));
     return flush;
 }

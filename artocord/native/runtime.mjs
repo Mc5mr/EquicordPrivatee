@@ -28,7 +28,8 @@ const STATIC = join(__dirname, 'static');
 const uiURL = name => 'artocord://static/' + name + '/index.html';
 const TRUST = JSON.parse(readFileSync(join(STATIC, 'trust.json'), 'utf8'));
 const STORAGE = join(app.getPath('userData'), 'activation.json');
-let client, licenseWindow, updaterWindow, onReady, refreshTimer, expiryTimer, started = false;
+import {renewalController} from './renewal.mjs';
+let client, licenseWindow, updaterWindow, onReady, renewals, started = false;
 const verifiedActivationClosures=new WeakSet();
 let startupRender;
 let activationNotice = '';
@@ -74,20 +75,16 @@ export function showActivation(message = activationNotice) {
 }
 function lock(reason) {
     globalThis.__KYVE_FLUSH?.();
-    client?.clear(); clearInterval(refreshTimer); clearTimeout(expiryTimer); refreshTimer = expiryTimer = undefined;
+    renewals?.stop();client?.clear();
     showActivation(/ENOSPC/.test(String(reason))?'مساحة القرص غير كافية. فضّ مساحة على قرص البيانات ثم أعد المحاولة؛ التفعيل المحفوظ لم يُحذف.':reason);
     for (const win of BrowserWindow.getAllWindows()) {
         if (win === licenseWindow || win === updaterWindow) continue;
         if(!win.isDestroyed())win.destroy();
     }
 }
-function arm() {
-    clearInterval(refreshTimer); clearTimeout(expiryTimer);
-    expiryTimer = setTimeout(() => lock('تعذر تجديد التحقق من الاشتراك. اتصل بالخادم ثم حاول مجددًا.'), Math.max(1, client.deadline - client.monotonic()));
-    refreshTimer = setInterval(async () => { if (!client || client.inflight) return; try { await client.refresh(); arm(); } catch (e) { lock(e.message); } }, 60000);
-}
 async function unlocked() {
-    arm();
+    renewals??=renewalController({client,lock});
+    renewals.arm();
     if (startupRender) {
         const render=startupRender;
         try {
@@ -128,6 +125,13 @@ export async function startArtocord(options) {
     handler('install-update', e => isLicensed()&&(ownDiscord(e)||allowedWindow(e, updaterWindow, 'updater')), () => updates.install());
     handler('apply-update',e=>isLicensed()&&(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater')),async()=>{if(updates.snapshot().state==='available')await updates.downloadUpdate();if(updates.snapshot().state==='ready')await updates.install();return updates.snapshot();});
     const desktopGuard=e=>isLicensed()&&ownDiscord(e),desktop=()=>{if(!globalThis.__ARTOCORD_DESKTOP)throw Error('Desktop settings are unavailable in this window');return globalThis.__ARTOCORD_DESKTOP;};
+    // A synchronous boolean is needed before the renderer registers patches.
+    // No disk access or network calls on this path.
+    ipcMain.on('artocord:native-history',event=>{
+        let enabled=true;
+        try{if(desktopGuard(event))enabled=desktop().historyMode();}catch{}
+        event.returnValue=enabled;
+    });
     ipcMain.handle('artocord:sample-plugins',async event=>{
         if(!desktopGuard(event))throw Error('Access denied');
         try{return await samplePlugins(event.sender,()=>JSON.parse(readFileSync(join(__dirname,'plugin-offsets.json'),'utf8')),async()=>{
@@ -192,8 +196,8 @@ export async function startArtocord(options) {
         finally{choosing=false;}
     });
     handler('stereo-open-hub',stereoGuard,()=>stereo().launch(undefined));
-    powerMonitor.on('resume',()=>{if(!client)return;const windows=BrowserWindow.getAllWindows().filter(win=>{try{return ['discord.com'].includes(new URL(win.webContents.getURL()).hostname);}catch{return false;}});for(const win of windows)win.hide();client.refresh().then(()=>{arm();for(const win of windows)if(!win.isDestroyed())win.show();}).catch(e=>lock(e.message));});
-    app.on('before-quit', () => { clearInterval(refreshTimer); clearTimeout(expiryTimer);clearInterval(updateTimer);clearTimeout(updateStartTimer); });
+    powerMonitor.on('resume',()=>{void renewals?.refresh();});
+    app.on('before-quit', () => { renewals?.stop();clearInterval(updateTimer);clearTimeout(updateStartTimer); });
     if (client && storageRead()?.license) { try { await client.refresh(); await unlocked(); return; } catch (e) { error = e.message; } }
     showActivation(error);
 }

@@ -116,6 +116,9 @@ try{
     await wait(()=>fs.existsSync(seen)&&fs.statSync(seen).size===36&&child.exitCode===0,40000);
     fs.unlinkSync(seen);console.log('KYVE_VISIBLE_RECEIPT_AND_EXIT',channel,pass);
     await verifyStore(target,channel,pass===0);
+    const history=await evaluate(target,'({active:window.ArtocordNative.nativeHistory(),hooks:[...(Vencord.Plugins.plugins.BetterBackreading.patches||[]),...(Vencord.Plugins.plugins.MessageLoggerEnhanced.patches||[])].filter(p=>String(p.find).includes("MessageManager.initialFetch")||String(p.find).includes("_tryFetchMessagesCached")).length})');
+    assert.equal(history.active,true);assert.equal(history.hooks,0);
+    console.log('NATIVE_HISTORY_PASSED',channel,pass);
     const saved=initialized.store.read();assert.equal(saved.publicKey,original.publicKey);assert.equal(saved.license,original.license);assert.equal(saved.server,config.publicUrl);console.log('ARTOCORD_PACKAGED_RUNTIME_SAVED_ACTIVATION_PASSED',channel,pass===0?'fresh-extraction':'restart');
    }finally{if(child.exitCode===null)try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'});}catch{}stopHosts();await wait(async()=>{try{await targets(hostPort);return false;}catch{return true;}},15000);}
   }

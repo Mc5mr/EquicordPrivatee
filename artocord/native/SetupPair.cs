@@ -9,10 +9,10 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 [assembly:AssemblyTitle("kyvecord Setup")]
 [assembly:AssemblyProduct("kyvecord")]
-[assembly:AssemblyVersion("169.0.1.0")]
-[assembly:AssemblyFileVersion("169.0.1.0")]
+[assembly:AssemblyVersion("170.0.0.0")]
+[assembly:AssemblyFileVersion("170.0.0.0")]
 class SetupPair : Form {
- const string build = "169.0.1";
+ const string build = "170.0.0";
  static readonly string[] hashes = { "MAIN_DIGEST", "SECOND_DIGEST" };
  static readonly string[] slots = {"Main","Second"};
  static readonly string[] names = {"artocord.exe","artocord-second.exe"};
@@ -63,7 +63,7 @@ class SetupPair : Form {
     ClientSize=new Size(554,426);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
     StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(20,20,28);ForeColor=Color.White;
     Font=new Font("Segoe UI",11); Color lavender=Color.FromArgb(205,185,255);
-    TextRow("kyvecord   /   169.0.1",26,17,502,29,11,true,lavender).RightToLeft=RightToLeft.No;
+    TextRow("kyvecord   /   170.0.0",26,17,502,29,11,true,lavender).RightToLeft=RightToLeft.No;
     TextRow("تثبيت وإصلاح التشغيل",26,49,502,41,18,true,Color.White);
     TextRow("اقفل النسختين من جنب الساعة. حساباتك واشتراكك تبقى في مكانها.",26,95,502,34,10,false,Color.Gainsboro);
     for(int i=0;i<2;i++){

@@ -39,9 +39,15 @@ export function injectHost({root,host,coreArchive}){
 export function hostLaunchArguments(root,channel){try{const file=path.join(root,'artocord-host-ready.json');if(fs.statSync(file).size<2000&&JSON.parse(fs.readFileSync(file,'utf8')).channel===channel)return [];}catch{}return ['--squirrel-firstrun'];}
 // The vendor first-run switch is positional. Pin the profile in the early
 // bootstrap, never add a Chromium path option before the Squirrel argument.
-export function desktopLaunchArguments(root,channel,minimized=false){
+export function desktopLaunchArguments(root,channel,minimized=false,profile){
  const argv=hostLaunchArguments(root,channel);
  if(minimized)argv.push('--start-minimized');
+ // Pass the same managed profile from process start, before Electron creates
+ // its browser stores. The first-run Squirrel flag must remain first.
+ if(profile!==undefined){
+  if(!path.isAbsolute(profile)||path.basename(profile)!==channelInfo(channel).profile)throw Error('Wrong profile slot');
+  argv.push('--user-data-dir='+profile);
+ }
  return argv;
 }
 

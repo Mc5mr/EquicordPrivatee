@@ -5,6 +5,11 @@ import {restoreSettingsLayout}from './settings-layout.mjs';
 import {DesktopSettings}from './desktop-settings';
 declare const e1n:any;declare const m0:Promise<void>;declare const ei:any;
 const __acPlugins=e1n.Plugins.plugins,__acCommon=e1n.Webpack.Common;
+import {useNativeHistory,guardHistory} from './message-compat.mjs';
+let __acNativeHistory=true;
+try{__acNativeHistory=(window as any).ArtocordNative?.nativeHistory?.()!==false;}catch{}
+useNativeHistory(__acPlugins,__acNativeHistory);
+if(!__acNativeHistory)guardHistory(__acPlugins.MessageLoggerEnhanced);
 const __acOriginalPlugins=Object.keys(__acPlugins);
 delete __acPlugins.Mc5mrVoiceCards;delete __acPlugins.VoiceCards;
 __acPlugins.Mc5mrVoiceHub=voiceHub;
@@ -22,7 +27,7 @@ const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحق
 function __acPanel(){
  if(!__acReady)return null;
  const React=__acReact,api=__acApi(),h=React.createElement;
- const [state,setState]=React.useState({state:"idle",currentVersion:"169.0.1"} as any);
+ const [state,setState]=React.useState({state:"idle",currentVersion:"170.0.0"} as any);
  const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord"} as any);
  const [host,setHost]=React.useState({available:false,version:""});
  const [message,setMessage]=React.useState("");

@@ -26,8 +26,17 @@ export class LicenseClient {
     valid() { return !!this.lease && this.monotonic() < this.deadline; }
     clear() { this.envelope = undefined; this.lease = undefined; this.deadline = 0; }
     async json(origin, path, value) {
-        const response = await this.fetch(origin + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value), redirect: 'error', signal: AbortSignal.timeout(15000) });
-        const text = await response.text(); if (text.length > 20000) throw Error('استجابة الخادم غير صالحة.');
+        let response,text;
+        const unavailable=()=>Object.assign(Error('تعذّر الاتصال بخادم الاشتراك. حاول مرة ثانية.'),{transient:true});
+        try {
+            response=await this.fetch(origin+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),redirect:'error',signal:AbortSignal.timeout(15000)});
+            text=await response.text();
+        } catch(cause) {
+            if(response&&!response.ok&&response.status!==429&&response.status<500)throw Error('تعذّر التحقق من الاشتراك.');
+            throw unavailable();
+        }
+        if(response.status===429||response.status>=500)throw unavailable();
+        if (text.length > 20000) throw Error('استجابة الخادم غير صالحة.');
         let data; try { data = JSON.parse(text); } catch { throw Error('تعذر التحقق من استجابة خادم التفعيل.'); }
         if (!response.ok) { const messages = { device_already_bound: 'هذا الرمز مفعّل على جهاز آخر.', license_expired: 'انتهى الاشتراك. أدخل رمزًا جديدًا.', license_unavailable: 'الرمز غير صالح أو تم إلغاء الاشتراك.', activation_required: 'أُعيد تعيين الجهاز. أدخل رمز التفعيل مجددًا.', rate_limited: 'محاولات كثيرة. انتظر دقيقة ثم جرّب.' }; throw Error(messages[data.error] || 'تعذر التحقق من التفعيل.'); }
         return data;
@@ -64,6 +73,9 @@ export class LicenseClient {
             return { expiresAt: lease.subscriptionExpiresAt, server: origin };
         })();
         this.inflight = job;
-        try { return await job; } catch (e) { this.clear(); throw e; } finally { this.inflight = undefined; }
+        try { return await job; } catch (e) {
+            if(purpose!=='refresh'||!e?.transient||!this.valid())this.clear();
+            throw e;
+        } finally { this.inflight = undefined; }
     }
 }

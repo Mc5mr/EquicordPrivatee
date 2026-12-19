@@ -2,6 +2,7 @@
 var __acElectron=require('electron/renderer'),__acIpc=__acElectron.ipcRenderer,__acBridge=__acElectron.contextBridge;
 var __acListen=function(name,callback){var listener=function(_event,value){callback(value);};__acIpc.on(name,listener);return function(){__acIpc.removeListener(name,listener);};};
 __acBridge.exposeInMainWorld('ArtocordNative',{
+ nativeHistory:function(){return __acIpc.sendSync('artocord:native-history')!==false;},
  discordUpdate:function(){return __acIpc.invoke('artocord:discord-update-state');},
  onDiscordUpdate:function(callback){return __acListen('artocord:discord-update',callback);},
  applyDiscordUpdate:function(){return __acIpc.invoke('artocord:apply-discord-update');},

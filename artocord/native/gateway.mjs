@@ -61,7 +61,7 @@ if(!app.requestSingleInstanceLock()){
   injectHost({root:paths.runtime,host,coreArchive:core});
   const id=randomUUID(),exe=host.exe;
   if(!minimized)await render({step:'open',percent:90});
-  const child=spawn(exe,desktopLaunchArguments(paths.runtime,selected.id,process.argv.includes('--start-minimized')),{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:false,env:{...process.env,KYVE_START_ID:id,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
+  const child=spawn(exe,desktopLaunchArguments(paths.runtime,selected.id,process.argv.includes('--start-minimized'),paths.profile),{cwd:host.directory,detached:true,stdio:'ignore',windowsHide:false,env:{...process.env,KYVE_START_ID:id,EQUICORD_USER_DATA_DIR:paths.profile,DISCORD_USER_DATA_DIR:paths.profile}});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});child.unref();
   if(!minimized&&!already){
    const state=await watchStart({opened:()=>visibleMarker(paths.runtime,id),exited:()=>child.exitCode??child.signalCode});
