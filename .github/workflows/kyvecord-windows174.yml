@@ -90,7 +90,7 @@ jobs:
           Copy-Item artocord native-source/artocord -Recurse
           Copy-Item native-build/original-core/LICENSE native-source/LICENSE
           Copy-Item native-build/original-core/THIRD_PARTY_PLUGINS.md native-source/THIRD_PARTY_PLUGINS.md
-          'KyveCord 174.0.0, source commit 2bcef6d01a21bf9eda533b62689b3e5f5049c90f. The installed app excludes StereoHub and the PURIFY payload. See the Windows 174 validation workflow for build dependencies and tests.' | Set-Content native-source/README.txt
+          'KyveCord 174.0.0, source commit 82cf6ee08dff4660eee05d1c41b83f4508e07eb2. The installed app excludes StereoHub and the PURIFY payload. See the Windows 174 validation workflow for build dependencies and tests.' | Set-Content native-source/README.txt
           Compress-Archive -Path native-source/* -DestinationPath native-release/artocord-corresponding-source-174.zip -CompressionLevel Optimal
           Get-ChildItem native-release/*.exe | ForEach-Object { Write-Output ("VERIFIED_FILE "+$_.Name+" "+$_.Length+" "+(Get-FileHash $_.FullName).Hash) }
       - name: Seal verified binaries for the maintainer
