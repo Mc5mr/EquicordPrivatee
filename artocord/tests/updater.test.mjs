@@ -76,3 +76,20 @@ test('current feeds are fully validated and tag, filename and manifest version m
         assert.throws(() => verifyUpdate(mismatch, f.config.updatePublicKey, '160.0.0'), /version does not match/);
     } finally { f.close(); }
 });
+test('a standalone repair identifies a signed base feed without enabling an older download', async () => {
+    const f = fixture();
+    try {
+        f.update.value.currentVersion='161.0.1';
+        const result = await f.update.check();
+        assert.equal(result.state,'current');
+        assert.equal(result.latestVersion,'161.0.1');
+        assert.equal(f.update.manifest,undefined);
+        await assert.rejects(()=>f.update.downloadUpdate());
+        f.offer.channel='second';
+        assert.equal((await f.update.check()).state,'error');
+        delete f.offer.channel;
+        f.offer.version='162.0.0';
+        f.offer.asset.url=f.offer.asset.url.replaceAll('161','162');
+        assert.equal((await f.update.check()).state,'available');
+    } finally { f.close(); }
+});

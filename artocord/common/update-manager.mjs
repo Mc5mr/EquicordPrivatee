@@ -29,7 +29,19 @@ export class UpdateManager {
             if (!response.ok) throw Error('تعذر الاتصال بخادم التحديث.');
             const text = await response.text();
             if (text.length > 100000) throw Error('استجابة التحديث غير صالحة.');
-            const manifest = verifyUpdate(JSON.parse(text), this.publicKey, this.value.currentVersion, { allowCurrent: true, allowedOrigins: this.allowedOrigins, channel: this.channel });
+            const envelope = JSON.parse(text);
+            const options = { allowCurrent: true, allowedOrigins: this.allowedOrigins, channel: this.channel };
+            // A local repair can be ahead of its signed major release. Authenticate
+            // the exact base release for display only. Never allow a rollback.
+            const installed = this.value.currentVersion;
+            if (/^\d+\.0\.[1-9]\d*$/.test(installed)) {
+                const base = installed.split('.')[0] + '.0.0';
+                const published = verifyUpdate(envelope, this.publicKey, base, options);
+                if (published.version === base) return this.set({
+                    state: 'current', latestVersion: installed, notes: ''
+                });
+            }
+            const manifest = verifyUpdate(envelope, this.publicKey, installed, options);
             if (manifest.version === this.value.currentVersion) return this.set({
                 state: 'current', latestVersion: manifest.version, notes: manifest.notes
             });

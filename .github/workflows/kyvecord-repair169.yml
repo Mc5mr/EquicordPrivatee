@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: standalone-repair-169
+  group: standalone-repair-169-final
   cancel-in-progress: true
 jobs:
   setup:
@@ -23,6 +23,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
+      - name: Check Windows Forms setup with two local test documents
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory native-build,native-release,purify-release -Force | Out-Null
+          Copy-Item artocord/native/setup.html purify-release/artocord-Setup-169.0.1.exe
+          Copy-Item artocord/native/SetupPair.cs purify-release/artocord-Second-Setup-169.0.1.exe
+          ./artocord/native/build-pair.ps1
+          Remove-Item native-release/artocord-Setup-Pair-169.0.1.exe
+          Remove-Item purify-release/artocord-Setup-169.0.1.exe,purify-release/artocord-Second-Setup-169.0.1.exe
       - name: Install build tools
         run: npm install --prefix native-tools --no-audit --no-fund --ignore-scripts @electron/asar@4.2.0 esbuild@0.28.2 typescript@6.0.3 electron@45.6.1 electron-builder@26.18.0 puppeteer-core@24.37.2 react@19.2.3 react-dom@19.2.3
       - name: Verify licensing, channels, signatures and archive boundaries
