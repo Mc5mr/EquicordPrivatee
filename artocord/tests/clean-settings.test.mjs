@@ -5,10 +5,10 @@ import fs from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {removeRetiredPlugins,isRetiredPlugin} from '../native/retired-plugins.mjs';
 
-test('PlatformSpoofer and retired audio cards cannot register; unrelated plugins survive',()=>{
+test('original PlatformSpoofer remains available, retired cards stay removed',()=>{
  const untouched={patches:[{find:'ui'}]};const registry={PlatformSpoofer:{patches:[{find:'identity'}]},Mc5mrVoiceCards:{},VoiceCards:{},ProdHallowStereo:untouched};
- assert.deepEqual(removeRetiredPlugins(registry),['PlatformSpoofer','Mc5mrVoiceCards','VoiceCards']);
- assert.deepEqual(registry,{ProdHallowStereo:untouched});assert.equal(registry.ProdHallowStereo,untouched);assert.equal(isRetiredPlugin('PlatformSpoofer'),true);
+ assert.deepEqual(removeRetiredPlugins(registry),['Mc5mrVoiceCards','VoiceCards']);
+ assert.deepEqual(registry,{PlatformSpoofer:{patches:[{find:'identity'}]},ProdHallowStereo:untouched});assert.equal(registry.ProdHallowStereo,untouched);assert.equal(isRetiredPlugin('PlatformSpoofer'),false);
  assert.deepEqual(removeRetiredPlugins(registry),[]);
 });
 

@@ -41,6 +41,7 @@ test('reject retired plugins, duplicate names and stale packaged count',()=>{
  const names=Array.from({length:751},(_,i)=>'fixture'+i);
  assert.equal(checkPluginCatalog(names),751);
  assert.throws(()=>checkPluginCatalog([...names,'extra']));
- assert.throws(()=>checkPluginCatalog(['PlatformSpoofer',...names.slice(1)]));
+ assert.equal(checkPluginCatalog(['PlatformSpoofer',...names.slice(1)]),751);
+ assert.throws(()=>checkPluginCatalog(['VoiceCards',...names.slice(1)]));
  assert.throws(()=>checkPluginCatalog([names[1],...names.slice(1)]));
 });

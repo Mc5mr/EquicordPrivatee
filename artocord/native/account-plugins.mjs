@@ -43,6 +43,18 @@ export function accountPlugins(profile) {
         return true;
     }
     return {
+        resetPlatform(){
+            if(!fs.existsSync(root))return;
+            for(const file of fs.readdirSync(root)){
+                if(!file.endsWith('.json')||!valid(file.slice(0,-5)))continue;
+                const target=join(root,file),prefs=check(read(target));
+                if(prefs.PlatformSpoofer?.enabled===true){
+                    prefs.PlatformSpoofer.enabled=false;
+                    write(target,prefs);
+                }
+            }
+            generation=randomUUID();
+        },
         enabled:()=>!!active,
         snapshot:()=>({generation,plugins:active?check(read(path(active))):null}),
         enable:(id,plugins)=>{if(!valid(id)||active)throw Error('Invalid initial account');return select(id,plugins);},

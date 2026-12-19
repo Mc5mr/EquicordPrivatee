@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import fs from 'node:fs';
-import {dirname} from 'node:path';
+import {accountPlugins} from './account-plugins.mjs';
+import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 export function prepareSettings(file) {
     let prefs={plugins:{}}, recovered=false;
@@ -21,8 +22,11 @@ export function prepareSettings(file) {
         prefs.autoUpdate=false;
         changed=true;
     }
-    // PlatformSpoofer alters connection identification; keep it disabled at startup,
-    // including profiles migrated from earlier versions. Preserve unrelated options.
+    // Never revive a pre-174 opt-in. Later launches respect an explicit choice.
+    const marker=join(dirname(file),'.platform-174');
+    const recovery=join(dirname(file),'disable-platform.once');
+    const reset=fs.existsSync(recovery);
+    const first=!fs.existsSync(marker);
     if (!prefs.plugins || typeof prefs.plugins!=='object' || Array.isArray(prefs.plugins)) {
         prefs.plugins={};
         changed=true;
@@ -31,7 +35,7 @@ export function prepareSettings(file) {
     if (!spoofer || typeof spoofer!=='object' || Array.isArray(spoofer)) {
         prefs.plugins.PlatformSpoofer={enabled:false};
         changed=true;
-    } else if (spoofer.enabled!==false) {
+    } else if ((reset || first || typeof spoofer.enabled!=="boolean") && spoofer.enabled!==false) {
         spoofer.enabled=false;
         changed=true;
     }
@@ -40,6 +44,12 @@ export function prepareSettings(file) {
         const tmp=file+'.'+randomUUID()+'.tmp';
         try {fs.writeFileSync(tmp,JSON.stringify(prefs,null,2),{flag:'wx'});fs.renameSync(tmp,file);}
         finally {try{fs.unlinkSync(tmp);}catch{}}
+    }
+    if(first)fs.writeFileSync(marker,'174',{flag:'wx',mode:0o600});
+    if(reset){
+        const accounts=accountPlugins(dirname(dirname(file)));
+        accounts.resetPlatform();
+        fs.unlinkSync(recovery);
     }
     return recovered;
 }

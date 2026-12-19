@@ -51,3 +51,30 @@ test('a legacy boolean plugin entry is replaced with a disabled entry',t=>{
     prepareSettings(file);
     assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')).plugins,{PlatformSpoofer:{enabled:false},Other:true});
 });
+
+test('explicit opt-in survives restart and one-shot rescue turns off shared and separated choices',async t=>{
+    const {file,dir}=fixture(t);
+    const realFile=join(dir,'settings','settings.json');
+    prepareSettings(realFile);
+    const data=JSON.parse(fs.readFileSync(realFile));
+    data.plugins.PlatformSpoofer={enabled:true,platform:'ios'};
+    data.plugins.Other={enabled:true};
+    fs.writeFileSync(realFile,JSON.stringify(data));
+    prepareSettings(realFile);
+    assert.deepEqual(JSON.parse(fs.readFileSync(realFile)),data);
+    const {accountPlugins}=await import('../native/account-plugins.mjs');
+    const accounts=accountPlugins(dir);
+    accounts.enable('123456789012345678',data.plugins);
+    accounts.switchTo('234567890123456789');
+    accounts.save(accounts.snapshot().generation,data.plugins);
+    const reset=join(dir,'settings','disable-platform.once');
+    fs.writeFileSync(reset,'1');
+    prepareSettings(realFile);
+    data.plugins.PlatformSpoofer.enabled=false;
+    assert.equal(fs.existsSync(reset),false);
+    assert.deepEqual(JSON.parse(fs.readFileSync(realFile)),data);
+    assert.deepEqual(accounts.snapshot().plugins,data.plugins);
+    accounts.switchTo('123456789012345678');
+    assert.deepEqual(accounts.snapshot().plugins,data.plugins);
+    assert.ok(!fs.existsSync(file));
+});

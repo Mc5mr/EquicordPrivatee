@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-import {badge} from './local-platform.mjs';
 import {stereoControl} from './stereo.mjs';
 import {microphoneControl} from './raw-input.mjs';
-import platformLocal from './platform-local';
 import voiceHub from './voice-hub/index';
 import {restoreSettingsLayout}from './settings-layout.mjs';
 import {DesktopSettings}from './desktop-settings';
@@ -16,9 +14,7 @@ const __acRetiredPlugins=removeRetiredPlugins(__acPlugins);
 useNativeHistory(__acPlugins,true);
 __acPlugins.Mc5mrVoiceHub=voiceHub;
 ei.Mc5mrVoiceHub={folderName:'Mc5mrVoiceHub',userPlugin:true};
-__acPlugins.PlatformSpooferLocal=platformLocal;
-ei.PlatformSpooferLocal={folderName:'PlatformSpooferLocal',userPlugin:true};
-Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze([...__acOriginalPlugins,"Mc5mrVoiceHub","PlatformSpooferLocal"].map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acRetiredPlugins)}),writable:false,configurable:false});
+Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze([...__acOriginalPlugins,"Mc5mrVoiceHub"].map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acRetiredPlugins)}),writable:false,configurable:false});
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
@@ -117,7 +113,7 @@ function __acPanel(){
    h("div",{className:"ac-native-actions"},companion.installed?button("فتح النسخة","openCompanion",false,true,otherBusy):null,otherAction))
  );
 }
-function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi(),toggleProfiles:__acToggleProfiles,mic:__acMic,stereo:__acStereo,badge}):null;}
+function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi(),toggleProfiles:__acToggleProfiles,mic:__acMic,stereo:__acStereo}):null;}
 function __acIcon(props:any){return __acReact?.createElement("svg",{...props,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8},__acReact.createElement("path",{d:"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M18 17a7 7 0 0 1-12 1l-2-3"}));}
 const __acPrior=__acPlugins.Mc5mrUpdates;
 __acPlugins.Mc5mrUpdates={
@@ -133,7 +129,6 @@ __acPlugins.Mc5mrUpdates={
     const saved=__acApi()?.desktopSettings();
     void __acStereo.initialize(saved);
     void __acMic.initialize(()=>saved);
-    void badge.load(()=>saved);
    }
   });
   const settings=__acPlugins.Settings;if(!settings)return;
@@ -150,7 +145,7 @@ __acPlugins.Mc5mrUpdates={
   if(api?.onDiscordUpdate)__acCleanup.push(api.onDiscordUpdate((state:any)=>{if(state.available)try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"تحديث Discord جاهز. يشتغل مع الفتحة الجاية.",onClick:()=>api.openUpdater()});}catch{}}));
   if(api?.onUpdate)__acCleanup.push(api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}}));
  },
- stop(){__acRunning=false;for(const off of __acCleanup.splice(0))try{off();}catch{}badge.set("Off");__acStereo.enable(false);__acMic.enable(false);}
+ stop(){__acRunning=false;for(const off of __acCleanup.splice(0))try{off();}catch{}__acStereo.enable(false);__acMic.enable(false);}
 };
 
 // Execute before core init. Do not pass any settings across profile boundaries.

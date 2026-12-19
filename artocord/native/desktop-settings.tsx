@@ -8,7 +8,7 @@ const micStatus:Record<string,string>={
  unsupported:'هالإصدار ما يتيح لنا التحكم بمعالجة المايك.',
  reconnect:'اطلع من الروم وارجع عشان تستعيد كل إعدادات ديسكورد.'
 };
-export function DesktopSettings({React,api,mic,badge,stereo,toggleProfiles}:any){
+export function DesktopSettings({React,api,mic,stereo,toggleProfiles}:any){
  const [inventory,setInventory]=React.useState(''),[checking,setChecking]=React.useState(false);
  const checkVoice=async()=>{
   if(checking)return;
@@ -36,15 +36,14 @@ export function DesktopSettings({React,api,mic,badge,stereo,toggleProfiles}:any)
  const stereoStatus:Record<string,string>={off:'إعدادات Discord تتحكم بالقنوات. أعد الاتصال إذا استمر التغيير.',waiting:'بانتظار اتصال صوتي.',requested:'طُلبت قناتان من مرمّز Opus. يعتمد الصوت المستلم على المايك ودعم المكالمة.',unsupported:'تعذّر تأكيد طلب الستيريو. قد تكون إعدادات المحرّك أو إضافة أخرى هي المتحكّمة.'};
  const micState=React.useSyncExternalStore(mic.subscribe,mic.snapshot);
  const[state,setState]=React.useState(null),[error,setError]=React.useState('');React.useEffect(()=>{void api.desktopSettings().then(setState).catch((e:any)=>setError(e.message));},[]);
- const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');const saved=await api.setDesktopSettings({[key]:value});setState(saved);if(key==='stereoMicrophone')stereo.enable(saved.values.stereoMicrophone);if(key==='localPlatform')badge.set(saved.values.localPlatform);if(key==='rawMicrophone'||key==='disableNoiseFilter')mic.configure(saved.values);}catch(e:any){setError(e.message);}};
+ const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');const saved=await api.setDesktopSettings({[key]:value});setState(saved);if(key==='stereoMicrophone')stereo.enable(saved.values.stereoMicrophone);if(key==='rawMicrophone'||key==='disableNoiseFilter')mic.configure(saved.values);}catch(e:any){setError(e.message);}};
  const toggle=(key:string,title:string,description='')=>h('div',{className:'ac-native-setting',key},h('div',null,h('strong',null,title),description?h('p',{className:'ac-native-muted'},description):null),h('button',{type:'button',role:'switch','aria-checked':!!state.values[key],className:'ac-native-switch',onClick:()=>void change(key,!state.values[key])},h('span')));
  const section=(title:string,...children:any[])=>h('section',{className:'ac-native-settings-section'},h('h3',null,title),...children);
  if(!state)return h('p',{role:'status'},error||'جارٍ تحميل إعدادات التطبيق…');
  return h('section',{className:'ac-native-updater',dir:'rtl'},h('h2',null,state.name+' Settings'),h('p',{className:'ac-native-muted'},'إعدادات هذا التطبيق مستقلة عن التطبيق الثاني.'),
  section('إعدادات الحساب',h('p',{className:'ac-native-muted'},'يفصل خيارات الإضافات عند تبديل الحساب ويعيد تحميل النافذة. الحساب الحالي يبدأ بخياراته، والحسابات الجديدة تبدأ بالإعدادات الافتراضية. إيقاف الفصل يعيد الخيارات المشتركة.'),
  h('button',{type:'button',className:'ac-native-button',onClick:()=>{if(window.confirm('ستُعاد تهيئة النافذة. أنهِ أي مكالمة واحفظ عملك أولًا.'))void toggleProfiles(!profiles).catch((e:any)=>setError(e.message));}},profiles?'العودة إلى الإعدادات المشتركة':'فصل إعدادات الإضافات حسب الحساب')),
- section('شارة المنصة المحلية',h('label',null,'المنصة ',h('select',{value:state.values.localPlatform??'Off',onChange:(event:any)=>void change('localPlatform',event.target.value)},...['Off','Desktop','Web','iOS','Android','Xbox','PlayStation','VR'].map(name=>h('option',{key:name,value:name},name==='Off'?'إخفاء':name)))),
- h('p',{className:'ac-native-muted'},'تظهر بجانب اسمك في قائمة الأعضاء عند تشغيل PlatformSpooferLocal أو Friends in Voice. لا يراها الآخرون ولا تتغيّر بيانات الاتصال.')),
+ section('PlatformSpoofer',h('p',{className:'ac-native-muted'},'الإضافة الأصلية متاحة في Plugins. غيّر المنصة من إعداداتها ثم أعد تشغيل التطبيق. قد تتأثر الجلسة ولا نضمن ظهور المنصة عند الآخرين.')),
  section('المايك',toggle('stereoMicrophone','ستيريو المايك','طلب قناتين تلقائيًا عند الدخول لمكالمة. لا يؤثر على صوت مشاركة الشاشة.'),h('p',{role:'status',className:'ac-native-muted'},stereoStatus[stereoState]),!state.values.rawMicrophone && toggle('disableNoiseFilter','إيقاف عزل الضوضاء تلقائيًا','يحافظ على إعدادات الصدى ومستوى الصوت. قد يسمع الآخرون أصوات الغرفة.'),toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
   h('p',{role:'status',className:'ac-native-muted'},micStatus[micState]),
   h('p',{className:'ac-native-muted'},'تنزيل PURIFY اختياري. يحفظ الحزمة على جهازك دون تثبيتها تلقائيًا.'),
