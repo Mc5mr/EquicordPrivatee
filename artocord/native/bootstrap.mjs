@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {app,BrowserWindow,protocol,net}from 'electron';import fs from 'node:fs';import path from 'node:path';import {pathToFileURL}from 'node:url';
 import {pinProfile,prepareProfile,attachSessionLifecycle} from './session-lifecycle.mjs';
+import {windowShown} from './launch-recovery.mjs';
 import {markHost} from './startup-update.mjs';
 import {prepareSettings} from './boot-settings.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {restoreNativeSettings}from './migration.mjs';
@@ -33,6 +34,11 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  const retainHost=retainNativeUpdates({root:paths.runtime,channel,coreArchive:coreDirectory,onUpdate:runtime.hostReady});app.on('before-quit',retainHost);
  app.on('before-quit',()=>{try{keepManagedLaunchers(paths.runtime,channel,coreDirectory);}catch(error){console.error('artocord host update handoff:',error.message);}});
  const emit=app.emit;app.emit=function(name,...args){if(name==='window-all-closed'&&!accountOpened)return false;return emit.call(this,name,...args);};
+ function reportWindow(win) {
+  if (win.isDestroyed() || !win.isVisible())return;
+  const contents=win.webContents;
+  if(discordURL(contents.getURL())||contents.getURL().startsWith('artocord://static/license/'))windowShown(paths.runtime);
+ }
  const accountReady=()=>{accountOpened=true;fs.writeFileSync(path.join(paths.runtime,'artocord-host-ready.json'),JSON.stringify({channel,hostVersion:app.getVersion()}));};
  const discordURL=value=>{try{return new URL(value).origin==='https://discord.com';}catch{return false;}};
  app.on('web-contents-created',(_event,contents)=>{
@@ -45,11 +51,15 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
   contents.once('destroyed',()=>{pending.get(contents.id)?.resolve();pending.delete(contents.id);});
  });
  app.on('browser-window-created',(_event,win)=>{
+  win.on('show',()=>reportWindow(win));
+  win.webContents.on('did-finish-load',()=>reportWindow(win));
+  win.webContents.on('did-navigate-in-page',()=>reportWindow(win));
   const own=path.basename(win.webContents.getLastWebPreferences()?.preload??'')==='artocordPreload.js';if(own)return;
   const show=win.show.bind(win),inactive=win.showInactive.bind(win);windows.set(win.id,{win,show});
   win.once('closed',()=>windows.delete(win.id));win.show=()=>{if(runtime.isLicensed())show();};win.showInactive=()=>{if(runtime.isLicensed())inactive();};if(!runtime.isLicensed())win.hide();
  });
- app.on('second-instance',()=>{if(!runtime.isLicensed())runtime.showActivation();else globalThis.__ARTOCORD_DESKTOP?.showMainWindow();});
+ app.on('second-instance',()=>{if(!runtime.isLicensed())runtime.showActivation();else globalThis.__ARTOCORD_DESKTOP?.showMainWindow();
+  for (const w of BrowserWindow.getAllWindows()) if(w.isVisible()&&discordURL(w.webContents.getURL())){w.focus();break;}});
  const staticRoot=path.resolve(coreDirectory,'artocord/static');
  app.whenReady().then(async()=>{
   protocol.handle('artocord',request=>{const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});return net.fetch(pathToFileURL(file).href);});

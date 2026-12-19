@@ -112,6 +112,9 @@ try{
     const data=await wait(()=>evaluate(target,'typeof Vencord!=="undefined"&&({plugins:Object.keys(Vencord.Plugins.plugins).length,voiceCard:!!Vencord.Plugins.plugins.Mc5mrVoiceCards,version:window.ArtocordNative?true:false})'));assert.equal(data.plugins,751);assert.equal(data.voiceCard,false);assert.equal(data.version,true);
     identity=await wait(()=>{const value=windowIdentity(channel);return value.appId===info.appId&&value.icon&&value.relaunch?value:undefined;});assert.equal(identity.appId,info.appId);assert.ok(identity.icon.includes('icon-'+pins.version+'.ico'));assert.ok(identity.relaunch.includes(info.executable));assert.ok(identity.title.startsWith(info.name));const iconPath=(identity.icon.match(/^(.*),-?\d+$/)?.[1]??identity.icon).replace(/^\"|\"$/g,'');assert.equal(sha256(fs.readFileSync(iconPath)),sha256(fs.readFileSync('artocord/native/icons/'+channel+'.ico')));
     if(channel==='stable' && pass===1)await evaluate(target,'window.ArtocordNative.setDesktopSettings({staticTitle:true})');
+    const seen=path.join(profiles,'Local','artocord-native',channel,'Discord','kyve-started.json');
+    await wait(()=>fs.existsSync(seen)&&fs.statSync(seen).size===36&&child.exitCode===0,40000);
+    fs.unlinkSync(seen);console.log('KYVE_VISIBLE_RECEIPT_AND_EXIT',channel,pass);
     await verifyStore(target,channel,pass===0);
     const saved=initialized.store.read();assert.equal(saved.publicKey,original.publicKey);assert.equal(saved.license,original.license);assert.equal(saved.server,config.publicUrl);console.log('ARTOCORD_PACKAGED_RUNTIME_SAVED_ACTIVATION_PASSED',channel,pass===0?'fresh-extraction':'restart');
    }finally{if(child.exitCode===null)try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'});}catch{}stopHosts();await wait(async()=>{try{await targets(hostPort);return false;}catch{return true;}},15000);}
