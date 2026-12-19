@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {checkPluginCatalog} from './check-plugin-catalog.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawn,execFileSync}from 'node:child_process';import {createRequire}from 'node:module';
 import {createConfig}from '../server/setup.mjs';import {createService}from '../server/main.mjs';import {installHost,injectHost,hostLaunchArguments}from './host-manager.mjs';
 const require=createRequire(path.resolve('native-tools/package.json')),asar=require('@electron/asar'),root=path.resolve('native-build'),profiles=path.join(root,'test-profiles'),pins=JSON.parse(fs.readFileSync('artocord/native/runtime-pins.json','utf8'));
@@ -37,7 +38,7 @@ try{
   const details=await wait(()=>page.evaluate('typeof Vencord!=="undefined"&&Vencord.Plugins?.plugins&&({plugins:Object.keys(Vencord.Plugins.plugins),restoration:window.__ARTOCORD_PLUGIN_RESTORATION,native:!!window.DiscordNative?.nativeModules,ownerUpdater:!!window.ArtocordNative,href:location.href})'),60000);
   console.log('ARTOCORD_NATIVE_PLUGIN_DIAGNOSTIC',JSON.stringify({channel,total:details.plugins.length,restoration:!!details.restoration,voiceAndArea:details.plugins.filter(name=>/stereo|userarea|microphone|voicecard|screenshare/i.test(name))}));console.log('ARTOCORD_NATIVE_HELPER_KEYS',JSON.stringify(await page.evaluate('({helpers:Object.keys(VencordNative.pluginHelpers),settings:Object.keys(Vencord.Plugins.plugins.Settings),entries:Vencord.Plugins.plugins.Settings.customEntries?.map(v=>v.key)})')));
   assert.equal(details.native,true,'Original Discord native modules missing');assert.equal(details.ownerUpdater,true,'Signed updater bridge missing');assert.ok(!details.plugins.includes('Mc5mrVoiceCards'));assert.ok(!details.plugins.includes('PlatformSpoofer'),'PlatformSpoofer must not register');assert.ok(details.plugins.includes('ProdHallowStereo'));assert.ok(details.plugins.includes('UserAreaTweaks'));
-  assert.ok(details.plugins.includes('Mc5mrVoiceHub'));assert.equal(details.plugins.length,750);
+  assert.ok(details.plugins.includes('Mc5mrVoiceHub'));checkPluginCatalog(details.plugins);
   const snapshot=await page.evaluate('window.ArtocordNative.memorySnapshot()');assert.ok(snapshot.some(row=>row.resident>0));result.memoryPanel=true;result.voiceHubRegistered=true;
   assert.equal(details.restoration.baseVersion,158);for(const name of details.restoration.original)if(!details.restoration.removed.includes(name))assert.ok(details.plugins.includes(name),'Missing original 158 plugin: '+name);assert.ok(details.restoration.removed.every(name=>['Mc5mrVoiceCards','VoiceCards','PlatformSpoofer'].includes(name)));
   const actualCatalog=details.restoration.metadata.filter(item=>details.plugins.includes(item.name));if(channel==='stable')fs.writeFileSync(path.join(root,'plugin-catalog.json'),JSON.stringify({baseVersion:158,version:pins.version,total:details.plugins.length,userPlugins:actualCatalog.filter(item=>item.userPlugin).length,plugins:actualCatalog,removed:details.restoration.removed},null,2));else assert.deepEqual(details.plugins,JSON.parse(fs.readFileSync(path.join(root,'plugin-catalog.json'))).plugins.map(item=>item.name));
@@ -99,7 +100,7 @@ try{
   }
   const license=service.store.db.prepare('SELECT * FROM licenses WHERE id=?').get(record.id);assert.ok(license.activated&&license.device&&license.public_key);
   const saved=JSON.parse(fs.readFileSync(path.join(profiles,'Roaming/artocord-license/activation.json'),'utf8'));assert.equal(saved.license,record.id);
-  result.channels.push({channel,nativeBridge:true,updaterBridge:true,pluginCount:details.plugins.length,userPluginCount:actualCatalog.filter(item=>item.userPlugin).length,onlyVoiceCardRemoved:true,profile:channel==='stable'?'artocord-desktop':'artocord-second-desktop',sharedProofKey:saved.publicKey===license.public_key});page.close();
+  result.channels.push({channel,nativeBridge:true,updaterBridge:true,pluginCount:details.plugins.length,userPluginCount:actualCatalog.filter(item=>item.userPlugin).length,removedPlugins:details.restoration.removed,profile:channel==='stable'?'artocord-desktop':'artocord-second-desktop',sharedProofKey:saved.publicKey===license.public_key});page.close();
   console.log('ARTOCORD_NATIVE_DESKTOP_PASSED',channel,details.plugins.length);
  }
  assert.equal(service.store.db.prepare('SELECT count(*) n FROM licenses WHERE activated IS NOT NULL').get().n,1);

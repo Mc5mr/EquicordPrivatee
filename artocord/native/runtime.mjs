@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor, dialog } from 'electron';
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import {inspectVoiceFiles} from './voice-inventory.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
 import { createIdentity, LicenseClient, serviceOrigin } from '../common/license-client.mjs';
@@ -140,6 +141,12 @@ export async function startArtocord(options) {
         });}catch(error){console.warn('kyvecord sampling unavailable:',error.name);return {error:true};}
     });
     handler('memory',desktopGuard,()=>memorySnapshot(app.getAppMetrics()));
+    let inventory;
+    handler('voice-inventory',desktopGuard,()=>{
+        inventory??=inspectVoiceFiles(NATIVE.runtimeRoot,dirname(process.execPath))
+            .finally(()=>{inventory=undefined;});
+        return inventory;
+    });
     handler('desktop-settings',desktopGuard,()=>desktop().snapshot());handler('set-desktop-settings',desktopGuard,patch=>desktop().update(patch));handler('set-auto-start',desktopGuard,enabled=>desktop().setAutoStart(enabled));handler('restart-desktop',desktopGuard,()=>desktop().restart());handler('open-settings-folder',desktopGuard,()=>desktop().openFolder());
     handler('discord-update-state',e=>ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'),()=>discordUpdate);
     handler('apply-discord-update',e=>(ownDiscord(e)||allowedWindow(e,updaterWindow,'updater'))&&isLicensed(),()=>{if(!discordUpdate.available)return false;globalThis.__ARTOCORD_DESKTOP?.restart();return true;});

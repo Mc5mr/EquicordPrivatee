@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {checkPluginCatalog} from './check-plugin-catalog.mjs';
 // CI-only throwaway builds use the unchanged gateway with test public trust,
 // isolated Windows profiles and the verified official Setup bytes. Test keys
 // and hooks are never written to the production installers.
@@ -97,7 +98,7 @@ try{
   }
   const dist=path.join(root,channel,'dist');await packageFixture(pins.version,dist,channel==='stable'?'nsis':'dir');let exe=path.join(dist,'win-unpacked',info.executable);verifyWindowsArchiveIntegrity(exe,[{path:'resources/app.asar',file:path.join(dist,'win-unpacked/resources/app.asar')},{path:'resources/artocord.asar',file:path.join(dist,'win-unpacked/resources/artocord.asar')}]);
   if(channel==='stable'){installedFixture=path.join(root,'installed-stable');execFileSync(path.join(dist,'artocord-Setup-'+pins.version+'.exe'),['/S','/D='+installedFixture],{stdio:'ignore',timeout:180000});exe=path.join(installedFixture,info.executable);}else register(channel,path.join(dist,'win-unpacked'),pins.version);
-  let identity;
+  let identity,pluginCount;
   for(let pass=0;pass<2;pass++){
    await freshPorts();
    const child=spawn(exe,['--disable-gpu'],{stdio:['ignore','pipe','pipe'],windowsHide:true,env:{...process.env,ELECTRON_ENABLE_LOGGING:'1'}});let output='';for(const stream of [child.stdout,child.stderr])stream.on('data',b=>output=(output+b.toString()).slice(-15000));
@@ -109,7 +110,7 @@ try{
        console.log('LAUNCH_DIAGNOSTIC',channel,pass,child.exitCode,fs.existsSync(runtime)?fs.readdirSync(runtime):'no host',fs.existsSync(log)?fs.readFileSync(log,'utf8').slice(-2500):'no log');
        throw Error(error.message+' '+output);
     });
-    const data=await wait(()=>evaluate(target,'typeof Vencord!=="undefined"&&({plugins:Object.keys(Vencord.Plugins.plugins).length,voiceCard:!!Vencord.Plugins.plugins.Mc5mrVoiceCards,version:window.ArtocordNative?true:false})'));assert.equal(data.plugins,751);assert.equal(data.voiceCard,false);assert.equal(data.version,true);
+    const data=await wait(()=>evaluate(target,'typeof Vencord!=="undefined"&&({plugins:Object.keys(Vencord.Plugins.plugins),voiceCard:!!Vencord.Plugins.plugins.Mc5mrVoiceCards,version:window.ArtocordNative?true:false})'));pluginCount=checkPluginCatalog(data.plugins);assert.equal(data.voiceCard,false);assert.equal(data.version,true);
     identity=await wait(()=>{const value=windowIdentity(channel);return value.appId===info.appId&&value.icon&&value.relaunch?value:undefined;});assert.equal(identity.appId,info.appId);assert.ok(identity.icon.includes('icon-'+pins.version+'.ico'));assert.ok(identity.relaunch.includes(info.executable));assert.ok(identity.title.startsWith(info.name));const iconPath=(identity.icon.match(/^(.*),-?\d+$/)?.[1]??identity.icon).replace(/^\"|\"$/g,'');assert.equal(sha256(fs.readFileSync(iconPath)),sha256(fs.readFileSync('artocord/native/icons/'+channel+'.ico')));
     if(channel==='stable' && pass===1)await evaluate(target,'window.ArtocordNative.setDesktopSettings({staticTitle:true})');
     const seen=path.join(profiles,'Local','artocord-native',channel,'Discord','kyve-started.json');
@@ -133,7 +134,7 @@ try{
     assert.equal(initialized.store.read().publicKey,original.publicKey);assert.equal(initialized.store.read().license,original.license);report.onStartup=true;report.silentUpdateRestart='passed';report.updateWithoutRegistry=true;console.log('ARTOCORD_REAL_SILENT_UPDATE_RESTART_PASSED',pins.version,nextVersion);
    }finally{if(child.exitCode===null)try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'});}catch{}stopHosts();}
   }
-  report.channels.push({channel,freshExtraction:'passed',restartWithoutCode:'passed',browserStorage:'isolated-and-persistent',sharedProofKey:true,pluginCount:751,windowsIdentity:identity});
+  report.channels.push({channel,freshExtraction:'passed',restartWithoutCode:'passed',browserStorage:'isolated-and-persistent',sharedProofKey:true,pluginCount,windowsIdentity:identity});
  }
  assert.notEqual(report.channels[0].windowsIdentity.appId,report.channels[1].windowsIdentity.appId);assert.equal(report.silentUpdateRestart,'passed');
  assert.equal(service.store.db.prepare('SELECT count(*) n FROM licenses WHERE activated IS NOT NULL').get().n,1);fs.writeFileSync('native-release/artocord-packaged-runtime-smoke.json',JSON.stringify(report,null,2));
