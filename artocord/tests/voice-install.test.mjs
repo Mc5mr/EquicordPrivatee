@@ -73,7 +73,7 @@ test('PURIFY edition remembers automatic setup, repairs an update and respects R
  prefs().set({rawMicrophone:false,tray:false});
  selectEdition(profile,'remembered');assert.equal(voicePreference(profile),undefined);
  selectEdition(profile,'purify');assert.equal(voicePreference(profile),'purify');
- assert.equal(prefs().read().rawMicrophone,true);assert.equal(prefs().read().tray,false);
+ assert.equal(prefs().read().rawMicrophone,false);assert.equal(prefs().read().tray,false);
  const apply=async()=>{await firstVoice(params);await applyVoice(x.root,x.host,x.files);};
  await apply();assert.equal(x.read(),'replacement discord_voice.node');
  await firstVoice({...params,source:()=>{throw Error('unnecessary extraction');}});
@@ -94,5 +94,18 @@ test('a failed refresh keeps both the live voice and original backup recoverable
  assert.equal(fs.readFileSync(join(x.voice,'index.js'),'utf8'),'another version');
  stageVoice(x.root,x.voice,'refresh',x.source,x.files);
  await applyVoice(x.root,x.host,x.files);requestRecovery(x.root,x.host);await applyVoice(x.root,x.host,x.files);
+ assert.equal(x.read(),'original');
+});
+test('standard 171 startup cancels a pending legacy patch without changing voice',async t=>{
+ const x=fixture(t);x.stage();
+ await applyVoice(x.root,x.host,x.files,undefined,{restoreOnly:true});
+ assert.equal(x.read(),'original');
+ assert.equal(fs.existsSync(join(x.root,'artocord-voice-pending.json')),false);
+ assert.equal(voiceStatus(x.root,x.voice).backup,false);
+});
+test('standard 171 still permits an explicit restore from the local backup',async t=>{
+ const x=fixture(t);x.stage();await applyVoice(x.root,x.host,x.files);
+ requestRecovery(x.root,x.host);
+ await applyVoice(x.root,x.host,x.files,undefined,{restoreOnly:true});
  assert.equal(x.read(),'original');
 });

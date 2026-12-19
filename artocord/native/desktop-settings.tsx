@@ -22,6 +22,14 @@ export function DesktopSettings({React,api,mic}:any){
   }catch{setInventory('تعذّر التحقق من ملفات الصوت في هذه النسخة.');}
   finally{setChecking(false);}
  };
+ const [audioNotice,setAudioNotice]=React.useState(''),[audioBusy,setAudioBusy]=React.useState(false);
+ const getAudio=async()=>{
+  if(audioBusy)return;
+  setAudioBusy(true);setAudioNotice('');
+  try{const response=await api.downloadOptionalAudio();setAudioNotice(response.message);}
+  catch{setAudioNotice('تعذّر التحقق من توفر الحزمة.');}
+  finally{setAudioBusy(false);}
+ };
  const micState=React.useSyncExternalStore(mic.subscribe,mic.snapshot);
  const[state,setState]=React.useState(null),[error,setError]=React.useState('');React.useEffect(()=>{void api.desktopSettings().then(setState).catch((e:any)=>setError(e.message));},[]);
  const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');const saved=await api.setDesktopSettings({[key]:value});setState(saved);if(key==='rawMicrophone')mic.enable(saved.values.rawMicrophone===true);}catch(e:any){setError(e.message);}};
@@ -29,8 +37,11 @@ export function DesktopSettings({React,api,mic}:any){
  const section=(title:string,...children:any[])=>h('section',{className:'ac-native-settings-section'},h('h3',null,title),...children);
  if(!state)return h('p',{role:'status'},error||'جارٍ تحميل إعدادات التطبيق…');
  return h('section',{className:'ac-native-updater',dir:'rtl'},h('h2',null,state.name+' Settings'),h('p',{className:'ac-native-muted'},'إعدادات هذا التطبيق مستقلة عن التطبيق الثاني.'),
- section('المايك',state.purifySelected?h('div',{className:'ac-native-setting'},h('div',null,h('strong',null,'PURIFY · اختيار الصوت المحفوظ'),h('p',{className:'ac-native-muted'},'تقدر تفحص ملفات الإصدار الحالي بعد التحديث أو إعادة التشغيل.'))):toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
+ section('المايك',toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
   h('p',{role:'status',className:'ac-native-muted'},micStatus[micState]),
+  h('p',{className:'ac-native-muted'},'تنزيل PURIFY اختياري. يحفظ الحزمة على جهازك دون تثبيتها تلقائيًا.'),
+  h('button',{type:'button',className:'ac-native-button',disabled:audioBusy,onClick:getAudio},audioBusy?'جارٍ التحقق…':'تنزيل PURIFY'),
+  audioNotice?h('p',{role:'status',className:'ac-native-muted'},audioNotice):null,
   h('button',{type:'button',className:'ac-native-button',disabled:checking,onClick:checkVoice},checking?'جارٍ الفحص…':'فحص ملفات PURIFY'),
   inventory?h('p',{role:'status',className:'ac-native-muted'},inventory):null),
  section('بدء التشغيل والأداء',h('div',{className:'ac-native-setting'},h('strong',null,'التشغيل مع ويندوز'),h('button',{type:'button',role:'switch','aria-checked':state.autoStart,className:'ac-native-switch',onClick:()=>void api.setAutoStart(!state.autoStart).then(setState).catch((e:any)=>setError(e.message))},h('span'))),toggle('autoStartMinimized','بدء التشغيل مصغّرًا'),toggle('hardwareAcceleration','تسريع العتاد — Hardware Acceleration'),toggle('hardwareVideoAcceleration','فك ترميز الفيديو بالـGPU'),toggle('hardwareVideoEncoding','ترميز مشاركة الشاشة بالـGPU')),

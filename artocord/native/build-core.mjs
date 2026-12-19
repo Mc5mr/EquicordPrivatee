@@ -42,7 +42,10 @@ const renderer=originalRenderer.replace(marker,()=>addon+'\n'+marker);new vm.Scr
 const offsets=rendererMap({ts,program,source:originalRenderer,rendered:renderer,namedObject,plugins:actual,marker,addon,addonMap});
 console.log('KYVECORD_SAMPLING_RANGES',offsets.ranges.length);
 for(const channel of ['stable','second']){
- const core=path.join(out,channel,'core');fs.mkdirSync(path.dirname(core),{recursive:true});fs.cpSync(base,core,{recursive:true});
+ const core=path.join(out,channel,'core');fs.mkdirSync(path.dirname(core),{recursive:true});fs.rmSync(core,{recursive:true,force:true});fs.cpSync(base,core,{recursive:true});
+ // Strip the legacy bundled voice installer and embedded user preferences.
+ for(const relative of ['tools/ProdHallowStereo','settings/settings.json','settings/native-settings.json'])
+  fs.rmSync(path.join(core,relative),{recursive:true,force:true});
  fs.rmSync(path.join(core,'mc5mr-voice-cards.wasm'),{force:true});const voiceCards=path.join(core,'third-party/VoiceCards');if(fs.existsSync(voiceCards))fs.rmSync(voiceCards,{recursive:true,force:true});
  fs.writeFileSync(path.join(core,'renderer.js'),renderer+'\n//# sourceURL=kyvecord-plugins.js\n');fs.appendFileSync(path.join(core,'renderer.css'),'\n'+fs.readFileSync(path.join(home,'native/renderer.css'),'utf8')+'\n'+fs.readFileSync(path.join(home,'native/voice-hub/style.css'),'utf8'));
  const bridge=fs.readFileSync(path.join(home,'native/renderer-bridge.cjs'),'utf8');const preload='"use strict";\n'+bridge+'\n'+originalPreload+'\n__acBridge.exposeInMainWorld=__acExpose;\n';new vm.Script(preload);fs.writeFileSync(path.join(core,'preload.js'),preload);

@@ -107,9 +107,14 @@ async function move(from,to){
 }
 // Runs in the licensed launcher, before the host loads discord_voice.node.
 // A crash between renames leaves a recoverable directory and the ticket.
-export async function applyVoice(root,host,files=manifest,rename=move) {
+export async function applyVoice(root,host,files=manifest,rename=move,{restoreOnly=false}={}) {
  const job=load(ticket(root));if(!job)return;
  const {version,module,action,before}=job;
+ if(restoreOnly&&action!=='revert'){
+  // Archive an unfinished legacy request, never install it silently.
+  fs.renameSync(ticket(root),ticket(root)+'.cancelled-'+randomUUID());
+  return;
+ }
  if(!['patch','refresh','revert'].includes(action)||host!==join(root,version)){
   fs.unlinkSync(ticket(root));throw Error('تغيّر إصدار التطبيق. لم تُستبدل ملفات الصوت.');
  }

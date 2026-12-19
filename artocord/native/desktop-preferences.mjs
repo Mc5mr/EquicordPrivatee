@@ -8,12 +8,11 @@ function read(file){try{const stat=fs.lstatSync(file);if(!stat.isFile()||stat.is
 function valid(key,value){if(key==='nativeHistory')return value===true;return Object.hasOwn(desktopDefaults,key)&&(typeof desktopDefaults[key]==='boolean'?typeof value==='boolean':enums[key].includes(value));}
 export function desktopPreferences({profile,appData,channel}){
  const file=path.join(profile,'artocord-settings.json');let saved=read(file),migrated=false;
- if(!saved){const names=channel==='second'?['artocord-desktop','artocord','Equibop','Vesktop']:['artocord','Equibop','Vesktop'];for(const name of names){saved=read(path.join(appData,name,name==='artocord-desktop'?'artocord-settings.json':'settings.json'));if(saved){migrated=true;break;}}}
+ if(!saved){const names=['artocord','Equibop','Vesktop'];for(const name of names){saved=read(path.join(appData,name,'settings.json'));if(saved){migrated=true;break;}}}
  const purify=voicePreference(profile)==='purify';
  let values={...desktopDefaults};for(const[key,value]of Object.entries(saved??{}))if(valid(key,value)&&!(migrated&&key==='rawMicrophone'))values[key]=value;
  const write=()=>{fs.mkdirSync(profile,{recursive:true});const temporary=file+'.'+randomUUID()+'.tmp';fs.writeFileSync(temporary,JSON.stringify(values,null,2),{flag:'wx',mode:0o600});fs.renameSync(temporary,file);};if(migrated||saved?.nativeHistory===false)write();
- // PURIFY already disables processing in its mic transport. Keep the
- // ordinary option untouched so Restore also restores the previous preference.
- const effective=()=>({...values,rawMicrophone:purify||values.rawMicrophone});
+ // A legacy choice does not prove that a voice module is present.
+ const effective=()=>({...values});
  return{file,purify,read:effective,set(patch){if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).length>Object.keys(desktopDefaults).length)throw Error('إعدادات التطبيق غير صالحة.');for(const[key,value]of Object.entries(patch))if(!valid(key,value))throw Error('خيار غير صالح: '+key);values={...values,...patch};write();return effective();}};
 }

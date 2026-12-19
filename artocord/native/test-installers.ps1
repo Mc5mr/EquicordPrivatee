@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
-$edition=if ($env:KYVE_PURIFY_EDITION -eq 'yes'){'purify'}else{'remembered'}
-$release=if ($edition -eq 'purify'){'purify-release'}else{'native-release'}
+$edition='optional'
+$release='native-release'
 $version=(Get-Content artocord/native/runtime-pins.json -Raw|ConvertFrom-Json).version
 $records=@()
 $activation=Join-Path $env:APPDATA 'artocord-license/activation.json'

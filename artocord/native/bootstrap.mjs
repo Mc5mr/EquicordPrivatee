@@ -4,7 +4,7 @@ import {pinProfile,prepareProfile,attachSessionLifecycle} from './session-lifecy
 import {windowShown} from './launch-recovery.mjs';
 import {markHost} from './startup-update.mjs';
 import {prepareSettings} from './boot-settings.mjs';
-import {channelInfo,channelPaths}from './channels.mjs';import {restoreNativeSettings}from './migration.mjs';
+import {channelInfo,channelPaths}from './channels.mjs';
 import {rememberRunningHost,keepManagedLaunchers}from './host-manager.mjs';
 import {retainNativeUpdates}from './host-updates.mjs';
 import {installDesktopControls}from './desktop-controls.mjs';
@@ -25,7 +25,6 @@ export function startNative({coreDirectory,channel,version,startOriginal}){
  // next process. Without this the new host can be treated as a second click.
  app.once('will-quit',()=>{if(app.hasSingleInstanceLock())app.releaseSingleInstanceLock();});
  const originalLock=app.requestSingleInstanceLock.bind(app);app.requestSingleInstanceLock=data=>app.hasSingleInstanceLock()||originalLock(data);
- try{const catalog=JSON.parse(fs.readFileSync(path.join(coreDirectory,'artocord/plugins.json'),'utf8'));restoreNativeSettings({appData,target:paths.profile,channel,pluginNames:catalog});}catch(error){console.error('Settings restoration:',error.message);}
  try{prepareSettings(path.join(paths.profile,'settings/settings.json'));}
  catch(error){console.error('Settings startup',error.code);require('electron').dialog.showErrorBox('kyvecord','تعذّر حفظ الإعدادات. تأكد إن قرص البيانات متصل وفيه مساحة.');app.exit(1);return;}
  protocol.registerSchemesAsPrivileged([{scheme:'artocord',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);

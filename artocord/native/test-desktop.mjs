@@ -53,39 +53,10 @@ try{
   const running=JSON.parse(fs.readFileSync(path.join(runtimeRoot,'artocord-managed-host.json'),'utf8'));
   assert.equal(voice.version,running.directory,'Stereo must use the active Discord version');
   console.log('CHECKED_CURRENT_VOICE',channel,running.directory);result.channelsReadyForStereo??=[];result.channelsReadyForStereo.push({channel,moduleResolved:true,voiceDirectory:voice.voice});
-  {
-   // Inspect the actual packaged resources. The isolated copy is never loaded
-   // as native code and is kept outside both running profile directories.
-   const folder=path.join(root,'stock-voice-check-'+channel),hostFolder=path.join(folder,voice.version);
-   const fixture=path.join(hostFolder,'modules','discord_voice-1','discord_voice');
-   fs.cpSync(voice.voice,fixture,{recursive:true});
-   const {stageVoice,applyVoice,requestRecovery,verifyPurify}=await import('./voice-install.mjs');
-   const {bundledPurify}=await import('./bundled-purify.mjs');
-   const {createHash}=await import('node:crypto'),sha=b=>createHash('sha256').update(b).digest('hex');
-   const digest=sha(fs.readFileSync(path.join(fixture,'discord_voice.node')));
-   const source=bundledPurify(stage);
-   const {firstVoice}=await import('./first-voice.mjs');
-   let prompts=0;
-   const setup={root:folder,host:hostFolder,profile:folder,source:()=>source,ask:async()=>{prompts++;return true;}};
-   await firstVoice(setup);
-   assert.equal(prompts,1);
-   assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
-   await applyVoice(folder,hostFolder);
-   assert.equal(fs.readdirSync(fixture).length,8);
-   const {rawFiles}=await import('./purify-transport.mjs');
-   verifyPurify(fixture,null,rawFiles);
-   await firstVoice(setup);
-   assert.equal(fs.existsSync(path.join(folder,'artocord-voice-pending.json')),false);
-   const {testTransport}=await import('./test-raw-transport.mjs');
-   testTransport(fs.readFileSync(path.join(fixture,'index.js'),'utf8'));
-   requestRecovery(folder,hostFolder);await applyVoice(folder,hostFolder);
-   const {setVoicePreference}=await import('./first-voice.mjs');setVoicePreference(folder,'stock');
-   assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
-   await firstVoice(setup);assert.equal(prompts,1);
-   result.stereoSwap='stock folder, bundled PURIFY eight-file replacement and verified restoration';
-   result.bundledPurify??=[];result.bundledPurify.push({channel,files:8,restored:true,executed:false,rawTransport:'verified-with-audio-stub'});
-   console.log('ARTOCORD_PURIFY_BUNDLED_SWAP_PASSED',channel,8);
-  }
+  assert.ok(!fs.existsSync(path.join(stage,'tools','ProdHallowStereo','StereoHub.exe')));
+  const defaults=await page.evaluate('Object.entries(Vencord.Plugins.plugins).filter(([,p])=>!p.required && p.enabledByDefault).map(([n])=>n)');
+  assert.deepEqual(defaults,[],'Unexpected opt-in plugin defaults');
+  result.voiceOffer='optional';
   if(channel==='stable'){
    const count=JSON.parse(fs.readFileSync(path.join(stage,'artocord/plugin-offsets.json'))).ranges.length;
    assert.ok(count>250);

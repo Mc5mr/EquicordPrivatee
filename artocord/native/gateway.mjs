@@ -5,8 +5,7 @@ import {activeHost}from './startup-update.mjs';
 import {visibleMarker,watchStart,rebuildEngine}from './launch-recovery.mjs';
 import {repairBootFiles} from './recover-engine.mjs';
 import {prepareProfile} from './session-lifecycle.mjs';
-import {firstVoice,setVoicePreference,selectEdition}from './first-voice.mjs';
-import {bundledPurify}from './bundled-purify.mjs';
+import {setVoicePreference}from './first-voice.mjs';
 import {applyVoice,requestRecovery}from './voice-install.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,desktopLaunchArguments}from './host-manager.mjs';
 const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
@@ -48,11 +47,9 @@ if(!app.requestSingleInstanceLock()){
     const answer=await dialog.showMessageBox({type:'question',message:'استعادة ملفات الصوت الاحتياطية الخاصة بـ '+selected.name+'؟',buttons:['إلغاء','استعادة'],cancelId:0,defaultId:0});
     if(answer.response===1){setVoicePreference(paths.profile,'stock');requestRecovery(paths.runtime,host.directory);}
    }
-   if(['remembered','purify'].includes(config.voiceOffer)&&!process.argv.includes('--restore-voice')){
-    selectEdition(paths.profile,config.voiceOffer);
-    await firstVoice({root:paths.runtime,host:host.directory,profile:paths.profile,source:()=>bundledPurify(core),explicit:process.argv.includes('--use-purify')});
-   }
-   await applyVoice(paths.runtime,host.directory);
+   // Never apply a queued patch from a previous edition. Only handle
+   // a requested restore. Keep existing backups and user files untouched.
+   await applyVoice(paths.runtime,host.directory,undefined,undefined,{restoreOnly:true});
   }catch(error){
    dialog.showErrorBox(selected.name+' · StereoInstaller',error.message);
    if(fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json')))throw error;

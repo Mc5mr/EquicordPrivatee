@@ -1,0 +1,73 @@
+name: Kyvecord Windows 171 validation
+on:
+  push:
+    branches: [release/kyvecord-171]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-validation-171
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            artocord
+            plugins
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install build tools
+        run: npm install --prefix native-tools --no-audit --no-fund --ignore-scripts @electron/asar@4.2.0 esbuild@0.28.2 typescript@6.0.3 electron@45.6.1 electron-builder@26.18.0 puppeteer-core@24.37.2 react@19.2.3 react-dom@19.2.3
+      - name: Verify licensing, channels, signatures and archive boundaries
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Build windowless native update helper
+        shell: powershell
+        run: ./artocord/native/build-update-helper.ps1
+      - name: Verify updater helper can outlive its parent and start the installer
+        run: node artocord/native/test-update-handoff.mjs
+      - name: Prepare verified original 158 native core
+        run: node artocord/native/build-core.mjs
+      - name: Exercise Friends in Voice on a synthetic home screen
+        shell: pwsh
+        run: |
+          $env:VOICE_UI_DEPS=(Resolve-Path native-tools).Path
+          node artocord/native/test-voice-home.mjs
+      - name: Boot both official native hosts and activate with shared device proof
+        run: node artocord/native/test-desktop.mjs
+      - name: Build and verify both branded Windows installers
+        run: node artocord/native/package.mjs
+      - name: Verify packaged activation, sandbox and updater
+        run: node artocord/native/test-launchers.mjs
+      - name: Verify independent installer registration and repair
+        shell: pwsh
+        run: ./artocord/native/test-installers.ps1
+
+      - name: Collect verified packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content artocord/native/runtime-pins.json -Raw | ConvertFrom-Json).version
+          if ($version -ne '171.0.0') {throw 'Unexpected version'}
+          New-Item -ItemType Directory -Path verified | Out-Null
+          foreach ($slot in @('Main','Second')) {
+            $prefix = if ($slot -eq 'Main') {'artocord-Setup-'} else {'artocord-Second-Setup-'}
+            $report = if ($slot -eq 'Main') {'artocord-verification.json'} else {'artocord-second-verification.json'}
+            $meta = Get-Content "native-release/$report" -Raw | ConvertFrom-Json
+            $src = "native-release/$prefix$version.exe"
+            if ($meta.voiceOffer -ne 'optional' -or $meta.version -ne $version -or $meta.sha256 -ne (Get-FileHash $src).Hash) {throw 'Unverified installer'}
+            Copy-Item $src "verified/KyveCord-$slot-$version.exe"
+          }
+          Get-ChildItem verified/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content verified/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KyveCord-171-Windows
+          path: verified/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

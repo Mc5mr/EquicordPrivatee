@@ -5,6 +5,7 @@ import {restoreSettingsLayout}from './settings-layout.mjs';
 import {DesktopSettings}from './desktop-settings';
 declare const e1n:any;declare const m0:Promise<void>;declare const ei:any;
 const __acPlugins=e1n.Plugins.plugins,__acCommon=e1n.Webpack.Common;
+import {isolatePluginDefaults} from './migration.mjs';
 import {useNativeHistory} from './message-compat.mjs';
 import {removeRetiredPlugins} from './retired-plugins.mjs';
 const __acOriginalPlugins=Object.keys(__acPlugins);
@@ -25,7 +26,7 @@ const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحق
 function __acPanel(){
  if(!__acReady)return null;
  const React=__acReact,api=__acApi(),h=React.createElement;
- const [state,setState]=React.useState({state:"idle",currentVersion:"170.0.0"} as any);
+ const [state,setState]=React.useState({state:"idle",currentVersion:"171.0.0"} as any);
  const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord"} as any);
  const [host,setHost]=React.useState({available:false,version:""});
  const [message,setMessage]=React.useState("");
@@ -110,3 +111,8 @@ __acPlugins.Mc5mrUpdates={
  },
  stop(){__acRunning=false;__acMic.enable(false);}
 };
+
+// Execute before core init. Do not pass any settings across profile boundaries.
+const __acLive=e1n.Api?.Settings?.SettingsStore?.plain?.plugins;
+const __acLocal=__acLive ? (window as any).VencordNative?.settings?.get?.()?.plugins : undefined;
+isolatePluginDefaults(__acPlugins,__acLocal,__acLive);

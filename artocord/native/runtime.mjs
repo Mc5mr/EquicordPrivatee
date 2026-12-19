@@ -13,7 +13,7 @@ import {proofStorage}from './secure-storage.mjs';
 import {installedCompanion,openCompanion}from './companion.mjs';
 import {launchUpdateInstaller}from './update-handoff.mjs';
 import {setVoicePreference}from './first-voice.mjs';
-import {bundledPurify} from './bundled-purify.mjs';
+import {downloadOptionalAudio} from './optional-audio.mjs';
 import {stageVoice,voiceStatus} from './voice-install.mjs';
 import {startupUpdate,activeHost} from './startup-update.mjs';
 import {samplePlugins}from './allocation-report.mjs';
@@ -174,35 +174,48 @@ export async function startArtocord(options) {
         return state;
     }
     handler('stereo-state',stereoGuard,stereoState);
-    handler('stereo-browse',stereoGuard,()=>stereo().browse(undefined));
+    handler('stereo-browse',stereoGuard,stereoState);
     let choosing=false;
+    const optionalAudio=async()=>{
+        if(choosing)return {success:false,message:'انتظر انتهاء العملية الحالية.'};
+        choosing=true;
+        try{
+            const result=await downloadOptionalAudio({
+                origin:discovery?defaultServer:null,version:NATIVE.version,publicKey:TRUST.updatePublicKey,fetch:network,
+                choose:async(name,size)=>{
+                    const answer=await dialog.showSaveDialog({title:'حفظ حزمة PURIFY الاختيارية ('+(size/1048576).toFixed(1)+' MiB)',defaultPath:join(app.getPath('downloads'),name),filters:[{name:'ZIP',extensions:['zip']}]});
+                    return answer.canceled||!isLicensed()?null:answer.filePath;
+                }
+            });
+            return {success:result==='saved',message:result==='saved'?'تم حفظ الحزمة من دون تشغيلها أو تثبيتها.':result==='cancelled'?'أُلغي التنزيل.':'لا توجد حزمة PURIFY موقّعة متاحة لهذا الإصدار حاليًا.'};
+        }catch(error){return {success:false,message:error.code==='EEXIST'?'الملف موجود. اختر اسمًا آخر.':'تعذّر تنزيل الحزمة أو التحقق منها. لم تتغيّر ملفات الصوت.'};}
+        finally{choosing=false;}
+    };
+    handler('optional-audio',desktopGuard,optionalAudio);
+    handler('stereo-open-hub',stereoGuard,optionalAudio);
     handler('stereo-action',stereoGuard,async(id,action)=>{
-        if(id!=='artocord')return stereo().queueAction(undefined,id,action);
-        if(choosing||!['patch','revert'].includes(action))return {success:false,message:'انتظر انتهاء العملية الحالية.'};
+        if(id!=='artocord')return {success:false,message:'هذه العملية متاحة داخل النسخة الحالية فقط.'};
+        if(action==='patch')return optionalAudio();
+        if(choosing||action!=='revert')return {success:false,message:'العملية غير متاحة.'};
         choosing=true;
         try{
             const own=stereoState().clients.find(c=>c.id==='artocord');
-            if(!own?.installed||!installedCompanion(CHANNEL.id,join(__dirname,'..'),NATIVE.version))throw Error('لم يتم العثور على التطبيق المثبت أو محرك الصوت.');
-            if(action==='revert'&&!voiceStatus(NATIVE.runtimeRoot,own.voice).backup)
-                return await stereo().queueAction(undefined,id,action);
-            if(action==='patch'&&own.patched)throw Error('ملفات الستيريو مركّبة. لاستبدالها استعد الأصل أولًا.');
-            const answer=await dialog.showMessageBox({type:'warning',title:CHANNEL.name+' · StereoInstaller',
-                message:action==='patch'?'تركيب ملفات PURIFY المعدّلة وإعادة التشغيل؟':'استعادة ملفات الصوت الأصلية وإعادة التشغيل؟',
-                detail:(action==='patch'?'سيتم استخراج ملفات PURIFY الثمانية المدمجة تلقائيًا وحفظ المجلد الأصلي للرجوع إليه. وحدة الصوت معدّلة ولا تطابق توقيع Discord. تابع فقط إذا كنت تثق بمصدرها. ':'')+'ستنقطع المكالمة في '+CHANNEL.name+' فقط. سيُعاد تشغيل التطبيق دون حذف بياناته.\n\n'+own.voice,
-                buttons:['إلغاء','متابعة وإعادة التشغيل'],defaultId:0,cancelId:0});
+            if(!own?.installed||own.root!==NATIVE.runtimeRoot||!voiceStatus(NATIVE.runtimeRoot,own.voice).backup)
+                return {success:false,message:'لا توجد نسخة احتياطية لهذا الإصدار.'};
+            const answer=await dialog.showMessageBox({type:'question',title:CHANNEL.name,
+                message:'استعادة ملفات الصوت الأصلية وإعادة تشغيل التطبيق؟ ستنقطع المكالمة الحالية.',
+                buttons:['إلغاء','استعادة وإعادة تشغيل'],defaultId:0,cancelId:0});
             if(answer.response!==1||!isLicensed())return {success:false,message:'أُلغيت العملية.'};
-            const current=stereo().getState(undefined).clients.find(c=>c.id==='artocord');
+            const current=stereoState().clients.find(c=>c.id==='artocord');
             if(!current?.installed||current.root!==NATIVE.runtimeRoot||current.voice!==own.voice)
-                throw Error('تغيّر مسار الصوت. اضغط Refresh ثم حاول مجددًا.');
-            const source=action==='patch'?bundledPurify(join(__dirname,'..')):undefined;
-            stageVoice(NATIVE.runtimeRoot,own.voice,action,source);
-            try{setVoicePreference(NATIVE.profileDirectory,action==='patch'?'purify':'stock');}catch{}
+                throw Error('تغيّر مسار الصوت. أعد المحاولة.');
+            stageVoice(NATIVE.runtimeRoot,own.voice,'revert');
+            setVoicePreference(NATIVE.profileDirectory,'stock');
             setTimeout(()=>desktop().restart(),350);
-            return {success:true,message:'سيُعاد تشغيل التطبيق لتبديل ملفات الصوت.'};
+            return {success:true,message:'سيُعاد تشغيل التطبيق لاستعادة الصوت.'};
         }catch(error){return {success:false,message:error.message};}
         finally{choosing=false;}
     });
-    handler('stereo-open-hub',stereoGuard,()=>stereo().launch(undefined));
     powerMonitor.on('resume',()=>{void renewals?.refresh();});
     app.on('before-quit', () => { renewals?.stop();clearInterval(updateTimer);clearTimeout(updateStartTimer); });
     if (client && storageRead()?.license) { try { await client.refresh(); await unlocked(); return; } catch (e) { error = e.message; } }
