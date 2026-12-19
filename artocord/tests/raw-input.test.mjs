@@ -86,3 +86,13 @@ test('lost acknowledgement from a write-only stage stays partial, unsubscribe wo
     mic.enable(true);mic.enable(true);assert.equal(set.size,1);assert.equal(mic.snapshot(),'partial');
     mic.enable(false);assert.equal(set.size,0);
 });
+test('device changes reapply mic options without a repeated notification loop',()=>{
+ const c=connection(),{mic}=fixture(c);
+ mic.enable(true);
+ c.echoCancellation=true;
+ mic.enable(true);
+ assert.equal(c.echoCancellation,false);
+ for(let i=0;i<100;i++){c.echoCancellation=true;mic.enable(true);}
+ assert.equal(c.changes.filter(k=>k==='echoCancellation').length,3);
+ assert.equal(mic.snapshot(),'partial');mic.enable(false);
+});

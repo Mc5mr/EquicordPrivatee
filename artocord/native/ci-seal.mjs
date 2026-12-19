@@ -18,5 +18,5 @@ for(const name of fs.readdirSync('native-release').sort()){
 parts.push(cipher.final(),cipher.getAuthTag());
 fs.mkdirSync('delivery',{recursive:true});
 const bytes=Buffer.concat(parts),unit=40*1024*1024;
-if(bytes.length>10*unit)throw Error('Unexpected delivery size');
+if(bytes.length>18*unit)throw Error('Unexpected delivery size');
 for(let i=0;i*unit<bytes.length;i++)fs.writeFileSync('delivery/chunk-'+i+'.bin',bytes.subarray(i*unit,(i+1)*unit));

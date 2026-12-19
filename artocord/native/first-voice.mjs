@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {join,basename} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {stageVoice,voiceStatus} from './voice-install.mjs';
+import {stageVoice,voiceStatus,voiceMatches} from './voice-install.mjs';
 const preference = profile => join(profile,'kyvecord-voice-choice.json');
 export function voicePreference(profile) {
     try {
@@ -17,9 +17,20 @@ export function setVoicePreference(profile,choice) {
     fs.mkdirSync(profile,{recursive:true});
     const file=preference(profile),tmp=file+'.'+randomUUID()+'.tmp';
     try {
-        fs.writeFileSync(tmp,JSON.stringify({choice}),{flag:'wx'});
+        fs.writeFileSync(tmp,JSON.stringify({choice,revision:2}),{flag:'wx'});
         fs.renameSync(tmp,file);
     } finally {try{fs.unlinkSync(tmp);}catch{}}
+}
+// A separately labelled PURIFY installation is a local choice. Stock updates
+// never opt in. A later Restore is sticky, even with the PURIFY installer.
+export function selectEdition(profile,edition){
+    if(edition!=='purify')return;
+    const file=preference(profile);
+    if(fs.existsSync(file)){
+        if(!voicePreference(profile))throw Error('ملف اختيار الصوت غير مقروء. ما غيّرنا ملفات الصوت.');
+        if(JSON.parse(fs.readFileSync(file,'utf8')).revision===2)return;
+    }
+    setVoicePreference(profile,'purify');
 }
 // Only apply a local choice in the managed copy before opening the voice DLL.
 export async function firstVoice({root,host,profile,ask,source,files,explicit=false}) {
@@ -35,12 +46,14 @@ export async function firstVoice({root,host,profile,ask,source,files,explicit=fa
     const voice=join(modules,name,'discord_voice');
     if(!fs.existsSync(join(voice,'discord_voice.node'))||!fs.existsSync(join(voice,'index.js')))return;
     const {backup,result}=voiceStatus(root,voice);
-    if(backup||(!explicit&&result)||fs.existsSync(join(modules,name,'.artocord-original')))return;
+    if(!explicit&&result?.action==='revert'&&result.status==='completed'&&!choice)return;
+    if(!backup&&fs.existsSync(join(modules,name,'.artocord-original')))return;
     if (!choice && ask) {
         const enable=await ask();
         if(typeof enable!=='boolean')return;
         choice=enable?'purify':'stock';
         setVoicePreference(profile,choice);
     }
-    if(choice==='purify')stageVoice(root,voice,'patch',source(),files);
+    if(choice!=='purify'||voiceMatches(voice,files))return;
+    stageVoice(root,voice,backup?'refresh':'patch',source(),files);
 }

@@ -3,7 +3,7 @@ import {MemoryPanel}from './memory-panel';
 const micStatus:Record<string,string>={
  off:'خيارات الصوت في ديسكورد هي اللي تتحكم بالمايك.',
  waiting:'ادخل روم صوتي عشان نقدر نتحقق من إعدادات المايك.',
- confirmed:'المحرّك يعرض خيارات المعالجة الستة مقفلة.',
+ confirmed:'خيارات المعالجة الستة مقفلة في الاتصال الحالي.',
  requested:'طلبنا إيقاف المعالجة. المحرّك ما يعرض حالة كل الخيارات.',
  partial:'بعض الخيارات ما استجابت أو ما نقدر نقرأ حالتها. جرّب تطلع من الروم وترجع.',
  unsupported:'هالإصدار ما يتيح لنا التحكم بمعالجة المايك.',
@@ -18,7 +18,7 @@ export function DesktopSettings({React,api,mic}:any){
  if(!state)return h('p',{role:'status'},error||'جارٍ تحميل إعدادات التطبيق…');
  return h('section',{className:'ac-native-updater',dir:'rtl'},h('h2',null,state.name+' Settings'),h('p',{className:'ac-native-muted'},'إعدادات هذا التطبيق مستقلة عن التطبيق الثاني.'),
  h(MemoryPanel,{React,api}),
- section('المايك',toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
+ section('المايك',state.purifySelected?h('div',{className:'ac-native-setting'},h('div',null,h('strong',null,'PURIFY · المايك بدون معالجة'),h('p',{className:'ac-native-muted'},'يتفعّل تلقائيًا مع كل تشغيل. إذا تبي ترجع للصوت العادي، اختر Revert من StereoInstaller.'))):toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
   h('p',{role:'status',className:'ac-native-muted'},micStatus[micState])),
  section('بدء التشغيل والأداء',h('div',{className:'ac-native-setting'},h('strong',null,'التشغيل مع ويندوز'),h('button',{type:'button',role:'switch','aria-checked':state.autoStart,className:'ac-native-switch',onClick:()=>void api.setAutoStart(!state.autoStart).then(setState).catch((e:any)=>setError(e.message))},h('span'))),toggle('autoStartMinimized','بدء التشغيل مصغّرًا'),toggle('hardwareAcceleration','تسريع العتاد — Hardware Acceleration'),toggle('hardwareVideoAcceleration','فك ترميز الفيديو بالـGPU'),toggle('hardwareVideoEncoding','ترميز مشاركة الشاشة بالـGPU')),
  section('واجهة النافذة',toggle('nativeTitleBar','شريط عنوان النظام'),toggle('staticTitle','اسم ثابت للنافذة'),toggle('enableMenu','شريط القوائم'),toggle('enableShadow','ظل النافذة'),toggle('enableRoundedCorners','زوايا دائرية'),h('label',{className:'ac-native-setting'},'خلفية النافذة',h('select',{value:state.values.transparencyOption,onChange:(e:any)=>void change('transparencyOption',e.target.value)},...['none','mica','acrylic','tabbed'].map(value=>h('option',{value,key:value},value==='none'?'عادي':value))))),

@@ -12,7 +12,7 @@ const stages = [
 
 export function microphoneControl(resolveStores) {
     let sources, active = false, pending, revision = 0;
-    let records = new WeakMap(), failed = new WeakSet(), state = "off";
+    let attempts = new WeakMap(), records = new WeakMap(), failed = new WeakSet(), state = "off";
     const listeners = new Set();
     function setStatus(next) {
         if (state === next) return;
@@ -49,15 +49,22 @@ export function microphoneControl(resolveStores) {
                     unverifiable = true;
                     if (changes.has(key)) continue;
                 }
-                // A rejected option must not trigger an event/update feedback loop.
-                if (changes.has(key)) { missing = true; continue; }
-                changes.set(key, writeOnly ? undefined : agc ? { ...prior } : prior);
+                // Discord may re-enable processing on reconnect or a device change.
+                // Never retry a rejected setter continuously.
+                let rates = attempts.get(connection);
+                if (!rates) attempts.set(connection,rates = new Map());
+                const now = Date.now(), rate = rates.get(key);
+                if (rate?.blocked || (rate && now-rate.since<4000 && rate.count>=3)) { missing = true; continue; }
+                const attempt = rate && now-rate.since<4000 ? rate : {since:now,count:0};
+                rates.set(key,attempt);
+                attempt.count++;
+                if (!changes.has(key)) changes.set(key, writeOnly ? undefined : agc ? { ...prior } : prior);
                 connection[method](agc ? { ...prior, enabled: false, enableAnalog: false, enableDigital: false } : false);
                 if (!writeOnly) {
                     const value = read(connection, key);
-                    if ((agc ? value?.enabled : value) !== false) missing = true;
+                    if ((agc ? value?.enabled : value) !== false) { missing = true; attempt.blocked=true; }
                 }
-            } catch { failed.add(connection); missing = true; }
+            } catch { const rate=attempts.get(connection)?.get(key); if(rate)rate.blocked=true; failed.add(connection); missing = true; }
         }
         return missing ? "partial" : unverifiable ? "requested" : "confirmed";
     }
@@ -106,6 +113,7 @@ export function microphoneControl(resolveStores) {
                 }
             }
         } catch { reconnect = true; }
+        attempts = new WeakMap();
         records = new WeakMap();
         failed = new WeakSet();
         sources = undefined;

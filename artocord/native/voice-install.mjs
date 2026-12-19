@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
+import {rawFiles,rawSource} from './purify-transport.mjs';
 import manifest from './purify.json' with {type:'json'};
 const {join,dirname,basename}=path;
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -69,14 +70,26 @@ export function voiceStatus(root,voice) {
  const result=load(notice(root));
  return {backup:fs.existsSync(backup)&&fs.existsSync(record),result:result?.voice===voice?result:null};
 }
+export function voiceMatches(folder,files=rawFiles) {
+ try{
+  directory(folder);
+  verifyPurify(folder,null,files);
+  return true;
+ }catch{return false;}
+}
 export function stageVoice(root,voice,action,source,files=manifest) {
- if(!['patch','revert'].includes(action))throw Error('Invalid action');
+ if(!['patch','refresh','revert'].includes(action))throw Error('Invalid action');
  const module=basename(dirname(voice)),version=basename(dirname(dirname(dirname(voice))));
  const p=location(root,version,module);
  if(p.voice!==voice||fs.existsSync(ticket(root)))throw Error('أعد فتح التطبيق لإتمام العملية السابقة.');
  const before=fingerprint(voice);
- if(action==='patch'){
-  if(fs.existsSync(p.backup))throw Error('استعد نسخة الصوت الأصلية قبل إعادة التثبيت.');
+ const raw=action!=='revert' && files===manifest && typeof source==='function';
+ if(raw){source=rawSource(source);files=rawFiles;}
+ if(action!=='revert'){
+  if(action==='refresh'){
+   if(load(p.record)?.hash!==fingerprint(p.backup))throw Error('ملفات النسخة الاحتياطية تغيّرت.');
+   if(fs.existsSync(p.stage+'-previous'))throw Error('فيه نسخة سابقة تحتاج مراجعة قبل التحديث.');
+  }else if(fs.existsSync(p.backup))throw Error('استعد نسخة الصوت الأصلية قبل إعادة التثبيت.');
   if(fs.existsSync(p.stage)){
    const staged=directory(p.stage);
    for(const name of fs.readdirSync(staged))if(!files.some(f=>f.name===name)||!regular(join(staged,name)))throw Error('تحقق من مجلد التجهيز السابق أولًا.');
@@ -85,7 +98,7 @@ export function stageVoice(root,voice,action,source,files=manifest) {
   try{verifyPurify(source,p.stage,files);verifyPurify(p.stage,null,files);}
   catch(error){if(fs.existsSync(p.stage))fs.rmSync(directory(p.stage),{recursive:true});throw error;}
  }else if(load(p.record)?.hash!==fingerprint(p.backup))throw Error('ملفات النسخة الاحتياطية تغيّرت.');
- save(ticket(root),{version,module,action,before});
+ save(ticket(root),{version,module,action,before,raw});
 }
 async function move(from,to){
  for(let i=0;;i++){
@@ -97,11 +110,12 @@ async function move(from,to){
 export async function applyVoice(root,host,files=manifest,rename=move) {
  const job=load(ticket(root));if(!job)return;
  const {version,module,action,before}=job;
- if(!['patch','revert'].includes(action)||host!==join(root,version)){
+ if(!['patch','refresh','revert'].includes(action)||host!==join(root,version)){
   fs.unlinkSync(ticket(root));throw Error('تغيّر إصدار التطبيق. لم تُستبدل ملفات الصوت.');
  }
- const p=location(root,version,module),patch=action==='patch';
- const previous=patch?p.backup:p.stage,next=patch?p.stage:p.backup;
+ const p=location(root,version,module),patch=action!=='revert',refresh=action==='refresh';
+ if(job.raw===true)files=rawFiles;
+ const previous=refresh?p.stage+'-previous':patch?p.backup:p.stage,next=patch?p.stage:p.backup;
  let success=false;
  try{
   if(!fs.existsSync(p.voice)&&fs.existsSync(previous)&&fingerprint(previous)===before)await rename(previous,p.voice);
@@ -109,11 +123,20 @@ export async function applyVoice(root,host,files=manifest,rename=move) {
   if(patch){
    verifyPurify(next,null,files);
    if(fs.readdirSync(next).length!==files.length)throw Error('Unexpected file in PURIFY');
-   save(p.record,{hash:before});
+   if(refresh){
+    if(load(p.record)?.hash!==fingerprint(p.backup))throw Error('ملفات النسخة الاحتياطية تغيّرت.');
+   }else save(p.record,{hash:before});
   }else if(load(p.record)?.hash!==fingerprint(next))throw Error('تعذّر التحقق من النسخة الاحتياطية.');
   await rename(p.voice,previous);
   try{await rename(next,p.voice);}catch(e){await rename(previous,p.voice);throw e;}
   success=true;
+  if(refresh){
+   // Never overwrite the first rollback copy, or discard a new vendor build.
+   const known = (voiceMatches(previous,manifest)||voiceMatches(previous,rawFiles)||voiceMatches(previous,files))
+     &&fs.readdirSync(previous).length===files.length;
+   if(known || before===load(p.record)?.hash) fs.rmSync(previous,{recursive:true,force:true});
+   else await rename(previous,p.stage+'-saved-'+randomUUID());
+  }
   if(!patch){fs.rmSync(p.record,{force:true});fs.rmSync(previous,{recursive:true,force:true});}
  }finally{
   if(fs.existsSync(p.voice))fs.rmSync(ticket(root),{force:true});
@@ -121,7 +144,7 @@ export async function applyVoice(root,host,files=manifest,rename=move) {
    for(const {name}of files)if(fs.existsSync(join(p.stage,name))&&regular(join(p.stage,name)))fs.unlinkSync(join(p.stage,name));
    try{fs.rmdirSync(p.stage);}catch{}
   }
-  save(notice(root),{voice:p.voice,root,action,status:success?'completed':'failed',updatedAt:Date.now(),message:success?(patch?'تم تركيب ملفات PURIFY الثمانية.':'تمت استعادة ملفات الصوت الأصلية.'):'تعذّر تبديل ملفات الصوت. أغلق التطبيق بالكامل ثم حاول مجددًا.'});
+  save(notice(root),{voice:p.voice,root,action:refresh?'patch':action,status:success?'completed':'failed',updatedAt:Date.now(),message:success?(patch?'تم تركيب ملفات PURIFY الثمانية.':'تمت استعادة ملفات الصوت الأصلية.'):'تعذّر تبديل ملفات الصوت. أغلق التطبيق بالكامل ثم حاول مجددًا.'});
  }
 }
 

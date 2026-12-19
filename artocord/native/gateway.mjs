@@ -2,7 +2,7 @@
 import {app,BrowserWindow,net,protocol,dialog}from 'electron';import fs from 'node:fs';import path from 'node:path';import {spawn}from 'node:child_process';import {pathToFileURL}from 'node:url';
 import {repairBootFiles} from './recover-engine.mjs';
 import {prepareProfile} from './session-lifecycle.mjs';
-import {firstVoice,setVoicePreference}from './first-voice.mjs';
+import {firstVoice,setVoicePreference,selectEdition}from './first-voice.mjs';
 import {bundledPurify}from './bundled-purify.mjs';
 import {applyVoice,requestRecovery}from './voice-install.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,desktopLaunchArguments}from './host-manager.mjs';
@@ -28,9 +28,10 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
   try{
    if(process.argv.includes('--restore-voice')&&!fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json'))){
     const answer=await dialog.showMessageBox({type:'question',message:'استعادة ملفات الصوت الاحتياطية الخاصة بـ '+selected.name+'؟',buttons:['إلغاء','استعادة'],cancelId:0,defaultId:0});
-    if(answer.response===1){requestRecovery(paths.runtime,host.directory);setVoicePreference(paths.profile,'stock');}
+    if(answer.response===1){setVoicePreference(paths.profile,'stock');requestRecovery(paths.runtime,host.directory);}
    }
-   if(config.voiceOffer==='remembered'&&!process.argv.includes('--restore-voice')){
+   if(['remembered','purify'].includes(config.voiceOffer)&&!process.argv.includes('--restore-voice')){
+    selectEdition(paths.profile,config.voiceOffer);
     await firstVoice({root:paths.runtime,host:host.directory,profile:paths.profile,source:()=>bundledPurify(core),explicit:process.argv.includes('--use-purify')});
    }
    await applyVoice(paths.runtime,host.directory);

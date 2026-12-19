@@ -70,12 +70,19 @@ try{
    assert.equal(prompts,1);
    assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
    await applyVoice(folder,hostFolder);
-   assert.equal(fs.readdirSync(fixture).length,8);verifyPurify(fixture);
+   assert.equal(fs.readdirSync(fixture).length,8);
+   const {rawFiles}=await import('./purify-transport.mjs');
+   verifyPurify(fixture,null,rawFiles);
+   await firstVoice(setup);
+   assert.equal(fs.existsSync(path.join(folder,'artocord-voice-pending.json')),false);
+   const {testTransport}=await import('./test-raw-transport.mjs');
+   testTransport(fs.readFileSync(path.join(fixture,'index.js'),'utf8'));
    requestRecovery(folder,hostFolder);await applyVoice(folder,hostFolder);
+   const {setVoicePreference}=await import('./first-voice.mjs');setVoicePreference(folder,'stock');
    assert.equal(sha(fs.readFileSync(path.join(fixture,'discord_voice.node'))),digest);
    await firstVoice(setup);assert.equal(prompts,1);
    result.stereoSwap='stock folder, bundled PURIFY eight-file replacement and verified restoration';
-   result.bundledPurify??=[];result.bundledPurify.push({channel,files:8,restored:true,executed:false});
+   result.bundledPurify??=[];result.bundledPurify.push({channel,files:8,restored:true,executed:false,rawTransport:'verified-with-audio-stub'});
    console.log('ARTOCORD_PURIFY_BUNDLED_SWAP_PASSED',channel,8);
   }
   if(channel==='stable'){

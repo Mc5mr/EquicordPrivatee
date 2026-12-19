@@ -8,7 +8,11 @@ function valid(key,value){return Object.hasOwn(desktopDefaults,key)&&(typeof des
 export function desktopPreferences({profile,appData,channel}){
  const file=path.join(profile,'artocord-settings.json');let saved=read(file),migrated=false;
  if(!saved){const names=channel==='second'?['artocord-desktop','artocord','Equibop','Vesktop']:['artocord','Equibop','Vesktop'];for(const name of names){saved=read(path.join(appData,name,name==='artocord-desktop'?'artocord-settings.json':'settings.json'));if(saved){migrated=true;break;}}}
- let values={...desktopDefaults,rawMicrophone:voicePreference(profile)==='purify'};for(const[key,value]of Object.entries(saved??{}))if(valid(key,value)&&!(migrated&&key==='rawMicrophone'))values[key]=value;
+ const purify=voicePreference(profile)==='purify';
+ let values={...desktopDefaults};for(const[key,value]of Object.entries(saved??{}))if(valid(key,value)&&!(migrated&&key==='rawMicrophone'))values[key]=value;
  const write=()=>{fs.mkdirSync(profile,{recursive:true});const temporary=file+'.'+randomUUID()+'.tmp';fs.writeFileSync(temporary,JSON.stringify(values,null,2),{flag:'wx',mode:0o600});fs.renameSync(temporary,file);};if(migrated)write();
- return{file,read:()=>({...values}),set(patch){if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).length>Object.keys(desktopDefaults).length)throw Error('إعدادات التطبيق غير صالحة.');for(const[key,value]of Object.entries(patch))if(!valid(key,value))throw Error('خيار غير صالح: '+key);values={...values,...patch};write();return{...values};}};
+ // PURIFY already disables processing in its mic transport. Keep the
+ // ordinary option untouched so Restore also restores the previous preference.
+ const effective=()=>({...values,rawMicrophone:purify||values.rawMicrophone});
+ return{file,purify,read:effective,set(patch){if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).length>Object.keys(desktopDefaults).length)throw Error('إعدادات التطبيق غير صالحة.');for(const[key,value]of Object.entries(patch))if(!valid(key,value))throw Error('خيار غير صالح: '+key);values={...values,...patch};write();return effective();}};
 }

@@ -64,3 +64,35 @@ test('first-run stock choice is remembered and never unpacks the voice module',a
   await firstVoice(input);await firstVoice(input);assert.equal(asks,1);
  }finally{rmSync(root,{force:true,recursive:true});}
 });
+import {selectEdition,setVoicePreference,voicePreference} from '../native/first-voice.mjs';
+import {desktopPreferences} from '../native/desktop-preferences.mjs';
+test('PURIFY edition remembers automatic setup, repairs an update and respects Restore',async t=>{
+ const x=fixture(t), profile=join(x.root,'profile');
+ const params={...x,voice:undefined,profile,source:()=>name=>fs.readFileSync(join(x.source,name))};
+ const prefs=()=>desktopPreferences({profile,appData:x.root,channel:'stable'});
+ prefs().set({rawMicrophone:false,tray:false});
+ selectEdition(profile,'remembered');assert.equal(voicePreference(profile),undefined);
+ selectEdition(profile,'purify');assert.equal(voicePreference(profile),'purify');
+ assert.equal(prefs().read().rawMicrophone,true);assert.equal(prefs().read().tray,false);
+ const apply=async()=>{await firstVoice(params);await applyVoice(x.root,x.host,x.files);};
+ await apply();assert.equal(x.read(),'replacement discord_voice.node');
+ await firstVoice({...params,source:()=>{throw Error('unnecessary extraction');}});
+ fs.writeFileSync(join(x.voice,'index.js'),'new vendor JS');
+ await apply();
+ assert.equal(fs.readFileSync(join(x.voice,'index.js'),'utf8'),'replacement index.js');
+ assert.equal(fs.readFileSync(join(x.voice,'..','.artocord-original','index.js'),'utf8'),'original');
+ requestRecovery(x.root,x.host);setVoicePreference(profile,'stock');
+ await applyVoice(x.root,x.host,x.files);
+ selectEdition(profile,'purify');await apply();assert.equal(x.read(),'original');
+ assert.equal(prefs().read().rawMicrophone,false);assert.equal(voicePreference(profile),'stock');
+});
+test('a failed refresh keeps both the live voice and original backup recoverable',async t=>{
+ const x=fixture(t);x.stage();await applyVoice(x.root,x.host,x.files);
+ fs.writeFileSync(join(x.voice,'index.js'),'another version');
+ stageVoice(x.root,x.voice,'refresh',x.source,x.files);
+ let n=0;await assert.rejects(applyVoice(x.root,x.host,x.files,async(a,b)=>{if(++n===2)throw Error('busy');fs.renameSync(a,b);}),/busy/);
+ assert.equal(fs.readFileSync(join(x.voice,'index.js'),'utf8'),'another version');
+ stageVoice(x.root,x.voice,'refresh',x.source,x.files);
+ await applyVoice(x.root,x.host,x.files);requestRecovery(x.root,x.host);await applyVoice(x.root,x.host,x.files);
+ assert.equal(x.read(),'original');
+});
