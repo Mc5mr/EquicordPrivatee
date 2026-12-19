@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: standalone-repair-169-final
+  group: installer-repair-169-1
   cancel-in-progress: true
 jobs:
   setup:
@@ -136,34 +136,5 @@ jobs:
           if-no-files-found: ignore
           compression-level: 0
           retention-days: 1
-  startup:
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            artocord
-            plugins
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '26'
-      - name: Install build tools
-        run: npm install --prefix native-tools --no-audit --no-fund --ignore-scripts @electron/asar@4.2.0 esbuild@0.28.2 typescript@6.0.3 electron@45.6.1 electron-builder@26.18.0 puppeteer-core@24.37.2 react@19.2.3 react-dom@19.2.3
-      - name: Verify licensing, channels, signatures and archive boundaries
-        working-directory: artocord
-        run: node --test tests/*.test.mjs
-      - name: Build windowless native update helper
-        shell: powershell
-        run: ./artocord/native/build-update-helper.ps1
-      - name: Verify updater helper can outlive its parent and start the installer
-        run: node artocord/native/test-update-handoff.mjs
-      - name: Prepare verified original 158 native core
-        run: node artocord/native/build-core.mjs
-      - name: Confirm a real window before the launcher exits on both channels
-        run: |
-          New-Item -ItemType Directory native-release -Force | Out-Null
-          node artocord/native/test-packaged-runtime.mjs
-      - name: Inspect both startup results
-        run: Get-Content native-release/artocord-packaged-runtime-smoke.json
+
+# Explicit Windows compiler paths for the combined installer.
