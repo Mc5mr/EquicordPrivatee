@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: desktop-validation-171
+  group: desktop-distribution-171
   cancel-in-progress: true
 jobs:
   test:
@@ -64,3 +64,106 @@ jobs:
             Copy-Item $src "verified/KyveCord-$slot-$version.exe"
           }
           Get-ChildItem verified/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content verified/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/checkout@v4
+        with:
+          repository: Mc5mr/EquicordPrivatee
+          ref: 594a54fbc93167a29615c65f2e2918365fe1eeee
+          path: original-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.exe
+            !*.asar
+            !*.wasm
+            !*.zip
+            !/release-v*-parts/
+            !/release-staging/
+            !/release-v84/
+            !/release-v88/
+          persist-credentials: false
+      - name: Package original sources, build recipes and updated application code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory native-source -Force | Out-Null
+          git -C original-source archive --format=zip --output=../native-source/original158-source.zip HEAD -- . ':!*.exe' ':!*.asar' ':!*.wasm' ':!*.zip' ':!release-v*-parts/**' ':!release-staging/**' ':!release-v84/**' ':!release-v88/**'
+          if($LASTEXITCODE -ne 0){throw 'Could not package original source snapshot'}
+          Copy-Item artocord native-source/artocord -Recurse
+          Copy-Item native-build/original-core/LICENSE native-source/LICENSE
+          Copy-Item native-build/original-core/THIRD_PARTY_PLUGINS.md native-source/THIRD_PARTY_PLUGINS.md
+          'KyveCord 171.0.0, source commit 0bd2c3fcef110d0948a7dadbd26f20b3a8253c0a. The installed app excludes StereoHub and the PURIFY payload. See the Windows 171 validation workflow for build dependencies and tests.' | Set-Content native-source/README.txt
+          Compress-Archive -Path native-source/* -DestinationPath native-release/artocord-corresponding-source-171.zip -CompressionLevel Optimal
+          Get-ChildItem native-release/*.exe | ForEach-Object { Write-Output ("VERIFIED_FILE "+$_.Name+" "+$_.Length+" "+(Get-FileHash $_.FullName).Hash) }
+      - name: Seal verified binaries for the maintainer
+        run: node artocord/native/ci-seal.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-0
+          path: delivery/chunk-0.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-1
+          path: delivery/chunk-1.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-2
+          path: delivery/chunk-2.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-3
+          path: delivery/chunk-3.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-4
+          path: delivery/chunk-4.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-5
+          path: delivery/chunk-5.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-6
+          path: delivery/chunk-6.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-7
+          path: delivery/chunk-7.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-8
+          path: delivery/chunk-8.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-171-9
+          path: delivery/chunk-9.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+
+
