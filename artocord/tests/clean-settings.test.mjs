@@ -18,8 +18,8 @@ test('consumer settings omit message switches and the memory diagnostics panel',
  const {DesktopSettings}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
  const state={name:'KyveCord',values:{nativeHistory:true,rawMicrophone:false},autoStart:false,purifySelected:false};
  const React={createElement:(tag,props,...children)=>({tag,props,children}),useSyncExternalStore:()=> 'off',useState:(initial)=>[initial===null?state:initial,()=>{}],useEffect:()=>{}};
- const ui=JSON.stringify(DesktopSettings({React,api:{},mic:{subscribe:()=>{},snapshot:()=>{}}}));
+ const ui=JSON.stringify(DesktopSettings({React,api:{},stereo:{subscribe:()=>{},snapshot:()=> 'off'},mic:{subscribe:()=>{},snapshot:()=>{}}}));
  for(const hidden of ['تحميل الرسائل من Discord مباشرة','استهلاك الرام','قياس البلوقنات','MemoryPanel'])assert.ok(!ui.includes(hidden),hidden);
- for(const kept of ['المايك','فحص ملفات PURIFY','بدء التشغيل والأداء','واجهة النافذة','الإشعارات','التحديثات والتطبيق الثاني'])assert.ok(ui.includes(kept),kept);
+ for(const kept of ['ستيريو المايك','المايك','فحص ملفات PURIFY','بدء التشغيل والأداء','واجهة النافذة','الإشعارات','التحديثات والتطبيق الثاني'])assert.ok(ui.includes(kept),kept);
  assert.ok(!source.includes('MemoryPanel'));
 });

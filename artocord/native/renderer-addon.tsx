@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {badge} from './local-platform.mjs';
+import {stereoControl} from './stereo.mjs';
 import {microphoneControl} from './raw-input.mjs';
 import voiceHub from './voice-hub/index';
 import {restoreSettingsLayout}from './settings-layout.mjs';
@@ -18,16 +19,17 @@ Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freez
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
-const __acMic=microphoneControl(()=>({
+const __acStores=()=>({
  MediaEngineStore:__acCommon.MediaEngineStore??e1n.Webpack.findStore?.('MediaEngineStore'),
  UserStore:__acCommon.UserStore,FluxDispatcher:__acCommon.FluxDispatcher
-}));
+});
+const __acMic=microphoneControl(__acStores),__acStereo=stereoControl(__acStores);
 let __acRunning=false;
 const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحقق",available:"تحديث متاح",downloading:"جارٍ التحميل",ready:"جاهز للتثبيت",installing:"جارٍ التثبيت",current:"أنت على آخر إصدار",unpublished:"التحديث لم ينشر بعد",error:"تعذر التحديث"};
 function __acPanel(){
  if(!__acReady)return null;
  const React=__acReact,api=__acApi(),h=React.createElement;
- const [state,setState]=React.useState({state:"idle",currentVersion:"172.0.0"} as any);
+ const [state,setState]=React.useState({state:"idle",currentVersion:"173.0.0"} as any);
  const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord"} as any);
  const [host,setHost]=React.useState({available:false,version:""});
  const [message,setMessage]=React.useState("");
@@ -84,7 +86,7 @@ function __acPanel(){
    h("div",{className:"ac-native-actions"},companion.installed?button("فتح النسخة","openCompanion",false,true,otherBusy):null,otherAction))
  );
 }
-function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi(),mic:__acMic,badge}):null;}
+function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi(),mic:__acMic,stereo:__acStereo,badge}):null;}
 function __acIcon(props:any){return __acReact?.createElement("svg",{...props,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8},__acReact.createElement("path",{d:"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M18 17a7 7 0 0 1-12 1l-2-3"}));}
 const __acPrior=__acPlugins.Mc5mrUpdates;
 __acPlugins.Mc5mrUpdates={
@@ -96,6 +98,7 @@ __acPlugins.Mc5mrUpdates={
    if(__acRunning&&!location.pathname.startsWith('/popout'))
    {
     const saved=__acApi()?.desktopSettings();
+    void __acStereo.initialize(saved);
     void __acMic.initialize(()=>saved);
     void badge.load(()=>saved);
    }
@@ -114,7 +117,7 @@ __acPlugins.Mc5mrUpdates={
   if(api?.onDiscordUpdate)api.onDiscordUpdate((state:any)=>{if(state.available)try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"تحديث Discord جاهز. يشتغل مع الفتحة الجاية.",onClick:()=>api.openUpdater()});}catch{}});
   if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
  },
- stop(){__acRunning=false;badge.set("Off");__acMic.enable(false);}
+ stop(){__acRunning=false;badge.set("Off");__acStereo.enable(false);__acMic.enable(false);}
 };
 
 // Execute before core init. Do not pass any settings across profile boundaries.

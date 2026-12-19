@@ -5,7 +5,7 @@ import {installerOptions} from './installer-template.mjs';
 import {channelInfo,installerName}from './channels.mjs';import {verifyWindowsArchiveIntegrity}from '../common/pe-integrity.mjs';
 const require=createRequire(path.resolve('native-tools/package.json')),esbuild=require('esbuild'),asar=require('@electron/asar'),{build,Platform,Arch}=require('electron-builder');
 const smoke=JSON.parse(fs.readFileSync('native-build/native-desktop-smoke.json'));assert.equal(smoke.accountPageBlockedBeforeActivation,true);assert.equal(smoke.channels.length,2);
-if(process.argv.includes('--purify-edition'))throw Error('172 ships only the standard installer');
+if(process.argv.includes('--purify-edition'))throw Error('173 ships only the standard installer');
 const version=JSON.parse(fs.readFileSync('artocord/native/runtime-pins.json')).version,output=path.resolve('native-release');fs.mkdirSync(output,{recursive:true});
 const hash=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 for(const channel of ['stable','second']){
