@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {badge} from './local-platform.mjs';
 import {microphoneControl} from './raw-input.mjs';
 import voiceHub from './voice-hub/index';
 import {restoreSettingsLayout}from './settings-layout.mjs';
@@ -83,7 +84,7 @@ function __acPanel(){
    h("div",{className:"ac-native-actions"},companion.installed?button("فتح النسخة","openCompanion",false,true,otherBusy):null,otherAction))
  );
 }
-function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi(),mic:__acMic}):null;}
+function __acDesktopPanel(){return __acReady?__acReact.createElement(DesktopSettings,{React:__acReact,api:__acApi(),mic:__acMic,badge}):null;}
 function __acIcon(props:any){return __acReact?.createElement("svg",{...props,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8},__acReact.createElement("path",{d:"M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M18 17a7 7 0 0 1-12 1l-2-3"}));}
 const __acPrior=__acPlugins.Mc5mrUpdates;
 __acPlugins.Mc5mrUpdates={
@@ -93,7 +94,11 @@ __acPlugins.Mc5mrUpdates={
   __acRunning=true;
   void m0.then(()=>{
    if(__acRunning&&!location.pathname.startsWith('/popout'))
-    void __acMic.initialize(()=>__acApi()?.desktopSettings());
+   {
+    const saved=__acApi()?.desktopSettings();
+    void __acMic.initialize(()=>saved);
+    void badge.load(()=>saved);
+   }
   });
   const settings=__acPlugins.Settings;if(!settings)return;
   const entry={key:"artocord_updater",title:"Updater",Component:__acPanel,Icon:__acIcon},desktop={key:"artocord_settings",title:"kyvecord Settings",Component:__acDesktopPanel,Icon:__acIcon};
@@ -109,7 +114,7 @@ __acPlugins.Mc5mrUpdates={
   if(api?.onDiscordUpdate)api.onDiscordUpdate((state:any)=>{if(state.available)try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"تحديث Discord جاهز. يشتغل مع الفتحة الجاية.",onClick:()=>api.openUpdater()});}catch{}});
   if(api?.onUpdate)api.onUpdate((state:any)=>{if(state.state==="available")try{e1n.Api.Notifications.showNotification({title:"kyvecord",body:"يتوفر تحديث "+state.latestVersion,onClick:()=>api.openUpdater()});}catch{}});
  },
- stop(){__acRunning=false;__acMic.enable(false);}
+ stop(){__acRunning=false;badge.set("Off");__acMic.enable(false);}
 };
 
 // Execute before core init. Do not pass any settings across profile boundaries.

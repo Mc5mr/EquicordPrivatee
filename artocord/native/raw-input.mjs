@@ -11,6 +11,7 @@ const stages = [
 ];
 
 export function microphoneControl(resolveStores) {
+    let noiseOnly = false;
     let sources, active = false, pending, revision = 0;
     let attempts = new WeakMap(), records = new WeakMap(), failed = new WeakSet(), state = "off";
     const listeners = new Set();
@@ -33,6 +34,7 @@ export function microphoneControl(resolveStores) {
         if (!changes) records.set(connection, changes = new Map());
         let missing = failed.has(connection), unverifiable = false;
         for (const [key, method] of stages) {
+            if (noiseOnly && !key.startsWith("noise")) continue;
             try {
                 if (typeof connection[method] !== "function") { missing = true; continue; }
                 const agc = key === "automaticGainControl";
@@ -119,9 +121,11 @@ export function microphoneControl(resolveStores) {
         sources = undefined;
         setStatus(reconnect ? "reconnect" : "off");
     }
-    function enable(on) {
+    function enable(on, filterOnly = false) {
         revision++;
         if (!on) { stop(); return; }
+        if (active && noiseOnly !== filterOnly) stop();
+        noiseOnly = filterOnly;
         if (active) { sync(); return; }
         try {
             const candidate = resolveStores();
@@ -135,13 +139,18 @@ export function microphoneControl(resolveStores) {
             sync();
         } catch { stop(); setStatus("unsupported"); }
     }
+    function configure(values) {
+        const raw = values.rawMicrophone === true;
+        enable(raw || values.disableNoiseFilter === true, !raw);
+    }
     return {
+        configure,
         enable,
         async initialize(readSettings) {
             const generation = ++revision;
             try {
                 const saved = await readSettings();
-                if (generation === revision && saved?.values?.rawMicrophone === true) enable(true);
+                if (generation === revision && saved?.values) configure(saved.values);
             } catch { /* optional in older hosts */ }
         },
         snapshot: () => state,

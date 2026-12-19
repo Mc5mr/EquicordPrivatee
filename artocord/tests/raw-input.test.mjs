@@ -96,3 +96,30 @@ test('device changes reapply mic options without a repeated notification loop',(
  assert.equal(c.changes.filter(k=>k==='echoCancellation').length,3);
  assert.equal(mic.snapshot(),'partial');mic.enable(false);
 });
+
+test('automatic noise-only mode respects echo and gain, restores settings across modes',async()=>{
+ const c=connection(),stream=connection({context:'stream'}),{mic,listeners}=fixture(c,stream);
+ await mic.initialize(async()=>({values:{disableNoiseFilter:true,rawMicrophone:false}}));
+ assert.deepEqual(c.changes,keys.filter(k=>k.startsWith('noise')));
+ assert.equal(mic.snapshot(),'confirmed');
+ mic.configure({rawMicrophone:true});
+ assert.equal(c.echoCancellation,false);
+ mic.configure({disableNoiseFilter:true});
+ assert.equal(c.echoCancellation,true);
+ assert.equal(c.automaticGainControl.enabled,true);
+ assert.equal(c.noiseSuppression,false);
+ assert.equal(listeners.size,1);
+ mic.configure({disableNoiseFilter:false});
+ assert.equal(c.noiseSuppression,true);
+ assert.equal(listeners.size,0);
+ assert.deepEqual(stream.changes,[]);
+});
+test('noise preference defaults on independently and preserves opt-out on restart',t=>{
+ const appData=fs.mkdtempSync(path.join(os.tmpdir(),'kyve-filter-'));
+ t.after(()=>fs.rmSync(appData,{recursive:true,force:true}));
+ const prefs=channel=>desktopPreferences({appData,channel,profile:path.join(appData,channel==='stable'?'artocord-desktop':'second')});
+ assert.equal(prefs('stable').read().disableNoiseFilter,true);
+ prefs('stable').set({disableNoiseFilter:false});
+ assert.equal(prefs('second').read().disableNoiseFilter,true);
+ assert.equal(prefs('stable').read().disableNoiseFilter,false);
+});

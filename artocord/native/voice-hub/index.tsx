@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Mc5mr. SPDX-License-Identifier: GPL-3.0-or-later */
 import "./style.css";
+import { badge } from "../local-platform.mjs";
 import ErrorBoundary from "@components/ErrorBoundary";
 import definePlugin from "@utils/types";
 import { ChannelActions, ChannelStore, Menu, NavigationRouter, React, UserStore } from "@webpack/common";
@@ -79,8 +80,12 @@ function channelMenu(children: any[], props: any) {
     const room = hub.readRooms([channel.id]).find(r => r.id === channel.id); if (!room) return;
     children.push(<Menu.MenuGroup key="mc5mr-voice-tools"><Menu.MenuItem id="mc5mr-voice-tools" label="Mc5mr · أدوات الروم"><Menu.MenuItem id="mv-open" label="فتح لوحة الصوت" action={() => open(room.id)} /><Menu.MenuItem id="mv-join" label={room.current ? "أنت داخل الروم" : "دخول الروم"} disabled={!room.joinable || room.current} action={() => void join(room)} /><Menu.MenuItem id="mv-chat" label="فتح شات الروم" action={() => chat(room)} /><Menu.MenuItem id="mv-favorite" label={hub.preferences.favorites.includes(room.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"} action={() => hub.favorite(room.id)} /><Menu.MenuItem id="mv-watch" label="تنبيه أصدقائي الموجودين هنا" action={() => watchRoom(room)} /><Menu.MenuItem id="mv-copy-link" label="نسخ رابط الروم" action={() => void copy(roomLink(room))} /><Menu.MenuItem id="mv-copy-id" label="نسخ ID الروم" action={() => void copy(room.id)} /><Menu.MenuItem id="mv-copy-members" label="نسخ قائمة الموجودين" action={() => void copy(room.members.map((m, i) => hub.preferences.hideNames ? `مستخدم ${i + 1}` : m.name).join("\n"))} /></Menu.MenuItem></Menu.MenuGroup>);
 }
+function SelfPlatform() {
+    const name = React.useSyncExternalStore(badge.subscribe, badge.snapshot);
+    return name === "Off" ? null : <span title="شارة محلية" dir="ltr" style={{fontSize:11, color:"var(--text-muted)", marginInline:4}}>{name}</span>;
+}
 export default definePlugin({ name: "Mc5mrVoiceHub", description: "Friends in Voice home page, room tools and shared-voice speaking evidence.", authors: [{ name: "Mc5mr", id: 523157034141745153n }], enabledByDefault: true, dependencies: ["MemberListDecoratorsAPI", "NicknameIconsAPI"],
-    renderMemberListDecorator: props => <SignalBadge id={props.user.id} />,
+    renderMemberListDecorator: props => <React.Fragment>{props.user.id && props.user.id === UserStore.getCurrentUser()?.id && <SelfPlatform />}<SignalBadge id={props.user.id} /></React.Fragment>,
     renderNicknameIcon: props => <SignalBadge id={props.userId} />,
     settingsAboutComponent: () => <div dir="rtl"><p>افتح الرئيسية، ثم Friends in Voice بجانب Quests. الصفحة تعرض الرومات والأصدقاء وإشارات تعارض الكلام مع الميوت/الدفن.</p></div>,
     contextMenus: { "channel-context": channelMenu },

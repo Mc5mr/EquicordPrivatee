@@ -2,13 +2,13 @@
 const micStatus:Record<string,string>={
  off:'خيارات الصوت في ديسكورد هي اللي تتحكم بالمايك.',
  waiting:'ادخل روم صوتي عشان نقدر نتحقق من إعدادات المايك.',
- confirmed:'خيارات المعالجة الستة مقفلة في الاتصال الحالي.',
+ confirmed:'خيارات المعالجة المحددة مقفلة في الاتصال الحالي.',
  requested:'طلبنا إيقاف المعالجة. المحرّك ما يعرض حالة كل الخيارات.',
  partial:'بعض الخيارات ما استجابت أو ما نقدر نقرأ حالتها. جرّب تطلع من الروم وترجع.',
  unsupported:'هالإصدار ما يتيح لنا التحكم بمعالجة المايك.',
  reconnect:'اطلع من الروم وارجع عشان تستعيد كل إعدادات ديسكورد.'
 };
-export function DesktopSettings({React,api,mic}:any){
+export function DesktopSettings({React,api,mic,badge}:any){
  const [inventory,setInventory]=React.useState(''),[checking,setChecking]=React.useState(false);
  const checkVoice=async()=>{
   if(checking)return;
@@ -32,12 +32,14 @@ export function DesktopSettings({React,api,mic}:any){
  };
  const micState=React.useSyncExternalStore(mic.subscribe,mic.snapshot);
  const[state,setState]=React.useState(null),[error,setError]=React.useState('');React.useEffect(()=>{void api.desktopSettings().then(setState).catch((e:any)=>setError(e.message));},[]);
- const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');const saved=await api.setDesktopSettings({[key]:value});setState(saved);if(key==='rawMicrophone')mic.enable(saved.values.rawMicrophone===true);}catch(e:any){setError(e.message);}};
+ const h=React.createElement,change=async(key:string,value:any)=>{try{setError('');const saved=await api.setDesktopSettings({[key]:value});setState(saved);if(key==='localPlatform')badge.set(saved.values.localPlatform);if(key==='rawMicrophone'||key==='disableNoiseFilter')mic.configure(saved.values);}catch(e:any){setError(e.message);}};
  const toggle=(key:string,title:string,description='')=>h('div',{className:'ac-native-setting',key},h('div',null,h('strong',null,title),description?h('p',{className:'ac-native-muted'},description):null),h('button',{type:'button',role:'switch','aria-checked':!!state.values[key],className:'ac-native-switch',onClick:()=>void change(key,!state.values[key])},h('span')));
  const section=(title:string,...children:any[])=>h('section',{className:'ac-native-settings-section'},h('h3',null,title),...children);
  if(!state)return h('p',{role:'status'},error||'جارٍ تحميل إعدادات التطبيق…');
  return h('section',{className:'ac-native-updater',dir:'rtl'},h('h2',null,state.name+' Settings'),h('p',{className:'ac-native-muted'},'إعدادات هذا التطبيق مستقلة عن التطبيق الثاني.'),
- section('المايك',toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
+ section('شارة المنصة المحلية',h('label',null,'المنصة ',h('select',{value:state.values.localPlatform??'Off',onChange:(event:any)=>void change('localPlatform',event.target.value)},...['Off','Desktop','Web','iOS','Android','Xbox','PlayStation','VR'].map(name=>h('option',{key:name,value:name},name==='Off'?'إخفاء':name)))),
+ h('p',{className:'ac-native-muted'},'تظهر بجانب اسمك في قائمة الأعضاء عند تشغيل Friends in Voice. لا يراها الآخرون ولا تتغيّر بيانات الاتصال.')),
+ section('المايك',!state.values.rawMicrophone && toggle('disableNoiseFilter','إيقاف عزل الضوضاء تلقائيًا','يحافظ على إعدادات الصدى ومستوى الصوت. قد يسمع الآخرون أصوات الغرفة.'),toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
   h('p',{role:'status',className:'ac-native-muted'},micStatus[micState]),
   h('p',{className:'ac-native-muted'},'تنزيل PURIFY اختياري. يحفظ الحزمة على جهازك دون تثبيتها تلقائيًا.'),
   h('button',{type:'button',className:'ac-native-button',disabled:audioBusy,onClick:getAudio},audioBusy?'جارٍ التحقق…':'تنزيل PURIFY'),
