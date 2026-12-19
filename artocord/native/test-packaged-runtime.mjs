@@ -2,7 +2,7 @@
 // CI-only throwaway builds use the unchanged gateway with test public trust,
 // isolated Windows profiles and the verified official Setup bytes. Test keys
 // and hooks are never written to the production installers.
-import {createServer}from 'node:net';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createHash}from 'node:crypto';import {createRequire}from 'node:module';import {spawn,execFileSync}from 'node:child_process';
+import {createServer}from 'node:net';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createHash,randomUUID}from 'node:crypto';import {createRequire}from 'node:module';import {spawn,execFileSync}from 'node:child_process';
 import {createConfig}from '../server/setup.mjs';import {createService}from '../server/main.mjs';import {LicenseClient}from '../common/license-client.mjs';import {APP_ID,sha256,signedEnvelope}from '../common/protocol.mjs';import {initializeSharedIdentity}from './shared-activation.mjs';import {proofStorage}from './secure-storage.mjs';import {channelInfo}from './channels.mjs';import {verifyWindowsArchiveIntegrity}from '../common/pe-integrity.mjs';
 const require=createRequire(path.resolve('native-tools/package.json')),asar=require('@electron/asar'),esbuild=require('esbuild'),{build,Platform,Arch}=require('electron-builder');
 const root=path.resolve('native-build/packaged-runtime-test'),profiles=path.join(root,'profiles'),pins=JSON.parse(fs.readFileSync('artocord/native/runtime-pins.json'));fs.mkdirSync(root,{recursive:true});fs.mkdirSync('native-release',{recursive:true});
@@ -30,22 +30,43 @@ async function freshPorts(){
 }
 function debugging(key){return '(()=>{const fs=require("node:fs"),f='+JSON.stringify(portsPath)+',info=JSON.parse(fs.readFileSync(f,"utf8")),key='+JSON.stringify(key)+';if(key==="hostPort"){if(info.opened)info.hostPort=info.spares.shift();info.opened=true;fs.writeFileSync(f,JSON.stringify(info));}e.app.commandLine.removeSwitch("remote-debugging-port");e.app.commandLine.appendSwitch("remote-debugging-port",String(info[key]));})();';}
 async function targets(port){if(port===hostPort)port=JSON.parse(fs.readFileSync(portsPath)).hostPort;return(await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1000)})).json();}
-async function evaluate(target,expression){const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});try{return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Packaged runtime evaluation timed out')),12000);socket.addEventListener('message',event=>{const data=JSON.parse(event.data);if(data.id!==1)return;clearTimeout(timer);if(data.result?.exceptionDetails)reject(Error(data.result.exceptionDetails.text));else resolve(data.result?.result?.value);});socket.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});}finally{socket.close();}}
-// Only a non-secret per-channel sentinel in a disposable test profile.
+async function evaluate(target,expression){const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});try{return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Packaged runtime evaluation timed out')),12000);socket.addEventListener('message',event=>{const data=JSON.parse(event.data);if(data.id!==1)return;clearTimeout(timer);if(data.error)reject(Error('Evaluation: '+data.error.message));else if(data.result?.exceptionDetails)reject(Error(data.result.exceptionDetails.text));else resolve(data.result?.result?.value);});socket.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});}finally{socket.close();}}
+// Anonymous fixture only. A reload can detach CDP between transaction
+// commit and the result event. A new nonce distinguishes this exact write
+// from a different channel or a previously persisted browser profile.
+const nonces=new Map();
 async function verifyStore(target,channel,create) {
- const got=await evaluate(target,`new Promise((resolve,reject)=>{
+ if(create)nonces.set(channel,channel+'-'+randomUUID());
+ const marker=nonces.get(channel);assert.ok(marker);
+ const expression=`new Promise((resolve,reject)=>{
+    const marker=${JSON.stringify(marker)}, create=${create};
+    if(location.origin!=='https://discord.com'||document.readyState==='loading'||!window.ArtocordNative)return resolve(null);
     const open=indexedDB.open("kyve-fixture-storage",1);
     open.onupgradeneeded=()=>open.result.createObjectStore("sentinels");
     open.onerror=()=>reject(open.error);
     open.onsuccess=()=>{
-       const db=open.result, tx=db.transaction("sentinels","readwrite"), store=tx.objectStore("sentinels");
+       const db=open.result, tx=db.transaction("sentinels",create?"readwrite":"readonly"), store=tx.objectStore("sentinels");
        const prior=store.get("channel");
-       if(${create})store.put("${channel}","channel");
-       tx.oncomplete=()=>{db.close();resolve(prior.result??"new");};
-       tx.onerror=()=>reject(tx.error);
+       let conflict=false;
+       prior.onsuccess=()=>{
+          if(create && prior.result===undefined)store.add(marker,"channel");
+          else if(prior.result!==marker)conflict=true;
+       };
+       tx.oncomplete=()=>{
+          const check=db.transaction("sentinels","readonly"), read=check.objectStore("sentinels").get("channel");
+          check.oncomplete=()=>{db.close();resolve({conflict,verified:read.result===marker});};
+          check.onabort=()=>reject(check.error);
+       };
+       tx.onabort=()=>reject(tx.error);
     };
- })`);
- assert.equal(got,create?'new':channel);
+ })`;
+ const result=await wait(async()=>{
+   const pages=await targets(hostPort);
+   const live=pages.find(x=>x.id===target.id&&/^https:\/\/discord\.com\//.test(x.url))??pages.find(x=>/^https:\/\/discord\.com\//.test(x.url));
+   if(!live)return;
+   return await evaluate(live,expression);
+ },45000);
+ assert.deepEqual(result,{conflict:false,verified:true},channel+' fixture must survive relaunch and stay isolated');
 }
 function stopHosts(){const script="$root=[Console]::In.ReadToEnd();Get-Process -Name Discord -ErrorAction SilentlyContinue|Where-Object { $_.Path -and $_.Path.StartsWith($root,[StringComparison]::OrdinalIgnoreCase) }|Stop-Process -Force";try{execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{input:profiles,stdio:['pipe','ignore','ignore'],windowsHide:true});}catch{}}
 const report={version:pins.version,savedActivationReused:true,codeEntryCount:0,channels:[]};
