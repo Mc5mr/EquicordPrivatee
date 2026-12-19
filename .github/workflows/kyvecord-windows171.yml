@@ -64,10 +64,3 @@ jobs:
             Copy-Item $src "verified/KyveCord-$slot-$version.exe"
           }
           Get-ChildItem verified/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content verified/SHA256SUMS.txt -Encoding ascii
-      - uses: actions/upload-artifact@v4
-        with:
-          name: KyveCord-171-Windows
-          path: verified/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
