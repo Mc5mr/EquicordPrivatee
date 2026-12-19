@@ -17,8 +17,16 @@ export function setVoicePreference(profile,choice) {
     fs.mkdirSync(profile,{recursive:true});
     const file=preference(profile),tmp=file+'.'+randomUUID()+'.tmp';
     try {
-        fs.writeFileSync(tmp,JSON.stringify({choice,revision:2}),{flag:'wx'});
+        // Persist just the user's choice in the version-independent profile.
+        // Flush before the atomic rename so a completed save does not merely
+        // depend on a pending write in the process's filesystem cache.
+        const fd=fs.openSync(tmp,'wx',0o600);
+        try {
+            fs.writeFileSync(fd,JSON.stringify({choice,revision:2}));
+            fs.fsyncSync(fd);
+        } finally {fs.closeSync(fd);}
         fs.renameSync(tmp,file);
+        if(voicePreference(profile)!==choice)throw Error('تعذّر التحقق من حفظ اختيار الصوت.');
     } finally {try{fs.unlinkSync(tmp);}catch{}}
 }
 // A separately labelled PURIFY installation is a local choice. Stock updates
@@ -27,8 +35,12 @@ export function selectEdition(profile,edition){
     if(edition!=='purify')return;
     const file=preference(profile);
     if(fs.existsSync(file)){
-        if(!voicePreference(profile))throw Error('ملف اختيار الصوت غير مقروء. ما غيّرنا ملفات الصوت.');
-        if(JSON.parse(fs.readFileSync(file,'utf8')).revision===2)return;
+        const choice=voicePreference(profile);
+        if(!choice)throw Error('ملف اختيار الصوت غير مقروء. ما غيّرنا ملفات الصوت.');
+        // Upgrade the preference format, not the user's decision. A legacy
+        // explicit Stock choice must not become PURIFY when reinstalling.
+        if(JSON.parse(fs.readFileSync(file,'utf8')).revision!==2)setVoicePreference(profile,choice);
+        return;
     }
     setVoicePreference(profile,'purify');
 }
