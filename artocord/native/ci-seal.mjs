@@ -5,7 +5,7 @@ import {createCipheriv,createHash,publicEncrypt,randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 const recipient="-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwNzOlQknNE6NFSC2RFCE\n99ubF20is6cAYJ14ZDbYVwwODSyXh+Hy0iB5LTGqgPHTTym0ZhGkcvWZgs1SZ5eJ\nAdqS5K+gLwggsKKKreyOjUta7J0uTFIj5jDBRq7LFguRnfYHWWWVNCIV3m9AjWCD\nu/gMe31ychd6bPok3VDS23eHnv5TA218b8OuZsleDPO51gTFWLWkSM5/Vu5jRakG\njDCA0hyZbkI2JwHV2DOai4vrpyjBMpUBm8HBPO5yqNZu4z63CYi2/taGt37O3JYV\nnNLSMpa5EbUPJ6QnXXChfSze6xuNR4jID0Yq7CBhbY9KP65k+THQ0kUONa181D3A\n/yUsprAQtaljFJcZnoXSWugBsJECXPMaygwzt6LFeS1pucpWy8K+itTkUtwF4oG6\nQn0ovKwRXJdm6fr0oe2cbusZIWG0S7mODS/GyVVOyfov/1gnd/s7yYkEiNAjVt1r\nUelVh9d5py7eV5nRUDoIVc75J9bIgEDNIGD9YjsqjpPpAgMBAAE=\n-----END PUBLIC KEY-----\n";
 const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);
-const header=publicEncrypt({key:recipient,oaepHash:'sha256'},key);
+const header=publicEncrypt({key:process.env.KYVE_DELIVERY_PUBLIC || recipient,oaepHash:'sha256'},key);
 cipher.setAAD(Buffer.from(process.env.GITHUB_SHA));
 const parts=[header,iv];
 for(const name of fs.readdirSync('native-release').sort()){
