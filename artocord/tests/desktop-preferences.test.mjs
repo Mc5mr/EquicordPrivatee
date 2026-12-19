@@ -13,3 +13,17 @@ test('restoring Updater in place keeps every old category and places artocord Se
  assert.deepEqual(output,['equicord_main','equicord_plugins','equicord_themes','artocord_updater','artocord_settings',...keys.slice(4)]);assert.deepEqual(original.map(x=>x.key),keys);
  const noStock=restoreSettingsLayout(original.filter(x=>x.key!=='equicord_updater'),{key:'artocord_updater'},{key:'artocord_settings'});assert.equal(noStock[3].key,'artocord_updater');assert.equal(noStock[4].key,'artocord_settings');
 });
+
+
+test('legacy disabled native history is restored to normal loading without changing other preferences',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'kyve-native-history-'));try{
+  for(const [slot,channel]of [['main','stable'],['second','second']]){
+   const profile=path.join(root,slot);fs.mkdirSync(profile);const file=path.join(profile,'artocord-settings.json');
+   fs.writeFileSync(file,JSON.stringify({nativeHistory:false,hardwareAcceleration:false,tray:false}));
+   const prefs=desktopPreferences({profile,appData:root,channel});assert.equal(prefs.read().nativeHistory,true);assert.equal(prefs.read().hardwareAcceleration,false);assert.equal(prefs.read().tray,false);
+   assert.equal(JSON.parse(fs.readFileSync(file,'utf8')).nativeHistory,true);
+   assert.throws(()=>prefs.set({nativeHistory:false}));assert.equal(prefs.read().nativeHistory,true);
+   assert.equal(prefs.set({tray:true}).nativeHistory,true);
+  }
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

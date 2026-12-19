@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-import {MemoryPanel}from './memory-panel';
 const micStatus:Record<string,string>={
  off:'خيارات الصوت في ديسكورد هي اللي تتحكم بالمايك.',
  waiting:'ادخل روم صوتي عشان نقدر نتحقق من إعدادات المايك.',
@@ -17,8 +16,6 @@ export function DesktopSettings({React,api,mic}:any){
  const section=(title:string,...children:any[])=>h('section',{className:'ac-native-settings-section'},h('h3',null,title),...children);
  if(!state)return h('p',{role:'status'},error||'جارٍ تحميل إعدادات التطبيق…');
  return h('section',{className:'ac-native-updater',dir:'rtl'},h('h2',null,state.name+' Settings'),h('p',{className:'ac-native-muted'},'إعدادات هذا التطبيق مستقلة عن التطبيق الثاني.'),
- section('الرسائل',toggle('nativeHistory','تحميل الرسائل من Discord مباشرة','إذا علّقت الرسائل، خلّ الخيار شغّال. يوقف تعديلات التحميل في BetterBackreading وMessageLoggerEnhanced بعد إعادة التشغيل.')),
- h(MemoryPanel,{React,api}),
  section('المايك',state.purifySelected?h('div',{className:'ac-native-setting'},h('div',null,h('strong',null,'PURIFY · إيقاف معالجة المايك'),h('p',{className:'ac-native-muted'},'اختيارك محفوظ. إذا اكتمل تنزيل وحدة الصوت والتطبيق مفتوح، اقفله وافتحه مرة ثانية. تقدر ترجع للصوت العادي من StereoInstaller.'))):toggle('rawMicrophone','إيقاف معالجة المايك','يوقف عزل الضوضاء والصدى وضبط مستوى الصوت التلقائي إذا دعمها المحرّك. ممكن اللي معك يسمعون أصوات الغرفة.'),
   h('p',{role:'status',className:'ac-native-muted'},micStatus[micState])),
  section('بدء التشغيل والأداء',h('div',{className:'ac-native-setting'},h('strong',null,'التشغيل مع ويندوز'),h('button',{type:'button',role:'switch','aria-checked':state.autoStart,className:'ac-native-switch',onClick:()=>void api.setAutoStart(!state.autoStart).then(setState).catch((e:any)=>setError(e.message))},h('span'))),toggle('autoStartMinimized','بدء التشغيل مصغّرًا'),toggle('hardwareAcceleration','تسريع العتاد — Hardware Acceleration'),toggle('hardwareVideoAcceleration','فك ترميز الفيديو بالـGPU'),toggle('hardwareVideoEncoding','ترميز مشاركة الشاشة بالـGPU')),

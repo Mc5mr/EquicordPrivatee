@@ -7,6 +7,7 @@ if(!fs.existsSync(original)){const r=await fetch(pins.nativeCore.url,{signal:Abo
 if(hash(fs.readFileSync(original))!==pins.nativeCore.sha256)throw Error('Original 158 archive hash mismatch');
 const base=path.join(out,'original-core');asar.extractAll(original,base);
 import {fixRenderer} from "./equicord-compat.mjs";
+import {isRetiredPlugin} from './retired-plugins.mjs';
 const originalRenderer=fixRenderer(fs.readFileSync(path.join(base,'renderer.js'),'utf8')),originalPatcher=fs.readFileSync(path.join(base,'patcher.js'),'utf8'),originalPreload=fs.readFileSync(path.join(base,'preload.js'),'utf8');
 for(const source of [originalRenderer,originalPatcher,originalPreload])if(source.includes('BEGIN PRIVATE KEY'))throw Error('Unexpected private key in legacy client');
 const program=ts.createSourceFile('renderer.js',originalRenderer,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS),names=new Map();
@@ -26,7 +27,7 @@ walk(program,node=>{
   const fields=new Map(prop.initializer.properties.filter(ts.isPropertyAssignment).map(p=>[p.name.getText(program).replace(/^["']|["']$/g,''),p.initializer]));
   const folder=fields.get('folderName'),user=fields.get('userPlugin');if(!folder||!ts.isStringLiteralLike(folder))continue;
   let name;if(ts.isComputedPropertyName(prop.name)&&ts.isPropertyAccessExpression(prop.name.expression)){name=names.get(prop.name.expression.expression.getText(program));if(!name)unresolved.push(prop.name.getText(program));}else name=prop.name.getText(program).replace(/^["']|["']$/g,'');
-  if(name&&!/^(Mc5mrVoiceCards|VoiceCards)$/.test(name))catalog.push({name,folder:folder.text,userPlugin:!!user&&['!0','true'].includes(user.getText(program))});
+  if(name&&!isRetiredPlugin(name))catalog.push({name,folder:folder.text,userPlugin:!!user&&['!0','true'].includes(user.getText(program))});
  }
 });
 catalog.push({name:'Mc5mrVoiceHub',folder:'Mc5mrVoiceHub',userPlugin:true});

@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import {removeRetiredPlugins,isRetiredPlugin} from '../native/retired-plugins.mjs';
+
+test('PlatformSpoofer and retired audio cards cannot register; unrelated plugins survive',()=>{
+ const untouched={patches:[{find:'ui'}]};const registry={PlatformSpoofer:{patches:[{find:'identity'}]},Mc5mrVoiceCards:{},VoiceCards:{},ProdHallowStereo:untouched};
+ assert.deepEqual(removeRetiredPlugins(registry),['PlatformSpoofer','Mc5mrVoiceCards','VoiceCards']);
+ assert.deepEqual(registry,{ProdHallowStereo:untouched});assert.equal(registry.ProdHallowStereo,untouched);assert.equal(isRetiredPlugin('PlatformSpoofer'),true);
+ assert.deepEqual(removeRetiredPlugins(registry),[]);
+});
+
+test('consumer settings omit message switches and the memory diagnostics panel',async()=>{
+ const source=fs.readFileSync(new URL('../native/desktop-settings.tsx',import.meta.url),'utf8');
+ const js=stripTypeScriptTypes(source,{mode:'strip'});
+ const {DesktopSettings}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+ const state={name:'KyveCord',values:{nativeHistory:true,rawMicrophone:false},autoStart:false,purifySelected:false};
+ let stateIndex=0;const React={createElement:(tag,props,...children)=>({tag,props,children}),useSyncExternalStore:()=> 'off',useState:()=>[stateIndex++===0?state:'',()=>{}],useEffect:()=>{}};
+ const ui=JSON.stringify(DesktopSettings({React,api:{},mic:{subscribe:()=>{},snapshot:()=>{}}}));
+ for(const hidden of ['تحميل الرسائل من Discord مباشرة','استهلاك الرام','قياس البلوقنات','MemoryPanel'])assert.ok(!ui.includes(hidden),hidden);
+ for(const kept of ['المايك','بدء التشغيل والأداء','واجهة النافذة','الإشعارات','التحديثات والتطبيق الثاني'])assert.ok(ui.includes(kept),kept);
+ assert.ok(!source.includes('MemoryPanel'));
+});
