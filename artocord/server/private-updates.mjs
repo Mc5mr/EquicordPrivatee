@@ -63,8 +63,30 @@ export class PrivateUpdateSource {
   const response=await this.request('/releases/assets/'+asset.id,'application/octet-stream',600000);
   return new Response(response.body,{status:200,headers:{'Content-Type':source?'application/zip':'application/octet-stream','Content-Disposition':'attachment; filename="'+name+'"','Cache-Control':'private,no-store','Referrer-Policy':'no-referrer'}});
  }
+ async optionalAudio(release,name){
+  const archive='PURIFY-'+release.version+'.zip';
+  if(name!=='purify.json'&&name!==archive)return undefined;
+  const metadata=release.assets.find(a=>a.name==='purify.json');
+  const file=release.assets.find(a=>a.name===archive);
+  if(!metadata||!file||!Number.isSafeInteger(metadata.id)||!Number.isSafeInteger(file.id)||
+   !Number.isSafeInteger(metadata.size)||metadata.size<1||metadata.size>65536||
+   !Number.isSafeInteger(file.size)||file.size<4||file.size>64*1024*1024)return undefined;
+  const response=await this.request('/releases/assets/'+metadata.id,'application/octet-stream');
+  const raw=await response.text();
+  if(raw.length>65536)return undefined;
+  const env=JSON.parse(raw),info=openEnvelope(env,this.config.updatePublicKey);
+  if(info?.app!==APP_ID||info.v!==1||info.kind!=='optional-audio'||info.product!=='PURIFY'||
+   info.clientVersion!==release.version||info.size!==file.size||
+   !Number.isSafeInteger(info.expiresAt)||info.expiresAt<=Date.now()||
+   !/^[a-f0-9]{64}$/.test(info.sha256)||file.digest!=='sha256:'+info.sha256)return undefined;
+  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+  if(name==='purify.json')return Response.json(env,{headers});
+  const data=await this.request('/releases/assets/'+file.id,'application/octet-stream',90000);
+  return new Response(data.body,{headers:{...headers,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="'+archive+'"'}});
+ }
  async download(request,name){
   this.authorize(request);const channel=/^artocord-Second-Setup-\d+\.\d+\.\d+\.exe$/.test(name)?'second':'stable',release=await this.release(channel);if(!release)return undefined;
+  if(name==='purify.json'||name==='PURIFY-'+release.version+'.zip')return this.optionalAudio(release,name);
   const valid=name===release.asset.name||name==='artocord-corresponding-source-'+release.version.split('.')[0]+'.zip';if(!valid)return undefined;
   const asset=release.assets.find(a=>a.name===name);if(!asset||!Number.isSafeInteger(asset.id)||asset.size>512*1024*1024)return undefined;
   const response=await this.request('/releases/assets/'+asset.id,'application/octet-stream',600000);

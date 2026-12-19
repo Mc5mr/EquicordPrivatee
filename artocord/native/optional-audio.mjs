@@ -3,16 +3,19 @@ import {openEnvelope,APP_ID,sha256} from '../common/protocol.mjs';
 import {open,unlink} from 'node:fs/promises';
 const maxSize=64*1024*1024;
 
-async function bounded(response,limit) {
+async function bounded(response,limit,exact=false) {
     if(!response.ok || !response.body || Number(response.headers.get('content-length'))>limit)
         throw Error('Audio download unavailable');
-    const buffers=[];let n=0;
+    // Avoid retaining all chunks alongside a second full archive during concatenation.
+    const data=Buffer.alloc(limit);
+    let n=0;
     for await(const chunk of response.body){
+        if(chunk.length>limit-n)throw Error('Unexpected audio download size');
+        data.set(chunk,n);
         n+=chunk.length;
-        if(n>limit)throw Error('Unexpected audio download size');
-        buffers.push(chunk);
     }
-    return Buffer.concat(buffers);
+    if(exact && n!==limit)throw Error('Incomplete audio download');
+    return data.subarray(0,n);
 }
 
 // Only a user-initiated download. Never unpack or run an external package.
@@ -35,8 +38,8 @@ export async function downloadOptionalAudio({origin,version,publicKey,fetch,choo
     const file=await choose(name,info.size);
     if(!file)return 'cancelled';
     if(!file.toLowerCase().endsWith('.zip'))throw Error('ZIP required');
-    const data=await bounded(await request(name,90000),info.size);
-    if(data.length!==info.size||sha256(data)!==info.sha256||data.readUInt32LE(0)!==0x04034b50)
+    const data=await bounded(await request(name,90000),info.size,true);
+    if(info.expiresAt<=Date.now()||sha256(data)!==info.sha256||data.readUInt32LE(0)!==0x04034b50)
         throw Error('Invalid audio download');
     const fd=await open(file,'wx',0o600);
     try{try{await fd.writeFile(data);await fd.sync();}finally{await fd.close();}}

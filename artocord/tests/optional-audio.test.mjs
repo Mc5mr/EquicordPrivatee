@@ -39,3 +39,34 @@ test('explicit download saves just the approved archive and never overwrites fil
  fs.writeFileSync(file,'existing');await assert.rejects(downloadOptionalAudio(input),{code:'EEXIST'});
  assert.equal(fs.readFileSync(file,'utf8'),'existing');
 });
+for(const mode of ['short','extra','complete']){
+ test('chunked PURIFY download with '+mode+' content',async t=>{
+  const {input,file,bytes}=fixture(t);
+  const fetch=async(url,opts)=>{
+   if(url.endsWith('purify.json'))return input.fetch(url,opts);
+   return new Response(new ReadableStream({start(controller){
+    controller.enqueue(bytes.subarray(0,2));
+    controller.enqueue(bytes.subarray(2,mode==='short'?bytes.length-1:bytes.length));
+    if(mode==='extra')controller.enqueue(Uint8Array.of(1));
+    controller.close();
+   }}));
+  };
+  const download=downloadOptionalAudio({...input,fetch});
+  if(mode==='complete'){
+   assert.equal(await download,'saved');
+   assert.deepEqual(fs.readFileSync(file),bytes);
+  }else{
+   await assert.rejects(download,/audio download/i);
+   assert.equal(fs.existsSync(file),false);
+  }
+ });
+}
+test('a manifest expiring while the save dialog is open cannot authorize a save',async t=>{
+ const {input,file,meta}=fixture(t);
+ t.mock.timers.enable({apis:['Date'],now:Date.now()});
+ await assert.rejects(downloadOptionalAudio({...input,choose:async()=>{
+  t.mock.timers.setTime(meta.expiresAt);
+  return file;
+ }}),/Invalid audio download/);
+ assert.equal(fs.existsSync(file),false);
+});
