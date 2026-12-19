@@ -1,7 +1,9 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
+:chooseStage
 set "stage=KyveCord-check-%RANDOM%-%RANDOM%"
+if exist "%stage%" goto chooseStage
 mkdir "%stage%" || goto writeError
 call :assemble artocord-Setup-173.0.0 5baf4a546383252b153e1ed9c0abed7faeb9836e5a750b760ec5b6803f5a86f1
 if errorlevel 1 goto failed

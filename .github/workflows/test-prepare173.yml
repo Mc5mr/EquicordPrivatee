@@ -36,6 +36,7 @@ jobs:
           .\Prepare-173.cmd --quiet
           if ($LASTEXITCODE -eq 0) {throw 'corruption accepted'}
           Rename-Item artocord-Setup-173.0.0.part1 absent
-          .\Prepare-173.cmd --quiet
-          if ($LASTEXITCODE -eq 0) {throw 'missing part accepted'}
+          $msg = .\Prepare-173.cmd --quiet
+          if ($LASTEXITCODE -eq 0 -or "$msg" -notmatch 'Missing artocord-Setup-173.0.0.part1') {throw 'missing part detection failed'}
+          Write-Output $msg
           exit 0
