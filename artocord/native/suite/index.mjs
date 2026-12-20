@@ -102,6 +102,7 @@ export function suite(host) {
     function dispose(box) {
         const view = views.get(box);
         if (view?.preview) URL.revokeObjectURL(view.preview);
+        clearInterval(view?.poll);
         views.delete(box);
         box.replaceChildren();
     }
@@ -176,6 +177,11 @@ export function suite(host) {
     }
     function reset() {
         const token = ++serial;
+        if (owner && owner !== account()) {
+            engine?.stopLocal();
+            if (on("ShareCover"))
+                void window.ArtocordNative?.coverStage?.(null).catch(() => {});
+        }
         owner = account();
         for (const k of sessions.keys()) disconnect(k);
         Object.assign(config, sanitize());
@@ -196,13 +202,58 @@ export function suite(host) {
             })
             .catch(() => {});
     }
+    async function stage() {
+        const id = owner;
+        const blob = await db.get(key("image"));
+        if (!blob) throw Error("اختر صورة في ShareCover أولًا");
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement("canvas");
+        canvas.width = 1600;
+        canvas.height = 900;
+        const ctx = canvas.getContext("2d"),
+            scale = Math.min(1600 / bitmap.width, 900 / bitmap.height);
+        ctx.fillRect(0, 0, 1600, 900);
+        ctx.drawImage(
+            bitmap,
+            (1600 - bitmap.width * scale) / 2,
+            (900 - bitmap.height * scale) / 2,
+            bitmap.width * scale,
+            bitmap.height * scale,
+        );
+        bitmap.close();
+        const png = await new Promise((resolve) =>
+            canvas.toBlob(resolve, "image/png"),
+        );
+        const bytes = new Uint8Array(await png.arrayBuffer());
+        if (id !== owner || !on("ShareCover")) return;
+        if (!window.ArtocordNative?.coverStage)
+            throw Error("تحتاج نسخة سطح المكتب");
+        await window.ArtocordNative.coverStage(bytes);
+        notice("شارك نافذة KyveCover بنفسك. لم يتم تغيير بثك الحالي.");
+    }
     function coverButton(panel) {
         const button = btn(
             panel,
-            engine?.covered ? "استعادة البث" : "عرض الصورة",
-            () => photo(!!engine?.covered),
+            engine?.covered
+                ? "استعادة البث"
+                : engine?.sharing
+                  ? "عرض الصورة"
+                  : "فتح نافذة KyveCover",
+            () =>
+                engine?.sharing || engine?.covered
+                    ? photo(!!engine?.covered)
+                    : stage(),
         );
         button.dataset.cover = "1";
+        const view = views.get(panel);
+        if (view)
+            view.poll = setInterval(() => {
+                button.textContent = engine?.covered
+                    ? "استعادة البث"
+                    : engine?.sharing
+                      ? "عرض الصورة"
+                      : "فتح نافذة KyveCover";
+            }, 700);
     }
     function photo(restore = false) {
         if (!on("ShareCover")) throw Error("فعّل ShareCover");
@@ -304,7 +355,10 @@ export function suite(host) {
                 code.select();
             });
         btn(panel, "نسخ", () => navigator.clipboard.writeText(code.value));
-        btn(panel, "إكمال بالرد", () => sessions.get(mode).finish(code.value));
+        btn(panel, "إكمال بالرد", () => {
+            if (!sessions.has(mode)) throw Error("أنشئ دعوة جديدة أولًا");
+            return sessions.get(mode).finish(code.value);
+        });
         btn(panel, "قطع الاتصال", () => disconnect(mode));
         if (!deck) {
             btn(panel, "👋", () => sessions.get(mode).send({ action: "wave" }));
@@ -343,7 +397,12 @@ export function suite(host) {
                         host.Plugins.plugins,
                         host.Api.Settings.SettingsStore.plain.plugins,
                     );
-                    add(panel, "p", issues.join("\n") || "لم يظهر تعارض معروف");
+                    panel.querySelector("[data-report]")?.remove();
+                    add(
+                        panel,
+                        "p",
+                        issues.join("\n") || "لم يظهر تعارض معروف",
+                    ).dataset.report = "1";
                 });
             if (["KyveDeck", "KyveLink"].includes(name)) links(name, panel);
             if (name === "ShareCover") {
@@ -378,7 +437,7 @@ export function suite(host) {
                 add(
                     panel,
                     "p",
-                    "لا يخفي الصوت. تأكد من المشاهد. تعطيل الإضافة يعيد الصورة الحية.",
+                    "للبث المكتبي شارك نافذة KyveCover من ديسكورد. اضغط Space داخلها لاختيار نافذة، ثم Space أو Esc لإرجاع الصورة. لا تتحول المشاركة الجارية تلقائيًا. لا يُكتم الصوت.",
                 );
                 coverButton(panel);
             }
@@ -389,14 +448,85 @@ export function suite(host) {
                     KyveGlass: ["glass"],
                     SmoothAnimations: ["motion"],
                 }[name] || [];
-            if (["KyveStudio", "EchoStudio"].includes(name))
+            if (["KyveStudio", "EchoStudio"].includes(name)) {
+                const status = add(panel, "p");
+                const input = add(panel, "select");
+                input.setAttribute("aria-label", "مصدر المايك");
+                add(input, "option", "مايك ويندوز الأساسي").value = "default";
+                const sink = add(panel, "select");
+                sink.setAttribute("aria-label", "مخرج الصوت");
+                add(sink, "option", "معاينة بالسماعة • 8 ثوانٍ").value = "";
+                async function devices() {
+                    const list =
+                        await navigator.mediaDevices?.enumerateDevices();
+                    if (!list || !input.isConnected) return;
+                    for (const d of list) {
+                        if (
+                            !d.deviceId ||
+                            ["communications", "default"].includes(d.deviceId)
+                        )
+                            continue;
+                        const select =
+                            d.kind === "audioinput" && !engine?.virtual(d)
+                                ? input
+                                : d.kind === "audiooutput" && engine?.virtual(d)
+                                  ? sink
+                                  : null;
+                        if (!select) continue;
+                        let o = [...select.options].find(
+                            (n) => n.value === d.deviceId,
+                        );
+                        if (!o) {
+                            o = add(select, "option");
+                            o.value = d.deviceId;
+                        }
+                        o.textContent = d.label || "مايك " + o.index;
+                    }
+                }
+                void devices().catch(() => {});
+                const run = btn(panel, "تجربة المايك", async () => {
+                    if (engine?.local) {
+                        engine.stopLocal();
+                        paint();
+                        return;
+                    }
+                    const current = engine;
+                    run.disabled = true;
+                    try {
+                        await current.route(input.value, sink.value);
+                        if (!run.isConnected && !current.routed)
+                            current.stopLocal();
+                        await devices();
+                    } finally {
+                        run.disabled = false;
+                        paint();
+                    }
+                });
+                function paint() {
+                    if (!engine) return;
+                    status.textContent = engine.local
+                        ? (engine.routed
+                              ? "إرسال للكيبل من "
+                              : "معاينة محلية من ") + engine.local
+                        : engine.mic
+                          ? "التأثير على مايك WebRTC"
+                          : "لا يوجد إرسال WebRTC نشط";
+                    input.disabled = sink.disabled = !!engine.local;
+                    run.textContent = engine.local
+                        ? "إيقاف الصوت المحلي"
+                        : sink.value
+                          ? "إرسال إلى الكيبل"
+                          : "تجربة المايك";
+                }
+                sink.onchange = paint;
+                paint();
+                view.poll = setInterval(paint, 500);
                 add(
                     panel,
                     "p",
-                    engine?.mic
-                        ? "مرتبط بمسار المايك"
-                        : "لا يوجد مسار مدعوم نشط",
+                    "استخدم سماعة رأس للمعاينة. لويندوز اختر مخرج الكيبل الافتراضي هنا ومدخله في ديسكورد. الإرسال للكيبل مستمر حتى توقفه.",
                 );
+            }
             for (const k of controls) {
                 const [title, unit] = units[k];
                 const label = add(panel, "label", title),
@@ -421,7 +551,7 @@ export function suite(host) {
     }
     function init() {
         root = add(document.body, "div");
-        root.id = "kyve176";
+        root.id = "kyve177";
         const shadow = root.attachShadow({ mode: "open" });
         add(shadow, "style", theme);
         style = add(document.head, "style");
@@ -527,6 +657,9 @@ export function suite(host) {
     function stop(k) {
         if (!on(k)) return;
         disconnect(k);
+        if (k === "ShareCover")
+            void window.ArtocordNative?.coverStage?.(null).catch(() => {});
+        if (k === "KyveStudio" || k === "EchoStudio") engine?.stopLocal();
         active.get(k).abort();
         active.delete(k);
         refresh();

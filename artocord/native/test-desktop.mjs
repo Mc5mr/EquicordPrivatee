@@ -50,13 +50,25 @@ try{
   const state=await page.evaluate('window.ArtocordNative.updateState()');assert.equal(state.currentVersion,pins.version);assert.equal(state.channel,channel);
   const legacy=await page.evaluate('VencordNative.pluginHelpers.Mc5mrUpdates.check(true)');assert.equal(legacy.version,pins.version);assert.ok(legacy.message.includes('Updater'));assert.ok(!fs.existsSync(core+'.pending'),'Legacy unsigned updater downloaded a replacement core');
   await wait(()=>page.evaluate('!!document.querySelector("input[type=password]")'),90000).catch(async error=>{console.error('NATIVE_LOGIN_PAGE',await page.evaluate('document.body.innerText.slice(0,1500)'));throw error;});
+  await page.evaluate(`(async()=>{
+    const canvas=document.createElement("canvas");canvas.width=80;canvas.height=45;
+    const g=canvas.getContext("2d");g.fillStyle="teal";g.fillRect(0,0,80,45);
+    const png=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+    await window.ArtocordNative.coverStage(new Uint8Array(await png.arrayBuffer()));return true;
+  })()`);
+  const coverTarget=await wait(async()=>(await targets(port)).find(t=>t.url.includes("/cover/index.html")),15000);
+  const coverPage=await connect(coverTarget);
+  await wait(()=>coverPage.evaluate('document.querySelector("img")?.naturalWidth===80 && document.querySelector("video").hidden'),15000);
+  coverPage.close();
+  await page.evaluate("window.ArtocordNative.coverStage(null).then(()=>true)");
+  result.coverWindow="image loaded, no live capture";
   const suiteNames=Object.keys(descriptions);
   const suiteOk=await page.evaluate(`(()=>{
    const plugins=${JSON.stringify(suiteNames)}.map(name=>Vencord.Plugins.plugins[name]);
    if(plugins.some(p=>p.started||p.enabledByDefault))return false;
    try{
     for(const p of plugins)p.start();
-    const ui=document.getElementById("kyve176").shadowRoot;
+    const ui=document.getElementById("kyve177").shadowRoot;
     const buttons=plugins.filter(p=>p.headerBarButton);
     const valid=!!Vencord.Api.HeaderBar?.HeaderBarButton&&!!Vencord.Api.UserArea&&!ui.querySelector(".k")&&plugins.every(p=>typeof p.settingsAboutComponent==="function")&&buttons.length===4&&plugins.find(p=>p.name==="AvatarDock").userAreaButton;
     for(const p of buttons){
@@ -64,7 +76,7 @@ try{
      if(ui.querySelector("section").dataset.plugin!==p.name)return false;
     }
     for(const p of plugins.reverse())p.stop();
-    return !!valid&&!document.getElementById("kyve176");
+    return !!valid&&!document.getElementById("kyve177");
    }catch(e){return String(e.stack)}
   })()`);
   assert.equal(suiteOk,true);result.suiteLifecycle="15 start, individual menus and stop hooks on logged-out hosts";

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {showStage} from "./stage.mjs";
 import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor, dialog } from 'electron';
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -133,6 +134,7 @@ export async function startArtocord(options) {
         try{event.returnValue=desktopGuard(event)?profiles().snapshot():null;}
         catch{event.returnValue={error:true};}
     });
+    handler('cover-stage',desktopGuard,bytes=>showStage(STATIC,bytes,isLicensed));
     handler('profile-save',desktopGuard,(token,plugins)=>profiles().save(token,plugins));
     handler('profile-enabled',desktopGuard,()=>profiles().enabled());
     handler('profile-select',desktopGuard,(id,mode,plugins)=>{

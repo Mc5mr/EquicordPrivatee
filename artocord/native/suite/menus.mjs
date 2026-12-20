@@ -91,6 +91,7 @@ strong{font-size:16px}header button{margin:0;padding:0;width:28px;height:28px;ba
 p{white-space:pre-line;margin:10px 0;color:var(--text-muted,#b9bbc6)}p:empty{display:none}
 label{margin:14px 0 3px;font-weight:500}
 bdi{font:600 13px system-ui;color:#b5bdff;font-variant-numeric:tabular-nums}
+select{font:inherit;color:inherit;background:#24262f;border:1px solid #ffffff25;border-radius:7px;width:100%;padding:7px;margin:3px 0}
 input,textarea,img{display:block;width:100%;max-width:100%;margin:0;accent-color:var(--brand-500,#7886ff)}
 input[type=range]{cursor:pointer;height:20px}textarea{resize:vertical;background:#0003;border:1px solid #ffffff23;border-radius:8px;padding:10px}
 img{max-height:140px;object-fit:contain;border-radius:8px}

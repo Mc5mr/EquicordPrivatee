@@ -27,7 +27,8 @@ export function media(on, config, notice) {
                         const share =
                             key === "getDisplayMedia" ||
                             c?.video?.mandatory?.chromeMediaSource ===
-                                "desktop";
+                                "desktop" ||
+                            c?.video?.mandatory?.chromeMediaSource === "screen";
                         if (share)
                             for (const t of stream.getVideoTracks())
                                 inputs.set(t, "share");
@@ -41,11 +42,23 @@ export function media(on, config, notice) {
                     return stream;
                 },
         );
+    patch(
+        globalThis.MediaStreamTrack?.prototype,
+        "clone",
+        (orig) =>
+            function () {
+                const copy = orig.call(this);
+                if (!closed && inputs.has(this))
+                    inputs.set(copy, inputs.get(this));
+                return copy;
+            },
+    );
     function dispose(sender) {
         const row = live.get(sender);
         if (!row) return;
         live.delete(sender);
         row.source.removeEventListener("ended", row.end);
+        clearInterval(row.redraw);
         row.output?.stop();
         row.ctx?.close();
         if (row === cover) cover = null;
@@ -55,7 +68,11 @@ export function media(on, config, notice) {
         const old = live.get(sender);
         if (old && source === old.output) return;
         if (old) dispose(sender);
-        const kind = inputs.get(source);
+        const kind =
+            inputs.get(source) ||
+            (source?.kind === "video" && source.getSettings?.().displaySurface
+                ? "share"
+                : null);
         if (!kind || source.readyState !== "live") return;
         const row = { source, kind, sender, end: () => dispose(sender) };
         live.set(sender, row);
@@ -96,30 +113,110 @@ export function media(on, config, notice) {
         r.wet.gain.value = echo ? config.echo / 100 : 0;
         r.feedback.gain.value = echo ? config.feedback / 100 : 0;
     }
+    function graph(r, ctx, dest) {
+        let node = ctx.createMediaStreamSource(new MediaStream([r.source]));
+        for (const [k, type, hz] of [
+            ["bass", "lowshelf", 170],
+            ["mid", "peaking", 1300],
+            ["treble", "highshelf", 5500],
+        ]) {
+            const f = (r[k] = ctx.createBiquadFilter());
+            f.type = type;
+            f.frequency.value = hz;
+            node = node.connect(f);
+        }
+        r.compressor = ctx.createDynamicsCompressor();
+        node.connect(r.compressor).connect(dest);
+        r.delay = ctx.createDelay();
+        r.feedback = ctx.createGain();
+        r.wet = ctx.createGain();
+        r.compressor.connect(r.delay).connect(r.feedback).connect(r.delay);
+        r.delay.connect(r.wet).connect(dest);
+        adjust(r);
+    }
+    let local,
+        request = 0;
+    function stopLocal() {
+        request++;
+        const r = local;
+        local = null;
+        clearTimeout(r?.timeout);
+        r?.source.stop();
+        r?.ctx?.close();
+    }
+    async function route(input, output) {
+        stopLocal();
+        const ticket = request;
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { deviceId: { exact: input || "default" } },
+            video: false,
+        });
+        const source = stream.getAudioTracks()[0];
+        if (closed || request !== ticket || !source) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        const r = (local = { source, output });
+        source.addEventListener(
+            "ended",
+            () => {
+                if (local === r) stopLocal();
+            },
+            { once: true },
+        );
+        try {
+            const ctx = (r.ctx = new AudioContext({
+                latencyHint: "interactive",
+            }));
+            if (output) {
+                const device = (
+                    await navigator.mediaDevices.enumerateDevices()
+                ).find(
+                    (d) => d.kind === "audiooutput" && d.deviceId === output,
+                );
+                if (
+                    !device ||
+                    !virtual(device) ||
+                    virtual({ label: source.label })
+                )
+                    throw Error("اختر مايك فعلي ومخرج كيبل افتراضي");
+                if (!ctx.setSinkId) throw Error("تحويل المخرج غير مدعوم");
+                await ctx.setSinkId(output);
+                if (local !== r) return;
+                ctx.onsinkchange = () => {
+                    if (local === r && ctx.sinkId !== output) stopLocal();
+                };
+            }
+            if (local !== r) return;
+            const level = ctx.createGain();
+            level.gain.value = output ? 1 : 0.18;
+            graph(r, ctx, level);
+            level.connect(ctx.destination);
+            await ctx.resume();
+            if (local !== r) return;
+            if (!output)
+                r.timeout = setTimeout(() => {
+                    if (local === r) stopLocal();
+                }, 8000);
+            return source.label;
+        } catch (err) {
+            if (local === r) stopLocal();
+            throw err;
+        }
+    }
+    function virtual(d) {
+        return (
+            /CABLE (?:Input|Output)|VB-Audio|VoiceMeeter|Virtual Audio Cable/i.test(
+                d.label,
+            ) && !["default", "communications"].includes(d.deviceId)
+        );
+    }
     async function processMic(r) {
         if (r.ctx || (!on("KyveStudio") && !on("EchoStudio"))) return;
         try {
             const ctx = (r.ctx = new AudioContext()),
                 dest = ctx.createMediaStreamDestination();
-            let node = ctx.createMediaStreamSource(new MediaStream([r.source]));
-            for (const [k, type, hz] of [
-                ["bass", "lowshelf", 170],
-                ["mid", "peaking", 1300],
-                ["treble", "highshelf", 5500],
-            ]) {
-                const f = (r[k] = ctx.createBiquadFilter());
-                f.type = type;
-                f.frequency.value = hz;
-                node = node.connect(f);
-            }
-            r.compressor = ctx.createDynamicsCompressor();
-            node.connect(r.compressor).connect(dest);
-            r.delay = ctx.createDelay();
-            r.feedback = ctx.createGain();
-            r.wet = ctx.createGain();
-            r.compressor.connect(r.delay).connect(r.feedback).connect(r.delay);
-            r.delay.connect(r.wet).connect(dest);
-            adjust(r);
+            graph(r, ctx, dest);
             r.output = dest.stream.getAudioTracks()[0];
             await ctx.resume();
             if (
@@ -129,7 +226,15 @@ export function media(on, config, notice) {
                 r.sender.track !== r.source
             )
                 return;
-            await replace.call(r.sender, r.output);
+            const processed = r.output;
+            await replace.call(r.sender, processed);
+            if (
+                r.sender.track === processed &&
+                (closed || live.get(r.sender) !== r || r.output !== processed)
+            ) {
+                await replace.call(r.sender, r.source);
+                processed.stop();
+            }
         } catch {
             if (live.get(r.sender) === r) dispose(r.sender);
             notice("تعذر ربط المايك");
@@ -140,6 +245,7 @@ export function media(on, config, notice) {
         const output = r.output;
         if (r.sender.track === output) await replace.call(r.sender, r.source);
         if (output !== r.output) return;
+        clearInterval(r.redraw);
         output.stop();
         r.output = null;
         r.ctx?.close();
@@ -184,9 +290,17 @@ export function media(on, config, notice) {
                 throw e;
             }
             if (closed || !on("ShareCover") || live.get(r.sender) !== r) {
+                if (r.sender.track === track && r.source.readyState === "live")
+                    await replace.call(r.sender, r.source);
                 track.stop();
                 throw Error("تغيّر البث");
             }
+            // Static canvases need fresh frames for viewers who join later.
+            r.redraw = setInterval(() => {
+                c.drawImage(canvas, 0, 0);
+                track.requestFrame?.();
+            }, 500);
+            track.requestFrame?.();
             r.output = track;
             cover = r;
             return true;
@@ -195,6 +309,10 @@ export function media(on, config, notice) {
         }
     }
     function update() {
+        if (local) {
+            if (!on("KyveStudio") && !on("EchoStudio")) stopLocal();
+            else if (local.wet) adjust(local);
+        }
         for (const r of live.values()) {
             if (r.source.readyState === "ended") {
                 dispose(r.sender);
@@ -216,6 +334,23 @@ export function media(on, config, notice) {
         }
     }
     return {
+        route,
+        stopLocal,
+        virtual,
+        get local() {
+            return local?.source.label || (local ? "المايك الأساسي" : "");
+        },
+        get routed() {
+            return !!local?.output;
+        },
+        get sharing() {
+            return [...live.values()].some(
+                (r) =>
+                    r.kind === "share" &&
+                    r.source.readyState === "live" &&
+                    r.sender.track === r.source,
+            );
+        },
         toggle,
         update,
         get covered() {
@@ -228,6 +363,7 @@ export function media(on, config, notice) {
         },
         stop() {
             closed = true;
+            stopLocal();
             undo.reverse().forEach((f) => f());
             for (const r of live.values())
                 void restore(r)

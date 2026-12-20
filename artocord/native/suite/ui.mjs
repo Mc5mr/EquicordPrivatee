@@ -82,7 +82,13 @@ export function zoom(signal) {
     window.addEventListener(
         "pointerdown",
         (e) => {
-            if (video && e.target === video) {
+            if (
+                video &&
+                (e.target === video ||
+                    document
+                        .elementsFromPoint(e.clientX, e.clientY)
+                        .includes(video))
+            ) {
                 point = e;
                 e.preventDefault();
             }
@@ -105,7 +111,13 @@ export function zoom(signal) {
     window.addEventListener(
         "dblclick",
         (e) => {
-            if (video && e.target === video) {
+            if (
+                video &&
+                (e.target === video ||
+                    document
+                        .elementsFromPoint(e.clientX, e.clientY)
+                        .includes(video))
+            ) {
                 e.stopPropagation();
                 reset();
             }

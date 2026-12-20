@@ -3,7 +3,7 @@ const names = {
     VoiceLock: "تثبيت الروم",
     FollowList: "إدارة الفولو",
     GameActivityToggle: "نشاط الألعاب",
-    VoiceReplayBuffer: "إعادة اللقطة",
+    VoiceReplayBuffer: "Replay Buffer",
     FakeMute: "فيك ميوت",
     FakeMuteDeaf: "فيك ميوت ودفن",
     FakeDeaf: "فيك دفن",
@@ -21,6 +21,7 @@ const dockOrder = [
 ];
 const rules = `
 [data-kyve-collapsed]{display:none!important}
+.vc-vrb-icon-button[data-kyve-collapsed]{display:flex!important;position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;overflow:hidden!important}
 .vc-mc5mr-voice-dock[data-kyve-grid]{grid-template-columns:repeat(auto-fit,minmax(30%,1fr));}
 .kyve-avatar-trigger{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;align-self:center;border-radius:50%;padding:2px;cursor:pointer;background:transparent;color:var(--interactive-normal,#ddd)}
 .kyve-avatar-trigger:is(:hover,:focus-visible,[aria-expanded=true]){box-shadow:0 0 0 2px #8794ff}
@@ -52,9 +53,9 @@ export function dock(host, account, on, add, theme) {
         };
     }
     let opened, observer, style, trigger, frame, owner;
-    let pinned = new Set();
+
     const marked = new Set();
-    const storage = () => "kyve.avatarDock.v1." + owner;
+
     function restore() {
         for (const n of marked) {
             n.removeAttribute("data-kyve-collapsed");
@@ -65,6 +66,13 @@ export function dock(host, account, on, add, theme) {
     function hide(n, hidden) {
         marked.add(n);
         n.toggleAttribute("data-kyve-collapsed", hidden);
+    }
+    function action(node) {
+        const selector =
+            'button,[role="button"],[role="switch"],[role="checkbox"],[tabindex="0"]';
+        return node?.matches(selector)
+            ? node
+            : node?.querySelector(selector) || node?.firstElementChild;
     }
     function scan() {
         const found = new Map();
@@ -95,14 +103,14 @@ export function dock(host, account, on, add, theme) {
             hide(
                 grid,
                 cells.length > 0 &&
-                    cells.every((n) =>
-                        [...found].some(
-                            ([id, x]) => x === n && !pinned.has(id),
-                        ),
-                    ),
+                    cells.every((n) => [...found.values()].includes(n)),
             );
         }
-        for (const [id, n] of found) hide(n, !pinned.has(id));
+        const replay = document.querySelector(
+            '[data-voice-replay-buffer="button"] .vc-vrb-icon-button',
+        );
+        if (replay) found.set("VoiceReplayBuffer", replay);
+        for (const n of found.values()) hide(n, true);
         for (const n of marked) if (!n.isConnected) marked.delete(n);
         return found;
     }
@@ -138,7 +146,7 @@ export function dock(host, account, on, add, theme) {
         list.setAttribute("role", "dialog");
         list.setAttribute("aria-label", "أزرار الحساب");
         add(list, "strong", "أزرار الحساب");
-        add(list, "p", "اختر الأزرار اللي تظهر بجانب حسابك");
+
         for (const [id, title] of Object.entries(names)) {
             const node = found.get(id);
             const row = add(list, "button");
@@ -149,32 +157,28 @@ export function dock(host, account, on, add, theme) {
                 row.append(copy);
             }
             add(row, "span", title);
-            const state = add(row, "small");
-            row.disabled = !node;
+            const target = action(node);
+            const disabled =
+                !target || target.matches(':disabled,[aria-disabled="true"]');
+            row.disabled = disabled;
             row.title = id;
-            const paint = () => {
-                row.setAttribute("aria-pressed", String(pinned.has(id)));
-                state.textContent = !node
-                    ? "غير متاح"
-                    : pinned.has(id)
-                      ? "✓ ظاهر"
-                      : "إظهار";
-            };
-            paint();
+            const state =
+                target?.getAttribute("aria-checked") ??
+                target?.getAttribute("aria-pressed");
+            if (disabled) add(row, "small", "غير مفعّل");
+            else if (state === "true" || state === "false") {
+                row.setAttribute("aria-pressed", state);
+                add(row, "small", state === "true" ? "مفعّل" : "متوقف");
+            }
             row.onclick = () => {
-                if (pinned.has(id)) pinned.delete(id);
-                else pinned.add(id);
-                try {
-                    localStorage.setItem(
-                        storage(),
-                        JSON.stringify([...pinned]),
-                    );
-                } catch {
-                    state.title = "تعذّر حفظ الترتيب";
-                }
-                paint();
-                scan();
-                place();
+                const current = action(scan().get(id));
+                close();
+                if (
+                    !current?.isConnected ||
+                    current.matches(':disabled,[aria-disabled="true"]')
+                )
+                    return;
+                current.click();
             };
         }
         function place() {
@@ -231,14 +235,6 @@ export function dock(host, account, on, add, theme) {
         if (owner !== account()) {
             close();
             owner = account();
-            pinned = new Set();
-            try {
-                const ids = JSON.parse(localStorage.getItem(storage()));
-                if (Array.isArray(ids))
-                    pinned = new Set(
-                        ids.filter((id) => Object.hasOwn(names, id)),
-                    );
-            } catch {}
         }
         const user = common.UserStore?.getCurrentUser?.();
         const url = user?.getAvatarURL?.(null, 64, false);
@@ -262,7 +258,9 @@ export function dock(host, account, on, add, theme) {
             frame = requestAnimationFrame(scan);
         });
         observer.observe(
-            el.closest('[class*="buttons_"]') || el.parentElement,
+            el.closest('[class*="panels_"]') ||
+                el.closest('[class*="buttons_"]') ||
+                el.parentElement,
             { childList: true, subtree: true },
         );
     }

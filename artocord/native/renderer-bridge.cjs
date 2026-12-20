@@ -2,6 +2,7 @@
 var __acElectron=require('electron/renderer'),__acIpc=__acElectron.ipcRenderer,__acBridge=__acElectron.contextBridge;
 var __acListen=function(name,callback){var listener=function(_event,value){callback(value);};__acIpc.on(name,listener);return function(){__acIpc.removeListener(name,listener);};};
 __acBridge.exposeInMainWorld('ArtocordNative',{
+ coverStage:function(bytes){return __acIpc.invoke('artocord:cover-stage',bytes);},
  profileEnabled:function(){return __acIpc.invoke('artocord:profile-enabled');},
  selectProfile:function(id,mode,plugins){return __acIpc.invoke('artocord:profile-select',id,mode,plugins);},
  downloadOptionalAudio:function(){return __acIpc.invoke('artocord:optional-audio');},

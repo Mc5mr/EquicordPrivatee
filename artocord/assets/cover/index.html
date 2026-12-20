@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <meta charset="utf-8" />
+    <meta
+        http-equiv="Content-Security-Policy"
+        content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src blob:; media-src blob:; base-uri 'none'"
+    />
+    <title>KyveCover</title>
+    <style>
+        body {
+            margin: 0;
+            background: #08090c;
+            overflow: hidden;
+        }
+        img,
+        video {
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            display: block;
+        }
+        [hidden] {
+            display: none;
+        }
+    </style>
+    <img alt="" /><video hidden autoplay muted playsinline></video>
+    <script src="./stage.js"></script>
+</html>
