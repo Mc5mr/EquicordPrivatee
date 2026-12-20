@@ -1,11 +1,11 @@
 name: Kyvecord Windows 175 validation
 on:
   push:
-    branches: [release/kyvecord-175]
+    branches: [build/kyvecord-175-kit]
 permissions:
   contents: read
 concurrency:
-  group: desktop-distribution-175
+  group: desktop-kit-175
   cancel-in-progress: true
 jobs:
   test:
@@ -95,7 +95,7 @@ jobs:
           Get-ChildItem native-release/*.exe | ForEach-Object { Write-Output ("VERIFIED_FILE "+$_.Name+" "+$_.Length+" "+(Get-FileHash $_.FullName).Hash) }
       - name: Seal verified binaries for the maintainer
         env:
-          KYVE_DELIVERY_PUBLIC: "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAzXpJAKF8Gs6+MCG6I5SX\ntKTNcQvNAKiy2EkyNpAnmdW6vwRFG60E2Yg/yhO6xD9EVu+rUBqXWzGuxNT9YBOf\nw2FW+EOIJWvvWQYpIqowUCUHMq75ascUAs/PGqv9ctIrMB3AM5KDoVxq4bPqC1SC\n3RDqll01YgqzyG5jgqR3Jh5/btY6fs/bL9im3FlFj5V67gRgbo3x0+ZkLbV4eKtn\n2y/ZmY5iTmFEI0OH2KLHbxSikuUNsdqwL8IJfJ7smErrCEFS8AGBVV1ZV8dm9bwR\nicEjCjAjk4ZoatCF4Dfd9cgzdHPds8qI4HdUGfpBz1I/uyON7gfp1FbXTPcrmISK\nzan0QO8L1frz2uKmEI038tMxD2nGz6vE14h3TtVGyiwRIdlAwxj58gO1nDBoVfHP\nLhJ20NeAkoQ8k7o0u8xfLJEbMGVWPXZu1OZbURoJh7GtvLZEiLIO33xb3De20U+0\n3l/IMJSLPiHaNgrRqslzl/fm71POilHawzhzHHhB0zUnAgMBAAE=\n-----END PUBLIC KEY-----\n"
+          KYVE_DELIVERY_PUBLIC: "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxcRdb/i0kl7eKbdM6gUu\n8EaPN5YhmX014YY71T+kD2Nj2MJSx69QVmLxxfpY0yueqWfBTPN3K34rgrhnyKCD\nsEUZeZ/+8rYILicantHO8ayTSY5AahyuFeHXKmrbU9CAZwK9X7yowY6H/RnvL2Ao\n+AFXUzABUi/GAwlaDGePwd48ZxsYcA1JoT8yhPVnGYuBH4GA759acjDpunXmX9hS\n9dnwcTPE3wTgX81pkTU9PIZyKyLrsJCixogkEwcShVJRZ9kBpcvsJGmsrJBM33s+\nSLObsKbtsbF+uHLWYbazhGz6Usd+haoPWLm8iZoW094JsHhqntc+Yno+btprlfQd\nVb4BP1HAFhhMuMNtoSCdtUJ5R1/TAw+gpC/buKqe5ILDFIEGuBAtgva3IpqKt+HN\nCI/5Wl2J1IDeTz6/mmYHqJZMjaAo2A6lZEGXzF4OsBOn93ULUwyeI3MoWlFEgrT5\nVGWvUaKSJCKHYyxNKiyiDQ+ys22NVlznz3X71PPtm8ntAgMBAAE=\n-----END PUBLIC KEY-----\n"
         run: node artocord/native/ci-seal.mjs
       - uses: actions/upload-artifact@v4
         with:
