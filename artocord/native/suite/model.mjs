@@ -2,10 +2,8 @@
 export const descriptions = {
     KyveThemes: "Theme editor",
     SharePainter: "Draw over your shared screen",
-    KyveSoundLab: "Reorder microphone effects",
-    KyveStage: "Voice room in 3D",
     KyveAchievements: "Local achievement badges",
-    FakeGroup: "Local group simulation",
+    FakeGroup: "Local groups · Only you can see these chats",
     FakeTyping: "DM typing indicator for 60 seconds and local preview",
     FakeVoiceRoom: "Local voice room simulation",
 
@@ -14,7 +12,6 @@ export const descriptions = {
         "حوّل التحديد أو مسودة السطر الواحد بين العربية والإنجليزية باستخدام Ctrl+Shift+F8 أو Alt+Shift+K.",
     KyveStudio:
         "تحكم بترددات المايك والضغط في مسارات WebRTC المدعومة. فعّل قبل الاتصال.",
-    EchoStudio: "اضبط صدى مايكك. فعّل قبل الاتصال لمسار WebRTC.",
     KyveIsland: "شريط حالة للمكالمة والموسيقى وآخر تنبيه.",
     QuickPanel: "اختصارات المايك والسماعة وصورة الانتظار.",
     ArabicPlus: "اتجاه تلقائي وتحسين قراءة النص العربي.",
@@ -85,7 +82,6 @@ export function report(plugins, enabled, display = (id) => id) {
     for (const group of [
         ["ShareCover", "Mc5mrShareFreeze"],
         ["KyveStudio", "BetterMicrophone"],
-        ["EchoStudio", "ProdHallowStereo"],
         ["SmoothAnimations", "NoAnimations"],
         ["SmoothAnimations", "DisableAnimations"],
         ["SmoothAnimations", "Mc5mrDisableAnimations"],

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { BrowserWindow, ipcMain } from "electron";
+import { BrowserWindow, ipcMain, desktopCapturer, screen } from "electron";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 let stage;
-export async function showStage(folder, bytes, licensed) {
+export async function showStage(folder, bytes, licensed, target) {
     if (bytes === null) {
         stage?.destroy();
         return;
@@ -17,13 +17,31 @@ export async function showStage(folder, bytes, licensed) {
     )
         throw Error("Invalid PNG");
     if (stage && !stage.isDestroyed()) throw Error("Cover already active");
+    const manual = target === "manual";
+    let display;
+    if (target && !manual) {
+        if (!/^screen:-?\d+(?::\d+)?$/.test(target))
+            throw Error("Invalid display");
+        const sources = await desktopCapturer.getSources({
+            types: ["screen"],
+            thumbnailSize: { width: 0, height: 0 },
+        });
+        const src = sources.find((s) => s.id === target);
+        display = screen
+            .getAllDisplays()
+            .find((d) => String(d.id) === src?.display_id);
+        if (!display || stage)
+            throw Error(
+                "ما قدرنا نطابق شاشة الشير. اختَر نافذة KyveCover يدويًا.",
+            );
+    }
     const file = join(folder, "cover", "index.html");
     const win = (stage = new BrowserWindow({
         frame: false,
-        skipTaskbar: true,
+        skipTaskbar: !target,
         resizable: false,
         minimizable: false,
-        closable: false,
+        closable: !!target,
         width: 640,
         height: 360,
         useContentSize: true,
@@ -68,6 +86,26 @@ export async function showStage(folder, bytes, licensed) {
             wc.send("stage:photo", bytes);
         });
         if (!licensed()) throw Error("Session expired");
+        if (target) {
+            if (display) {
+                win.setBounds(display.bounds);
+                win.setAlwaysOnTop(true, "screen-saver");
+                win.setFullScreen(true);
+            }
+            wc.on("before-input-event", (_, event) => {
+                if (
+                    event.type === "keyDown" &&
+                    event.key === "Escape" &&
+                    !win.isDestroyed()
+                )
+                    win.destroy();
+            });
+            return await new Promise((resolve) => {
+                win.once("closed", () => resolve(null));
+                win.show();
+                win.focus();
+            });
+        }
         win.showInactive();
         return win.getMediaSourceId();
     } catch (e) {

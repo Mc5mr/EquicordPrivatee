@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export const shortcuts = {
     SharePainter: ["ارسم على الشير", "M4 16 16 4l4 4L8 20H4zM13 7l4 4"],
-    KyveStage: [
-        "جلسة الفويس",
-        "M3 6l9-4 9 4v12l-9 4-9-4zM3 6l9 5 9-5M12 11v11",
-    ],
-    KyveSoundLab: ["استوديو الفلاتر", "M3 12h3M8 5v14M12 2v20M16 6v12M19 12h3"],
     QuickPanel: ["تحكم المكالمة", "M4 8h16M4 16h16M9 5v6M15 13v6"],
-    EchoStudio: ["الصدى", "M3 10v4M7 6v12M12 3v18M17 6v12M21 10v4"],
     KyveStudio: [
         "ضبط المايك",
         "M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6",
@@ -56,7 +50,7 @@ export function header(name, common, api, open, titleFor) {
         render: () => {
             const title =
                 titleFor &&
-                ["SharePainter", "KyveStage", "KyveSoundLab"].includes(name)
+                ["SharePainter"].includes(name)
                     ? titleFor(name)
                     : original;
             const h = common.React.createElement;
@@ -112,6 +106,25 @@ img{max-height:140px;object-fit:contain;border-radius:8px}
 .island{top:34px;left:50%;transform:translateX(-50%);padding:5px 16px;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 section{inset:50% auto auto 50%!important;transform:translate(-50%,-50%);width:min(540px,94vw,90dvh);height:min(540px,94vw,90dvh);max-height:90dvh;box-shadow:0 28px 90px #0009,0 0 0 100vmax #05071070;border-radius:22px;padding:21px;background:#121622;color:#eef2ff}
+section[data-plugin=FakeGroup]{width:min(690px,95vw);height:min(610px,92dvh)}
+.groups{display:grid;gap:12px;text-align:start;font:14px/1.5 system-ui;color:#ecf2ff}
+.groups .gRow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.groups .gRow>*{flex:none}
+.groups .gRow :is(select,input[type=text],span),.groups .gLog .gRow div{flex:1 1 90px}
+.groups :is(button,select,input){border:0;background:#232c42;padding:9px 12px;margin:0;border-radius:11px;color:inherit}
+.groups input{background:#0c1220;border:1px solid #35405b}
+.groups button:hover{background:#3b4870}
+.groups button:disabled{opacity:.5}
+.groups .primary{background:#5967e8;color:white}
+.groups :is(img,i){display:grid;place-items:center;background:#405480;font:600 16px system-ui;width:34px;height:34px;border-radius:50%;object-fit:cover}
+.groups small{color:#aab6d0;font-size:12px}
+.groups .gList,.groups .gLog{height:clamp(140px,34vh,285px);overflow:auto;background:#0e1422;padding:12px;border-radius:14px;scrollbar-width:thin}
+.groups .gList button{width:100%;text-align:start;background:transparent}
+.groups .gList button:hover{background:#243150}
+.groups .gLog .gRow{padding:10px 2px;align-items:flex-start;white-space:pre-wrap}
+.groups .gLog button{background:transparent;color:#98a6bf}
+.groups .chips button{padding:4px 10px;background:#253758;color:#bcd5ff}
+.groups input[type=datetime-local]{width:150px}
 section header{padding-bottom:12px}section header strong{font:700 19px system-ui}section header button{background:#ffffff0c;border-radius:50%}
 [data-plugin]:is([data-plugin=KyveSoundLab],[data-plugin=KyveStudio],[data-plugin=EchoStudio]){container-type:inline-size}
 nav{display:flex;background:#090e18;border-radius:13px;padding:4px;gap:3px;margin:14px 0}

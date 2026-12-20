@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { groups } from "./group.mjs";
 import { dmControls } from "./dm.mjs";
 import { matchInput, selectInput } from "./mic.mjs";
 import { extras } from "./extras.mjs";
@@ -221,6 +222,7 @@ export function suite(host) {
             noticeText = "";
             status();
             engine?.stopLocal();
+            closeOverlay();
             if (on("ShareCover")) desktop.stop();
         }
         owner = account();
@@ -349,9 +351,56 @@ export function suite(host) {
         queued = { timer };
         notice("الصورة بانتظار اتصال البث. شاشتك للحين ظاهرة.");
     }
+    const screenId = () => mediaStore()?.getGoLiveSource?.()?.desktopSource?.id;
+    let overlay = null;
+    function closeOverlay() {
+        if (overlay)
+            void window.ArtocordNative.coverStage(null).catch(() => {});
+    }
+    async function showOverlay(target) {
+        if (switching || covered() || overlay) return;
+        cancelPending();
+        switching = true;
+        const uid = owner;
+        let timer;
+        try {
+            const bytes = await stage();
+            if (!bytes || uid !== owner || !on("ShareCover")) return;
+            if (target !== "manual" && screenId() !== target)
+                throw Error("تغيّرت شاشة الشير");
+            overlay = target;
+            timer = setInterval(() => {
+                if (
+                    uid !== owner ||
+                    !on("ShareCover") ||
+                    (target !== "manual" && target !== screenId())
+                )
+                    closeOverlay();
+            }, 500);
+            await window.ArtocordNative.coverStage(bytes, target);
+        } finally {
+            clearInterval(timer);
+            overlay = null;
+            switching = false;
+        }
+    }
     function coverButton(panel) {
         const paint = () => {
             if (document.hidden) return;
+            if (overlay) {
+                button.disabled = false;
+                button.textContent = "سكّر الصورة · Esc";
+                return;
+            }
+            if (
+                !covered() &&
+                screenId()?.startsWith("screen:") &&
+                !engine?.sharing
+            ) {
+                button.textContent = "غطّ شاشة الشير عندك بالصورة · Esc للرجوع";
+                button.disabled = switching;
+                return;
+            }
             const waiting = !covered() && pendingShare();
             const caption = say(
                 queued
@@ -366,7 +415,11 @@ export function suite(host) {
             button.disabled = switching;
         };
         const button = btn(panel, "", async () => {
-            await queuePhoto();
+            if (overlay) return closeOverlay();
+            const id = screenId();
+            if (!covered() && id?.startsWith("screen:") && !engine?.sharing)
+                await showOverlay(id);
+            else await queuePhoto();
             paint();
         });
         button.dataset.cover = "1";
@@ -387,7 +440,7 @@ export function suite(host) {
             let visible;
             if (desktop.covered) visible = await desktop.toggle();
             else if (engine.covered) visible = await engine.toggle();
-            else if (desktop.available) {
+            else if (desktop.available && !engine.sharing) {
                 const bytes = await stage();
                 if (id !== owner || !on("ShareCover") || !bytes) return;
                 visible = await desktop.toggle(bytes);
@@ -560,6 +613,17 @@ export function suite(host) {
                 btn(head, "×", clearPanel).setAttribute("aria-label", "إغلاق");
             }
             add(panel, "p", textFor(name));
+            if (name === "FakeGroup")
+                return groups(
+                    panel,
+                    host,
+                    key("rooms"),
+                    on("ArabicPlus"),
+                    notice,
+                    add,
+                    btn,
+                    tools.earn,
+                );
             tools.populate(name, panel, view);
             if (name === "QuickPanel" || name === "MiniCall") {
                 const mic = btn(panel, "", () => audio("mute")),
@@ -673,9 +737,13 @@ export function suite(host) {
                 add(
                     panel,
                     "p",
-                    "ابدأ الشير ثم بدّل الصورة من هنا. لا تصغّر نافذة الصورة. الصوت مستمر. تأكد من المشاهد قبل عرض محتوى خاص.",
+                    "إذا تشارك الشاشة كاملة، الصورة تغطّيها عندك بعد. اضغط Esc عشان ترجع. لو تشارك تطبيق وما تغيّر البث، افتح نافذة الصورة واختر KyveCover من تغيير نافذة الشير بديسكورد. تأكّد من المشاهد قبل تعرض شي خاص.",
                 );
                 coverButton(panel);
+                btn(panel, "افتح نافذة KyveCover للمشاركة اليدوية", () => {
+                    if (covered()) throw Error("ارجع للبث الأصلي أول");
+                    return showOverlay("manual");
+                });
             }
             const controls =
                 {
@@ -687,22 +755,10 @@ export function suite(host) {
                         "treble",
                         "compression",
                     ],
-                    KyveSoundLab: [
-                        "bass",
-                        "bassHz",
-                        "mid",
-                        "vocal",
-                        "treble",
-                        "compression",
-                        "delay",
-                        "feedback",
-                        "echo",
-                    ],
-                    EchoStudio: ["delay", "feedback", "echo"],
                     KyveGlass: ["glass"],
                     SmoothAnimations: ["motion"],
                 }[name] || [];
-            if (["KyveSoundLab", "KyveStudio", "EchoStudio"].includes(name)) {
+            if (["KyveStudio"].includes(name)) {
                 const status = add(panel, "p");
                 status.className = "signal";
                 const input = add(panel, "select");
@@ -908,9 +964,7 @@ export function suite(host) {
                     if (!document.hidden) paint();
                 }, 500);
             }
-            const audio = ["KyveStudio", "EchoStudio", "KyveSoundLab"].includes(
-                name,
-            );
+            const audio = ["KyveStudio"].includes(name);
             const rack = audio ? add(panel, "div") : panel;
             if (audio) rack.className = "rack";
             for (const k of controls) {
@@ -943,11 +997,6 @@ export function suite(host) {
                     ["route", ar ? "المايك والمخرج" : "Devices"],
                     ["mix", ar ? "الفلاتر" : "Filters"],
                 ];
-                if (name === "KyveSoundLab")
-                    sections.push([
-                        "chain",
-                        ar ? "ترتيب الصوت" : "Signal chain",
-                    ]);
                 const tabs = add(panel, "nav");
                 const cards = {};
                 for (const [id, title] of sections) {
@@ -1011,12 +1060,7 @@ export function suite(host) {
     function refresh() {
         clearPanel();
         css();
-        const need = [
-            "KyveSoundLab",
-            "KyveStudio",
-            "EchoStudio",
-            "ShareCover",
-        ].some(on);
+        const need = ["KyveStudio", "ShareCover"].some(on);
         if (!need) {
             engine?.stop();
             engine = null;
@@ -1108,12 +1152,15 @@ export function suite(host) {
         if (!on(k)) return;
         disconnect(k);
         if (k === "FakeTyping") dm.stop();
-        if (k === "ShareCover") cancelPending();
+        if (k === "ShareCover") {
+            cancelPending();
+            closeOverlay();
+        }
         if (k === "ShareCover") desktop.stop();
         // media.update keeps the shared route alive while either effect is active.
         active.get(k).abort();
         active.delete(k);
-        if (!["KyveStudio", "EchoStudio", "KyveSoundLab"].some(on))
+        if (!["KyveStudio"].some(on))
             void restoreInput().catch((e) => notice(e.message));
         refresh();
     }

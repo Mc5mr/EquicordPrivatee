@@ -3,8 +3,6 @@
 export const names = {
     KyveThemes: "مصمم الثيمات",
     SharePainter: "الرسم على الشير",
-    KyveSoundLab: "استوديو الفلاتر",
-    KyveStage: "جلسة الفويس",
     KyveAchievements: "إنجازاتي",
     FakeGroup: "قروب تجريبي",
     FakeTyping: "كتابة تجريبية",
@@ -370,7 +368,6 @@ export const names = {
     "AvatarDock": "قائمة الأفتار",
     "KeyboardFix": "تصحيح الكيبورد",
     "KyveStudio": "ضبط المايك",
-    "EchoStudio": "صدى المايك",
     "KyveIsland": "شريط الحالة",
     "QuickPanel": "لوحة الاختصارات",
     "ArabicPlus": "عربي بلس",

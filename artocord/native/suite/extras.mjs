@@ -17,12 +17,10 @@ export function validOrder(order) {
         ? [...order]
         : keys;
 }
-const preview = ["FakeGroup", "FakeTyping", "FakeVoiceRoom"];
+const preview = ["FakeTyping", "FakeVoiceRoom"];
 const badges = {
     theme: ["Theme designer", "مصمم ثيمات"],
     mix: ["First mix", "أول خلطة صوت"],
-    chain: ["Sound engineer", "مهندس صوت"],
-    stage: ["Take a seat", "خذ لك كرسي"],
     sketch: ["Painter", "رسّام"],
     demo: ["Scene designer", "مخرج المشهد"],
 };
@@ -89,10 +87,6 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
                 .join(";") +
             "}";
     }
-    function loadLab() {
-        config.order = validOrder(read("chain", []));
-        config.labEcho = read("labEcho", false) === true;
-    }
     function stopPaint() {
         if (painterActive)
             window.ArtocordNative?.paintScreen?.(false).catch(() => {});
@@ -101,7 +95,6 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
     function reset() {
         stopPaint();
         if (sheet) apply(colors());
-        if (on("KyveSoundLab")) loadLab();
     }
     function start(name, signal) {
         if (name === "KyveThemes") {
@@ -112,7 +105,6 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
                 sheet = null;
             });
         }
-        if (name === "KyveSoundLab") loadLab();
         if (name === "SharePainter")
             signal.addEventListener("abort", stopPaint);
     }
@@ -192,191 +184,10 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
             });
             btn(panel, t("Close overlay", "سكّر الرسم"), stopPaint);
         }
-        if (name === "KyveSoundLab") {
-            const chainBox = add(panel, "div");
-            chainBox.className = "chainBox";
-            const box = add(chainBox, "div");
-            function move(i, j) {
-                if (i === j || j < 0 || j >= config.order.length) return;
-                const chain = [...config.order];
-                chain.splice(j, 0, ...chain.splice(i, 1));
-                config.order = chain;
-                write("chain", chain);
-                update();
-                draw();
-                earn("chain");
-            }
-            let from;
-            function draw() {
-                box.replaceChildren();
-                config.order.forEach((id, i) => {
-                    const row = add(box, "div");
-                    row.style.cssText =
-                        "display:flex;align-items:center;gap:6px;cursor:grab;border-bottom:1px solid #8884";
-                    row.draggable = true;
-                    row.ondragstart = (e) => {
-                        from = i;
-                        e.dataTransfer.setData("text/plain", id);
-                    };
-                    row.ondragend = () => (from = undefined);
-                    row.ondragover = (e) => e.preventDefault();
-                    row.ondrop = (e) => {
-                        e.preventDefault();
-                        if (Number.isInteger(from)) move(from, i);
-                        from = undefined;
-                    };
-                    add(
-                        row,
-                        "span",
-                        "⠿ " +
-                            (i + 1) +
-                            " · " +
-                            t(
-                                stages[id],
-                                effects[Object.keys(stages).indexOf(id)],
-                            ),
-                    ).style.flex = "1";
-                    btn(row, "↑", () => move(i, i - 1)).disabled = i === 0;
-                    btn(row, "↓", () => move(i, i + 1)).disabled =
-                        i === config.order.length - 1;
-                });
-            }
-            draw();
-            const toggle = add(
-                add(
-                    chainBox,
-                    "label",
-                    t("Enable echo in this chain", "شغّل الصدى بالخلطة"),
-                ),
-                "input",
-            );
-            toggle.type = "checkbox";
-            toggle.checked = config.labEcho;
-            toggle.onchange = () => {
-                config.labEcho = toggle.checked;
-                write("labEcho", config.labEcho);
-                update();
-            };
-            if (on("EchoStudio"))
-                add(
-                    chainBox,
-                    "p",
-                    t(
-                        "EchoStudio also enables echo.",
-                        "الصدى شغّال بعد من إضافة صدى المايك.",
-                    ),
-                );
-        }
-        if (name === "KyveStage") stage(panel, view);
         if (preview.includes(name)) demo(name, panel, view);
     }
-    function stage(panel, view) {
-        const room = add(panel, "div");
-        room.style.cssText =
-            "height:232px;overflow:hidden;position:relative;perspective:540px;border-radius:14px;background:radial-gradient(ellipse at bottom,#495582,#151728 78%)";
-        const scene = add(room, "div");
-        scene.style.cssText =
-            "position:absolute;left:50%;top:49%;transform-style:preserve-3d";
-        const floor = add(scene, "div");
-        floor.style.cssText =
-            "position:absolute;inset:-158px auto auto -158px;width:316px;height:316px;border:2px solid #8ba6ff88;border-radius:50%;background:radial-gradient(circle,#292e4e 38%,#6574b7 39%,#242a46 40%,#121628 71%);transform:translateY(45px) rotateX(90deg)";
-        const status = add(panel, "p"),
-            turn = add(panel, "input");
-        turn.type = "range";
-        turn.min = "-180";
-        turn.max = "180";
-        turn.value = "0";
-        turn.dir = "ltr";
-        turn.style.width = "100%";
-        turn.setAttribute("aria-label", t("Rotate room", "لفّ الجلسة"));
-        const selected = common.SelectedChannelStore,
-            voice = common.VoiceStateStore;
-        let signature = "",
-            seats = [],
-            offset = 0,
-            frame;
-        function rotate() {
-            scene.style.transform =
-                "rotateX(-21deg) rotateY(" + turn.value + "deg)";
-            for (const [el, angle] of seats)
-                el.style.transform =
-                    "rotateY(" +
-                    angle +
-                    "deg) translateZ(114px) rotateY(" +
-                    (-angle - Number(turn.value)) +
-                    "deg) rotateX(21deg)";
-        }
-        turn.oninput = () => {
-            rotate();
-            if (seats.length) earn("stage");
-        };
-        const next = btn(panel, t("Next seats", "باقي الجلسة"), () => {
-            offset += 8;
-            render();
-        });
-        function render() {
-            const id =
-                selected?.getVoiceChannelId?.() ??
-                voice?.getVoiceStateForUser?.(
-                    common.UserStore?.getCurrentUser?.()?.id,
-                )?.channelId;
-            const states = id && voice?.getVoiceStatesForChannel?.(id);
-            const all = Array.from(
-                states?.values?.() ?? Object.values(states || {}),
-            ).filter((v) => v?.userId);
-            if (offset >= all.length) offset = 0;
-            next.hidden = all.length <= 8;
-            const people = all.slice(offset, offset + 8).map((v) => {
-                const user = common.UserStore?.getUser?.(v.userId);
-                return [
-                    user?.globalName || user?.username || "…",
-                    user?.getAvatarURL?.(undefined, 64),
-                    v.selfMute || v.mute,
-                ];
-            });
-            const key = JSON.stringify([id, offset, all.length, people]);
-            if (signature === key) return;
-            signature = key;
-            status.textContent = all.length
-                ? (common.ChannelStore?.getChannel?.(id)?.name || "Voice") +
-                  " · " +
-                  all.length
-                : t("Join a voice room", "ادخل روم فويس أول");
-            for (const [el] of seats) el.remove();
-            seats = people.map(([name, url, mute], i) => {
-                const el = add(scene, "div");
-                el.style.cssText =
-                    "position:absolute;left:-31px;top:-28px;width:62px;text-align:center;line-height:1.3;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
-                if (url) {
-                    const img = add(el, "img");
-                    img.src = url;
-                    img.alt = "";
-                    img.style.cssText =
-                        "display:block;width:38px;height:38px;border-radius:50%;border:2px solid #9cbcff;margin:auto";
-                }
-                add(el, "span", (mute ? "🔇 " : "") + name);
-                return [el, (360 * i) / people.length];
-            });
-            rotate();
-        }
-        const schedule = () => {
-            if (!frame)
-                frame = requestAnimationFrame(() => {
-                    frame = 0;
-                    render();
-                });
-        };
-        const stores = [selected, voice, common.UserStore];
-        for (const store of stores) store?.addChangeListener?.(schedule);
-        view.release = () => {
-            cancelAnimationFrame(frame);
-            for (const store of stores) store?.removeChangeListener?.(schedule);
-        };
-        render();
-    }
     function demo(name, panel, view) {
-        const group = name === "FakeGroup",
-            typing = name === "FakeTyping";
+        const typing = name === "FakeTyping";
         const card = add(panel, "div");
         card.style.cssText =
             "border:1px dashed #dba45b;background:#181a25;border-radius:12px;padding:14px";
@@ -395,46 +206,9 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
             data.title ?? t("Coffee club", "جلسة قهوة"),
             40,
         );
-        let photo;
-        if (group) {
-            photo = add(card, "img");
-            photo.alt = "";
-            photo.style.cssText =
-                "width:56px;height:56px;border-radius:50%;object-fit:cover";
-            if (data.avatar?.startsWith("data:image/png;base64,"))
-                photo.src = data.avatar;
-            else photo.hidden = true;
-            const pick = add(card, "input");
-            pick.type = "file";
-            pick.accept = "image/png,image/jpeg,image/webp";
-            pick.onchange = async () => {
-                const f = pick.files[0];
-                if (!f) return;
-                if (f.size > 3000000)
-                    return notice(t("3 MB max", "حد الصورة ٣ ميغا"));
-                try {
-                    const img = await createImageBitmap(f, {
-                        resizeWidth: 96,
-                        resizeHeight: 96,
-                    });
-                    const c = document.createElement("canvas");
-                    c.width = c.height = 96;
-                    c.getContext("2d").drawImage(img, 0, 0);
-                    img.close();
-                    if (!card.isConnected) return;
-                    photo.src = c.toDataURL();
-                    photo.hidden = false;
-                    saveDemo();
-                } catch {
-                    notice(t("Invalid image", "الصورة ما انفتحت"));
-                }
-            };
-        }
         const members = input(
             t("Names separated by commas", "الأسماء وبينها فاصلة"),
-            data.members ??
-                read("demo.FakeGroup", {}).members ??
-                "نجم، غيم، بدر",
+            data.members ?? "نجم، غيم، بدر",
             220,
         );
         const box = add(card, "div");
@@ -448,7 +222,6 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
             write("demo." + name, {
                 title: title.value,
                 members: members.value,
-                avatar: photo?.getAttribute("src"),
             });
         }
         let timer;
@@ -459,23 +232,10 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
             const list = people();
             add(box, "h3", title.value + " · " + list.length);
             if (!list.length) return;
-            if (typing || group) {
+            if (typing) {
                 const who = add(box, "select");
                 for (const p of list) add(who, "option", p);
                 const log = add(box, "div");
-                if (group) {
-                    const msg = add(box, "input");
-                    msg.maxLength = 180;
-                    msg.placeholder = t("Local message", "رسالة تجريبية");
-                    btn(box, t("Preview", "اعرض"), () => {
-                        if (!msg.value.trim()) return;
-                        if (log.childElementCount >= 20)
-                            log.firstChild.remove();
-                        add(log, "p", who.value + " · " + msg.value);
-                        msg.value = "";
-                        earn("demo");
-                    });
-                }
                 if (typing || on("FakeTyping")) {
                     const secs = add(box, "input");
                     secs.type = "number";

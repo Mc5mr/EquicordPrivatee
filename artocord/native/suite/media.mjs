@@ -359,6 +359,8 @@ export function media(on, config, notice) {
             const track = canvas.captureStream(1).getVideoTracks()[0];
             try {
                 await replace.call(r.sender, track);
+                if (r.sender.track !== track)
+                    throw Error("ما تغيّر مسار الشير. جرّب نافذة KyveCover.");
             } catch (e) {
                 track.stop();
                 throw e;

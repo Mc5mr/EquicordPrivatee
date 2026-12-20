@@ -148,7 +148,7 @@ export async function startArtocord(options) {
             return child;
         }catch(err){cleanup();throw err;}
     }:null},desktopGuard);
-    handler('cover-stage',desktopGuard,bytes=>showStage(STATIC,bytes,isLicensed));
+    handler('cover-stage',desktopGuard,(bytes,target)=>showStage(STATIC,bytes,isLicensed,target));
     handler('profile-save',desktopGuard,(token,plugins)=>profiles().save(token,plugins));
     handler('profile-enabled',desktopGuard,()=>profiles().enabled());
     handler('profile-select',desktopGuard,(id,mode,plugins)=>{

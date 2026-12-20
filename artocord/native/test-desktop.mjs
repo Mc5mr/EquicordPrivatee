@@ -70,7 +70,7 @@ try{
     for(const p of plugins)p.start();
     const ui=document.getElementById("kyve178").shadowRoot;
     const buttons=plugins.filter(p=>p.headerBarButton);
-    const valid=!!Vencord.Api.HeaderBar?.HeaderBarButton&&!!Vencord.Api.UserArea&&!ui.querySelector(".k")&&plugins.every(p=>typeof p.settingsAboutComponent==="function")&&buttons.length===7&&plugins.find(p=>p.name==="AvatarDock").userAreaButton;
+    const valid=!!Vencord.Api.HeaderBar?.HeaderBarButton&&!!Vencord.Api.UserArea&&!ui.querySelector(".k")&&plugins.every(p=>typeof p.settingsAboutComponent==="function")&&buttons.length===4&&plugins.find(p=>p.name==="AvatarDock").userAreaButton;
     for(const p of buttons){
      p.headerBarButton.render().props.onClick();
      if(ui.querySelector("section").dataset.plugin!==p.name)return false;
@@ -79,7 +79,7 @@ try{
     return !!valid&&!document.getElementById("kyve178");
    }catch(e){return String(e.stack)}
   })()`);
-  assert.equal(suiteOk,true);result.suiteLifecycle="23 start, individual menus and stop hooks on logged-out hosts";
+  assert.equal(suiteOk,true);result.suiteLifecycle="20 start, individual menus and stop hooks on logged-out hosts";
   // Logged-out fixtures do not reach the authenticated WebpackReady barrier.
   // Invoke only these real registration hooks to inspect their Settings entries.
   await page.evaluate('Vencord.Plugins.plugins.Mc5mrUpdates.start();Vencord.Plugins.plugins.ProdHallowStereo.start();true');result.settingsHookInvocation='explicit in logged-out native fixture';result.authenticatedVoiceCall='not performed';

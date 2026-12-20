@@ -22,6 +22,7 @@
                     useLayoutEffect: (f) => f(),
                     createElement: () => null,
                 },
+                RelationshipStore:{getFriendIDs:()=>["222222222222222222"]},
                 UserStore: {
                     getUser: (id) => ({ username: "Player " + id }),
                     getCurrentUser: () => ({ id: "test" }),
@@ -46,8 +47,7 @@
         "FakeVoiceRoom",
         "FakeTyping",
         "KyveAchievements",
-        "KyveStage",
-        "KyveSoundLab",
+
         "ArabicPlus",
     ];
     for (const id of selected) plugins[id].start();
@@ -76,14 +76,25 @@
         "theme",
     );
     const group = view("FakeGroup");
-    const msg = group.querySelector("[placeholder]");
+    const query=group.querySelectorAll("input[type=text]")[1];
+    assert(group.querySelector(".gList").textContent.includes("222222222222222222"),"friend");
+    group.querySelector(".gList button").click();await wait(10);
+    query.value="123456789012345678";query.oninput();
+    group.querySelector(".gList button").click();await wait(10);
+    get(group,"سوّ القروب").click();await wait(10);
+    const msg = group.querySelector("input[type=text]");
+    const sender=group.querySelectorAll("select")[1];
+    assert(sender.options.length===3,"friend, ID and self");
+    sender.selectedIndex=2;
     msg.value = "<b>test</b>";
-    get(group, "اعرض").click();
+    get(group, "أضف").click();
     await wait(10);
     assert(
         group.textContent.includes("<b>test</b>") && !group.querySelector("b"),
         "safe local text",
     );
+    const reopened=view("FakeGroup");
+    assert(reopened.querySelector(".gLog").textContent.includes("<b>test</b>"),"local group persisted");
     const fake = view("FakeVoiceRoom");
     get(fake, "🎙️").click();
     await wait(10);
@@ -93,24 +104,7 @@
     get(typing, "جرّب الكتابة").click();
     await wait(20);
     assert(typing.textContent.includes("يكتب الحين"), "typing");
-    const stage = view("KyveStage");
-    assert(
-        stage.textContent.includes("Player 0") &&
-            !stage.textContent.includes("Player 9"),
-        "stage pages",
-    );
-    get(stage, "باقي الجلسة").click();
-    await wait(10);
-    assert(stage.textContent.includes("Player 9"), "page 2");
-    stage.querySelector("input").oninput();
-    const lab = view("KyveSoundLab");
-    get(lab, "↓").click();
-    await wait(10);
-    assert(
-        lab.querySelector("[draggable]").textContent.includes("الميد"),
-        "order",
-    );
-    assert(view("KyveAchievements").textContent.includes("4 / 6"), "badges");
+    assert(view("KyveAchievements").textContent.includes("2 / 4"), "badges");
     await wait(1050);
     assert(!typing.textContent.includes("يكتب الحين"), "typing stop");
     for (const id of selected.reverse()) plugins[id].stop();
@@ -148,7 +142,7 @@
     const gum = navigator.mediaDevices.getUserMedia;
     navigator.mediaDevices.getUserMedia = async () => dest.stream;
     const config = sanitize();
-    const processor = media((id) => id === "KyveSoundLab", config, console.log);
+    const processor = media((id) => id === "KyveStudio", config, console.log);
     await processor.route("default", "");
     await wait(300);
     const flat = processor.peak;

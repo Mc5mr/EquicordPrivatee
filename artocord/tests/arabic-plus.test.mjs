@@ -5,7 +5,7 @@ import {help,label} from "../native/suite/arabic.mjs";
 import {descriptions,report} from "../native/suite/model.mjs";
 
 test("178 catalog titles and suite help have Arabic labels, preserving unknown identifiers",()=>{
-    assert.equal(Object.keys(names).length,774);
+    assert.equal(Object.keys(names).length,771);
     for (const title of Object.values(names)) assert.match(title,/\p{Script=Arabic}/u);
     for (const id of Object.keys(descriptions)) assert.ok(help[id] && label(id)!==id);
     assert.equal(label("UnknownPlugin"),"UnknownPlugin");

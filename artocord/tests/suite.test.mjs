@@ -4,8 +4,8 @@ import {convert,sanitize,report,descriptions} from "../native/suite/model.mjs";
 import {suite} from "../native/suite/index.mjs";
 test("suite is inert during registration",()=>{
  const plugins=suite({Webpack:{Common:{}},Api:{}});
- assert.equal(plugins.length,23);
- assert.equal(new Set(plugins.map(p=>p.name)).size,23);
+ assert.equal(plugins.length,20);
+ assert.equal(new Set(plugins.map(p=>p.name)).size,20);
  assert.ok(plugins.every(p=>!p.enabledByDefault&&descriptions[p.name]));
 });
 test("Arabic 101 and English",()=>{
@@ -23,7 +23,7 @@ test("doctor reports missing dependencies and overlaps",()=>{
 test("each plugin owns settings and only live tools register header controls",()=>{
  const plugins=suite({Webpack:{Common:{}},Api:{}});
  assert.ok(plugins.every(p=>typeof p.settingsAboutComponent==="function"));
- assert.deepEqual(plugins.filter(p=>p.headerBarButton).map(p=>p.name).sort(),["EchoStudio","KyveSoundLab","KyveStage","KyveStudio","QuickPanel","ShareCover","SharePainter"]);
+ assert.deepEqual(plugins.filter(p=>p.headerBarButton).map(p=>p.name).sort(),["KyveStudio","QuickPanel","ShareCover","SharePainter"]);
  assert.deepEqual(plugins.filter(p=>p.userAreaButton).map(p=>p.name),["AvatarDock"]);
 });
 

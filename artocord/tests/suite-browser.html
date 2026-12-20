@@ -85,7 +85,6 @@ navigator.mediaDevices.enumerateDevices=async()=>[{kind:"audiooutput",deviceId:"
 const originalSink=AudioContext.prototype.setSinkId;
 AudioContext.prototype.setSinkId=async()=>{};
 plugins.KyveStudio.start();
-plugins.EchoStudio.start();
 node=document.body.appendChild(document.createElement("div"));
 plugins.KyveStudio.settingsAboutComponent();await tick();
 const select=node.shadowRoot.querySelectorAll("select")[1];
@@ -93,8 +92,7 @@ select.value="test";select.onchange();
 node.shadowRoot.querySelectorAll(".route button")[1].click();
 await new Promise(r=>setTimeout(r,250));
 assert(node.shadowRoot.textContent.includes("إيقاف الصوت المحلي"),"local route active");
-plugins.EchoStudio.stop();
-assert(track.readyState==="live","remaining effect keeps route");
+assert(track.readyState==="live","studio keeps route");
 plugins.KyveStudio.stop();
 assert(track.readyState==="ended","last effect releases mic");
 navigator.mediaDevices.getUserMedia=gum;
