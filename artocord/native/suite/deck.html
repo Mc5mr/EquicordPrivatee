@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <meta charset="utf-8" /><meta
+        name="viewport"
+        content="width=device-width,initial-scale=1"
+    />
+    <title>KyveDeck</title
+    ><style>
+        body {
+            background: #11121a;
+            color: white;
+            font: 17px system-ui;
+            max-width: 480px;
+            margin: 5vh auto;
+            padding: 18px;
+        }
+        button,
+        textarea {
+            font: inherit;
+            border: 0;
+            border-radius: 15px;
+            padding: 16px;
+            margin: 5px;
+            background: #27283b;
+            color: white;
+        }
+        textarea {
+            width: 90%;
+            direction: ltr;
+        }
+        button:first-of-type {
+            background: #6c53df;
+        }
+        output {
+            color: #99ead4;
+        }
+    </style>
+    <h1>KyveDeck</h1>
+    <output id="status">غير متصل</output>
+    <p>الصق دعوة جهازك فقط. انسخ الرد للكمبيوتر عبر قناة خاصة.</p>
+    <textarea id="code" placeholder="دعوة أو رد"></textarea
+    ><button id="join">إنشاء الرد</button
+    ><button id="end">فصل</button>
+    <hr />
+    <button data-action="mute">كتم المايك</button
+    ><button data-action="deaf">كتم السماعة</button
+    ><button data-action="dry">إيقاف الصدى</button
+    ><button data-action="wet">تشغيل الصدى</button
+    ><button data-action="cover">إظهار الغلاف</button>
+    <script type="module">
+        import { peer } from "./peer.mjs";
+        let p;
+        const show = (s) => (document.querySelector("output").textContent = s),
+            code = document.querySelector("textarea");
+        document.querySelector("#join").onclick = async () => {
+            p?.stop();
+            p = peer("KyveDeck", () => {}, show);
+            try {
+                code.value = await p.answer(code.value);
+                code.select();
+                show("انسخ الرد");
+            } catch {
+                p.stop();
+                show("تحقق من الدعوة");
+            }
+        };
+        document.querySelector("#end").onclick = () => p?.stop();
+        for (const b of document.querySelectorAll("[data-action]"))
+            b.onclick = () => {
+                try {
+                    p.send({ action: b.dataset.action });
+                } catch {
+                    show("أكمل الاقتران");
+                }
+            };
+    </script>
+</html>

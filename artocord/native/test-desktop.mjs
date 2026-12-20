@@ -1,3 +1,4 @@
+import {descriptions} from "./suite/model.mjs";
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import {checkPluginCatalog} from './check-plugin-catalog.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawn,execFileSync}from 'node:child_process';import {createRequire}from 'node:module';
@@ -39,6 +40,7 @@ try{
   console.log('ARTOCORD_NATIVE_PLUGIN_DIAGNOSTIC',JSON.stringify({channel,total:details.plugins.length,restoration:!!details.restoration,voiceAndArea:details.plugins.filter(name=>/stereo|userarea|microphone|voicecard|screenshare/i.test(name))}));console.log('ARTOCORD_NATIVE_HELPER_KEYS',JSON.stringify(await page.evaluate('({helpers:Object.keys(VencordNative.pluginHelpers),settings:Object.keys(Vencord.Plugins.plugins.Settings),entries:Vencord.Plugins.plugins.Settings.customEntries?.map(v=>v.key)})')));
   assert.equal(details.native,true,'Original Discord native modules missing');assert.equal(details.ownerUpdater,true,'Signed updater bridge missing');assert.ok(!details.plugins.includes('Mc5mrVoiceCards'));assert.ok(details.plugins.includes('PlatformSpoofer'));assert.ok(details.plugins.includes('ProdHallowStereo'));assert.ok(details.plugins.includes('UserAreaTweaks'));
   assert.ok(details.plugins.includes('Mc5mrVoiceHub'));
+  for(const name of Object.keys(descriptions)) assert.ok(details.plugins.includes(name),name);
   assert.equal(await page.evaluate('(()=>{const p=Vencord.Plugins.plugins.PlatformSpoofer;return !!p.patches?.length && !p.started && !VencordNative.settings.get().plugins.PlatformSpoofer?.enabled && !Vencord.Plugins.plugins.PlatformSpooferLocal;})()'),true);
   checkPluginCatalog(details.plugins);
   assert.equal(await page.evaluate("window.ArtocordNative.profileEnabled()"),false);

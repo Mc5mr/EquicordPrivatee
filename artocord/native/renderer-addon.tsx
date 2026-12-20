@@ -14,7 +14,10 @@ const __acRetiredPlugins=removeRetiredPlugins(__acPlugins);
 useNativeHistory(__acPlugins,true);
 __acPlugins.Mc5mrVoiceHub=voiceHub;
 ei.Mc5mrVoiceHub={folderName:'Mc5mrVoiceHub',userPlugin:true};
-Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze([...__acOriginalPlugins,"Mc5mrVoiceHub"].map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acRetiredPlugins)}),writable:false,configurable:false});
+import {suite} from "./suite/index.mjs";
+const __extras=suite(e1n);
+for(const plugin of __extras){if(__acPlugins[plugin.name])throw Error("Duplicate "+plugin.name);__acPlugins[plugin.name]=plugin;ei[plugin.name]={folderName:plugin.name,userPlugin:true};}
+Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze([...__acOriginalPlugins,"Mc5mrVoiceHub",...__extras.map(p=>p.name)].map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acRetiredPlugins)}),writable:false,configurable:false});
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
@@ -56,7 +59,7 @@ const __acTitles:any={idle:"جاهز للتحقق",checking:"جارٍ التحق
 function __acPanel(){
  if(!__acReady)return null;
  const React=__acReact,api=__acApi(),h=React.createElement;
- const [state,setState]=React.useState({state:"idle",currentVersion:"174.0.0"} as any);
+ const [state,setState]=React.useState({state:"idle",currentVersion:"175.0.0"} as any);
  const [companion,setCompanion]=React.useState({state:"idle",name:"kyvecord"} as any);
  const [host,setHost]=React.useState({available:false,version:""});
  const [message,setMessage]=React.useState("");
