@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { nativeCover, desktopStream } from "./share.mjs";
 import { dock } from "./dock.mjs";
 import { descriptions, ranges, sanitize, report } from "./model.mjs";
 import { keyboard, zoom, drag } from "./ui.mjs";
@@ -69,10 +70,14 @@ export function suite(host) {
                 : "");
     }
     function audio(action) {
-        const controls = host.Webpack.findByProps?.(
-            "toggleSelfMute",
-            "toggleSelfDeaf",
-        );
+        const controls =
+            common.MediaEngineActions?.toggleSelfMute &&
+            common.MediaEngineActions?.toggleSelfDeaf
+                ? common.MediaEngineActions
+                : host.Webpack.findByProps?.(
+                      "toggleSelfMute",
+                      "toggleSelfDeaf",
+                  );
         if (!controls) throw Error("التحكم غير متاح");
         if (action === "mute") controls.toggleSelfMute();
         else controls.toggleSelfDeaf();
@@ -103,6 +108,7 @@ export function suite(host) {
         const view = views.get(box);
         if (view?.preview) URL.revokeObjectURL(view.preview);
         clearInterval(view?.poll);
+        view?.cleanup?.();
         views.delete(box);
         box.replaceChildren();
     }
@@ -179,8 +185,7 @@ export function suite(host) {
         const token = ++serial;
         if (owner && owner !== account()) {
             engine?.stopLocal();
-            if (on("ShareCover"))
-                void window.ArtocordNative?.coverStage?.(null).catch(() => {});
+            if (on("ShareCover")) desktop.stop();
         }
         owner = account();
         for (const k of sessions.keys()) disconnect(k);
@@ -201,6 +206,19 @@ export function suite(host) {
                 }
             })
             .catch(() => {});
+    }
+    const desktop = nativeCover(
+        () =>
+            desktopStream(
+                common.MediaEngineStore ??
+                    host.Webpack.findStore?.("MediaEngineStore"),
+                account(),
+            ),
+        (bytes) => window.ArtocordNative.coverStage(bytes),
+        notice,
+    );
+    function covered() {
+        return desktop.covered || !!engine?.covered;
     }
     async function stage() {
         const id = owner;
@@ -228,53 +246,51 @@ export function suite(host) {
         if (id !== owner || !on("ShareCover")) return;
         if (!window.ArtocordNative?.coverStage)
             throw Error("تحتاج نسخة سطح المكتب");
-        await window.ArtocordNative.coverStage(bytes);
-        notice("شارك نافذة KyveCover بنفسك. لم يتم تغيير بثك الحالي.");
+        return bytes;
     }
     function coverButton(panel) {
-        const button = btn(
-            panel,
-            engine?.covered
+        const paint = () => {
+            button.textContent = covered()
                 ? "استعادة البث"
-                : engine?.sharing
-                  ? "عرض الصورة"
-                  : "فتح نافذة KyveCover",
-            () =>
-                engine?.sharing || engine?.covered
-                    ? photo(!!engine?.covered)
-                    : stage(),
-        );
+                : "عرض الصورة داخل الشير";
+        };
+        const button = btn(panel, "", () => photo(covered()));
         button.dataset.cover = "1";
+        paint();
         const view = views.get(panel);
-        if (view)
-            view.poll = setInterval(() => {
-                button.textContent = engine?.covered
-                    ? "استعادة البث"
-                    : engine?.sharing
-                      ? "عرض الصورة"
-                      : "فتح نافذة KyveCover";
-            }, 700);
+        if (view) view.poll = setInterval(paint, 500);
     }
-    function photo(restore = false) {
-        if (!on("ShareCover")) throw Error("فعّل ShareCover");
-        const id = owner;
-        return db
-            .get(key("image"))
-            .then((blob) => {
-                if (id !== owner || !engine) throw Error("تغيّر الحساب");
-                if (restore !== engine.covered) throw Error("تغيرت حالة الشير");
-                return engine.toggle(blob);
-            })
-            .then((visible) => {
-                for (const box of views.keys())
-                    for (const b of box.querySelectorAll("[data-cover]"))
-                        b.textContent = visible ? "استعادة البث" : "عرض الصورة";
-                notice(
-                    visible
-                        ? "تم تبديل مسار الفيديو، تحقق من المشاهد"
-                        : "عاد البث",
+    let switching = false;
+    async function photo(restore = false) {
+        if (!on("ShareCover") || !engine || switching) return;
+        if (restore !== covered()) throw Error("تغيرت حالة الشير");
+        switching = true;
+        try {
+            const id = owner;
+            let visible;
+            if (desktop.covered) visible = await desktop.toggle();
+            else if (engine.covered) visible = await engine.toggle();
+            else if (desktop.available) {
+                const bytes = await stage();
+                if (id !== owner || !on("ShareCover") || !bytes) return;
+                visible = await desktop.toggle(bytes);
+            } else if (engine.sharing) {
+                const blob = await db.get(key("image"));
+                if (id !== owner || !on("ShareCover") || !engine?.sharing)
+                    return;
+                visible = await engine.toggle(blob);
+            } else
+                throw Error(
+                    "لم أجد شيرًا صادرًا مدعومًا. ابدأ مشاركة شاشة أو نافذة ثم جرّب.",
                 );
-            });
+            notice(
+                visible
+                    ? "طُلب تبديل مصدر الشير. تأكد من الصورة عند المشاهد."
+                    : "طُلب استرجاع البث",
+            );
+        } finally {
+            switching = false;
+        }
     }
     function links(mode, panel) {
         const deck = mode === "KyveDeck";
@@ -283,10 +299,22 @@ export function suite(host) {
             "p",
             "نفس الشبكة · تبادل الأكواد بقناة خاصة مع جهاز موثوق فقط. تتضمن معلومات اتصال محلية وتنتهي الدعوة خلال ٣ دقائق.",
         );
+        if (deck)
+            add(
+                panel,
+                "p",
+                "افتح KyveDeck.html على الجوال، والصق الدعوة ثم أعد الرد هنا.",
+            );
         const code = add(panel, "textarea");
         code.placeholder = "دعوة أو رد";
         code.dir = "ltr";
-        const label = add(panel, "p", sessions.has(mode) ? "جلسة موجودة" : "");
+        const label = add(panel, "p", sessions.get(mode)?.status || "");
+        label.dataset.session = mode;
+        function send(payload) {
+            const p = sessions.get(mode);
+            if (!p) throw Error("أكمل الاقتران أولًا");
+            p.send(payload);
+        }
         const create = () => {
             disconnect(mode);
             let p;
@@ -311,7 +339,7 @@ export function suite(host) {
                             store?.isSelfDeaf?.() === false
                         )
                             audio("deaf");
-                        if (msg.action === "cover" && engine && !engine.covered)
+                        if (msg.action === "cover" && engine && !covered())
                             void photo().catch((e) => notice(e.message));
                         if (
                             on("EchoStudio") &&
@@ -336,12 +364,21 @@ export function suite(host) {
                     }
                 },
                 (s) => {
-                    label.textContent = s;
+                    if (sessions.get(mode) !== p) return;
+                    p.status = s;
+                    for (const box of views.keys()) {
+                        const text = box.querySelector(
+                            "[data-session=" + mode + "]",
+                        );
+                        if (text) text.textContent = s;
+                    }
                     notice(mode + " · " + s);
                     if (s === "مغلق" && sessions.get(mode) === p)
                         sessions.delete(mode);
                 },
             );
+            p.status = "بانتظار الاقتران";
+            label.textContent = p.status;
             sessions.set(mode, p);
             return p;
         };
@@ -361,9 +398,9 @@ export function suite(host) {
         });
         btn(panel, "قطع الاتصال", () => disconnect(mode));
         if (!deck) {
-            btn(panel, "👋", () => sessions.get(mode).send({ action: "wave" }));
+            btn(panel, "👋", () => send({ action: "wave" }));
             btn(panel, "إرسال إعدادات الصوت", () =>
-                sessions.get(mode).send({ action: "preset", values: config }),
+                send({ action: "preset", values: config }),
             );
         }
     }
@@ -387,8 +424,20 @@ export function suite(host) {
             }
             add(panel, "p", descriptions[name]);
             if (name === "QuickPanel" || name === "MiniCall") {
-                btn(panel, "المايك", () => audio("mute"));
-                btn(panel, "السماعة", () => audio("deaf"));
+                const mic = btn(panel, "", () => audio("mute")),
+                    deaf = btn(panel, "", () => audio("deaf"));
+                const store = common.MediaEngineStore;
+                const paint = () => {
+                    mic.textContent = store?.isSelfMute?.()
+                        ? "فتح المايك"
+                        : "كتم المايك";
+                    deaf.textContent = store?.isSelfDeaf?.()
+                        ? "فتح السماعة"
+                        : "كتم السماعة";
+                };
+                paint();
+                store?.addChangeListener?.(paint);
+                view.cleanup = () => store?.removeChangeListener?.(paint);
                 if (on("ShareCover")) coverButton(panel);
             }
             if (name === "PluginDoctor")
@@ -437,7 +486,7 @@ export function suite(host) {
                 add(
                     panel,
                     "p",
-                    "للبث المكتبي شارك نافذة KyveCover من ديسكورد. اضغط Space داخلها لاختيار نافذة، ثم Space أو Esc لإرجاع الصورة. لا تتحول المشاركة الجارية تلقائيًا. لا يُكتم الصوت.",
+                    "ابدأ الشير ثم بدّل الصورة من هنا. لا تصغّر نافذة الصورة. الصوت مستمر. تأكد من المشاهد قبل عرض محتوى خاص.",
                 );
                 coverButton(panel);
             }
@@ -456,34 +505,76 @@ export function suite(host) {
                 const sink = add(panel, "select");
                 sink.setAttribute("aria-label", "مخرج الصوت");
                 add(sink, "option", "معاينة بالسماعة • 8 ثوانٍ").value = "";
+                const audioKey = key("audioDevices");
+                let desired = { input: "default", output: "" },
+                    generation = 0;
+                try {
+                    desired =
+                        JSON.parse(localStorage.getItem(audioKey)) || desired;
+                } catch {}
+                function remember() {
+                    desired = { input: input.value, output: sink.value };
+                    try {
+                        localStorage.setItem(audioKey, JSON.stringify(desired));
+                    } catch {}
+                }
+                const selected = add(panel, "p");
                 async function devices() {
+                    const seq = ++generation;
                     const list =
                         await navigator.mediaDevices?.enumerateDevices();
-                    if (!list || !input.isConnected) return;
+                    if (
+                        !list ||
+                        !input.isConnected ||
+                        seq !== generation ||
+                        !engine
+                    )
+                        return;
+                    input.options.length = sink.options.length = 1;
                     for (const d of list) {
-                        if (
-                            !d.deviceId ||
-                            ["communications", "default"].includes(d.deviceId)
-                        )
-                            continue;
+                        if (!d.deviceId || d.deviceId === "default") continue;
                         const select =
-                            d.kind === "audioinput" && !engine?.virtual(d)
+                            d.kind === "audioinput"
                                 ? input
-                                : d.kind === "audiooutput" && engine?.virtual(d)
+                                : d.kind === "audiooutput" && engine.virtual(d)
                                   ? sink
                                   : null;
                         if (!select) continue;
-                        let o = [...select.options].find(
-                            (n) => n.value === d.deviceId,
+                        const o = add(
+                            select,
+                            "option",
+                            d.label || "مايك " + select.options.length,
                         );
-                        if (!o) {
-                            o = add(select, "option");
-                            o.value = d.deviceId;
-                        }
-                        o.textContent = d.label || "مايك " + o.index;
+                        o.value = d.deviceId;
+                        o.dir = "auto";
+                        o.title = o.textContent;
                     }
+                    for (const [el, id] of [
+                        [input, desired.input],
+                        [sink, desired.output],
+                    ]) {
+                        if ([...el.options].some((o) => o.value === id))
+                            el.value = id;
+                    }
+                    paint();
                 }
-                void devices().catch(() => {});
+                const refreshDevices = () =>
+                    devices().catch(() => notice("تعذّر قراءة أجهزة الصوت"));
+                input.onchange = () => {
+                    remember();
+                    paint();
+                };
+                navigator.mediaDevices?.addEventListener?.(
+                    "devicechange",
+                    refreshDevices,
+                );
+                view.cleanup = () =>
+                    navigator.mediaDevices?.removeEventListener?.(
+                        "devicechange",
+                        refreshDevices,
+                    );
+                void refreshDevices();
+                btn(panel, "تحديث الأجهزة", refreshDevices);
                 const run = btn(panel, "تجربة المايك", async () => {
                     if (engine?.local) {
                         engine.stopLocal();
@@ -504,6 +595,9 @@ export function suite(host) {
                 });
                 function paint() {
                     if (!engine) return;
+                    selected.textContent =
+                        input.selectedOptions[0]?.textContent || "";
+                    selected.dir = "auto";
                     status.textContent = engine.local
                         ? (engine.routed
                               ? "إرسال للكيبل من "
@@ -518,7 +612,10 @@ export function suite(host) {
                           ? "إرسال إلى الكيبل"
                           : "تجربة المايك";
                 }
-                sink.onchange = paint;
+                sink.onchange = () => {
+                    remember();
+                    paint();
+                };
                 paint();
                 view.poll = setInterval(paint, 500);
                 add(
@@ -551,7 +648,7 @@ export function suite(host) {
     }
     function init() {
         root = add(document.body, "div");
-        root.id = "kyve177";
+        root.id = "kyve178";
         const shadow = root.attachShadow({ mode: "open" });
         add(shadow, "style", theme);
         style = add(document.head, "style");
@@ -657,8 +754,7 @@ export function suite(host) {
     function stop(k) {
         if (!on(k)) return;
         disconnect(k);
-        if (k === "ShareCover")
-            void window.ArtocordNative?.coverStage?.(null).catch(() => {});
+        if (k === "ShareCover") desktop.stop();
         if (k === "KyveStudio" || k === "EchoStudio") engine?.stopLocal();
         active.get(k).abort();
         active.delete(k);

@@ -54,7 +54,7 @@ try{
     const canvas=document.createElement("canvas");canvas.width=80;canvas.height=45;
     const g=canvas.getContext("2d");g.fillStyle="teal";g.fillRect(0,0,80,45);
     const png=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
-    await window.ArtocordNative.coverStage(new Uint8Array(await png.arrayBuffer()));return true;
+    const source=await window.ArtocordNative.coverStage(new Uint8Array(await png.arrayBuffer()));if(!source?.startsWith("window:"))throw Error("Missing window capture ID");return true;
   })()`);
   const coverTarget=await wait(async()=>(await targets(port)).find(t=>t.url.includes("/cover/index.html")),15000);
   const coverPage=await connect(coverTarget);
@@ -68,7 +68,7 @@ try{
    if(plugins.some(p=>p.started||p.enabledByDefault))return false;
    try{
     for(const p of plugins)p.start();
-    const ui=document.getElementById("kyve177").shadowRoot;
+    const ui=document.getElementById("kyve178").shadowRoot;
     const buttons=plugins.filter(p=>p.headerBarButton);
     const valid=!!Vencord.Api.HeaderBar?.HeaderBarButton&&!!Vencord.Api.UserArea&&!ui.querySelector(".k")&&plugins.every(p=>typeof p.settingsAboutComponent==="function")&&buttons.length===4&&plugins.find(p=>p.name==="AvatarDock").userAreaButton;
     for(const p of buttons){
@@ -76,7 +76,7 @@ try{
      if(ui.querySelector("section").dataset.plugin!==p.name)return false;
     }
     for(const p of plugins.reverse())p.stop();
-    return !!valid&&!document.getElementById("kyve177");
+    return !!valid&&!document.getElementById("kyve178");
    }catch(e){return String(e.stack)}
   })()`);
   assert.equal(suiteOk,true);result.suiteLifecycle="15 start, individual menus and stop hooks on logged-out hosts";

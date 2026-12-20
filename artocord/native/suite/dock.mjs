@@ -121,7 +121,7 @@ export function dock(host, account, on, add, theme) {
     }
     function toggle() {
         if (opened) return close();
-        const found = scan();
+        scan();
         opened = new AbortController();
         const { signal } = opened;
         trigger.setAttribute("aria-expanded", "true");
@@ -137,7 +137,7 @@ export function dock(host, account, on, add, theme) {
         section{top:auto;right:auto;width:min(251px,calc(100vw - 16px));padding:8px;max-height:calc(100dvh - 80px)}
         strong{display:block;padding:5px 9px}p{font-size:12px;margin:0 9px 7px}
         button{display:flex;align-items:center;gap:10px;margin:1px 0;background:transparent;width:100%;font-size:14px;padding:8px 10px;text-align:start}
-        button[aria-pressed=true]{background:#7381ff22;color:#acb8ff}
+        button span:first-child{display:grid;place-items:center;width:19px}button[aria-pressed=true]{background:#7381ff22;color:#acb8ff}
         button:disabled{opacity:.48;cursor:default;background:none}
         svg{width:18px;height:18px;flex:none}small{margin-inline-start:auto;font-size:12px}
         `,
@@ -147,40 +147,108 @@ export function dock(host, account, on, add, theme) {
         list.setAttribute("aria-label", "أزرار الحساب");
         add(list, "strong", "أزرار الحساب");
 
-        for (const [id, title] of Object.entries(names)) {
-            const node = found.get(id);
+        const rows = [];
+        function entry(id, title, gear = false) {
             const row = add(list, "button");
-            const svg = node?.querySelector("svg");
-            if (svg) {
-                const copy = svg.cloneNode(true);
-                copy.setAttribute("aria-hidden", "true");
-                row.append(copy);
-            }
-            add(row, "span", title);
-            const target = action(node);
-            const disabled =
-                !target || target.matches(':disabled,[aria-disabled="true"]');
-            row.disabled = disabled;
-            row.title = id;
-            const state =
-                target?.getAttribute("aria-checked") ??
-                target?.getAttribute("aria-pressed");
-            if (disabled) add(row, "small", "غير مفعّل");
-            else if (state === "true" || state === "false") {
-                row.setAttribute("aria-pressed", state);
-                add(row, "small", state === "true" ? "مفعّل" : "متوقف");
-            }
+            row.title = gear ? "Voice Replay settings" : id;
+            const symbol = add(row, "span"),
+                label = add(row, "span", title),
+                hint = add(row, "small");
+            label.dir = "auto";
+            const get = (nodes) =>
+                gear
+                    ? nodes
+                          .get(id)
+                          ?.querySelector(".vc-vrb-panel-settings-button")
+                    : action(nodes.get(id));
+            let last;
+            rows.push((nodes) => {
+                const target = get(nodes);
+                const disabled =
+                    !target ||
+                    target.matches(':disabled,[aria-disabled="true"]');
+                const state =
+                    target?.getAttribute("aria-checked") ??
+                    target?.getAttribute("aria-pressed") ??
+                    target?.getAttribute("aria-expanded");
+                const stamp = [
+                    disabled,
+                    state,
+                    target?.className,
+                    target?.getAttribute("aria-label"),
+                ].join("|");
+                if (stamp === last) return;
+                last = stamp;
+                row.disabled = disabled;
+                const svg = target?.querySelector("svg");
+                symbol.replaceChildren();
+                if (svg) {
+                    const copy = svg.cloneNode(true);
+                    copy.setAttribute("aria-hidden", "true");
+                    symbol.append(copy);
+                } else symbol.textContent = gear ? "⚙" : "•";
+                if (state === "true" || state === "false")
+                    row.setAttribute("aria-pressed", state);
+                else row.removeAttribute("aria-pressed");
+                hint.textContent = disabled
+                    ? "غير مفعّل"
+                    : state === "true"
+                      ? "✓"
+                      : state === "false"
+                        ? "متوقف"
+                        : "";
+            });
             row.onclick = () => {
-                const current = action(scan().get(id));
-                close();
+                const target = get(scan());
                 if (
-                    !current?.isConnected ||
-                    current.matches(':disabled,[aria-disabled="true"]')
+                    !target?.isConnected ||
+                    target.matches(':disabled,[aria-disabled="true"]')
                 )
                     return;
-                current.click();
+                target.click();
+                requestAnimationFrame(refresh);
             };
+            if (!gear)
+                row.oncontextmenu = (e) => {
+                    e.preventDefault();
+                    get(scan())?.dispatchEvent(
+                        new MouseEvent("contextmenu", {
+                            bubbles: true,
+                            cancelable: true,
+                            button: 2,
+                            clientX: e.clientX,
+                            clientY: e.clientY,
+                        }),
+                    );
+                };
         }
+        for (const [id, title] of Object.entries(names)) {
+            entry(id, title);
+            if (id === "VoiceReplayBuffer")
+                entry(id, "إعدادات Replay Buffer", true);
+        }
+        function refresh() {
+            if (signal.aborted) return;
+            const nodes = scan();
+            for (const render of rows) render(nodes);
+            const expanded =
+                nodes
+                    .get("VoiceReplayBuffer")
+                    ?.getAttribute("aria-expanded") === "true";
+            list.style.zIndex = expanded ? "100" : "2147483000";
+            place();
+            if (expanded && innerWidth > 830)
+                list.style.left =
+                    Math.min(
+                        innerWidth - list.offsetWidth - 8,
+                        Math.max(445, trigger.getBoundingClientRect().right),
+                    ) + "px";
+        }
+        refresh();
+        const update = setInterval(refresh, 400);
+        signal.addEventListener("abort", () => clearInterval(update), {
+            once: true,
+        });
         function place() {
             const r = trigger.getBoundingClientRect();
             list.style.left =
@@ -201,7 +269,8 @@ export function dock(host, account, on, add, theme) {
             (e) => {
                 if (
                     !e.composedPath().includes(hostNode) &&
-                    !trigger.contains(e.target)
+                    !trigger.contains(e.target) &&
+                    !e.target.closest?.('[class*="vc-vrb-"]')
                 )
                     close();
             },

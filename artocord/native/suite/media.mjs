@@ -174,12 +174,10 @@ export function media(on, config, notice) {
                 ).find(
                     (d) => d.kind === "audiooutput" && d.deviceId === output,
                 );
-                if (
-                    !device ||
-                    !virtual(device) ||
-                    virtual({ label: source.label })
-                )
-                    throw Error("اختر مايك فعلي ومخرج كيبل افتراضي");
+                if (!device || !virtual(device) || isLoop(source, device))
+                    throw Error(
+                        "اختر مخرجًا افتراضيًا مختلفًا عن مصدر الإدخال لمنع رجوع الصوت",
+                    );
                 if (!ctx.setSinkId) throw Error("تحويل المخرج غير مدعوم");
                 await ctx.setSinkId(output);
                 if (local !== r) return;
@@ -204,9 +202,20 @@ export function media(on, config, notice) {
             throw err;
         }
     }
+    function isLoop(source, device) {
+        const group = source.getSettings?.().groupId;
+        if (group && group === device.groupId) return true;
+        const cable = (s) =>
+            s
+                .match(/(?:^|\b)(CABLE(?:-[A-Z])?) (?:input|output)/i)?.[1]
+                ?.toUpperCase();
+        return (
+            !!cable(source.label) && cable(source.label) === cable(device.label)
+        );
+    }
     function virtual(d) {
         return (
-            /CABLE (?:Input|Output)|VB-Audio|VoiceMeeter|Virtual Audio Cable/i.test(
+            /CABLE(?:-[A-Z])? (?:Input|Output)|VB-Audio|VoiceMeeter|Virtual Audio Cable/i.test(
                 d.label,
             ) && !["default", "communications"].includes(d.deviceId)
         );

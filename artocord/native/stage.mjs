@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { BrowserWindow, desktopCapturer, Menu } from "electron";
+import { BrowserWindow, ipcMain } from "electron";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -16,16 +16,16 @@ export async function showStage(folder, bytes, licensed) {
         Buffer.from(bytes.subarray(0, 8)).toString("hex") !== "89504e470d0a1a0a"
     )
         throw Error("Invalid PNG");
-    if (stage && !stage.isDestroyed()) {
-        stage.webContents.send("stage:photo", bytes);
-        stage.show();
-        stage.focus();
-        return;
-    }
+    if (stage && !stage.isDestroyed()) throw Error("Cover already active");
     const file = join(folder, "cover", "index.html");
     const win = (stage = new BrowserWindow({
-        width: 960,
-        height: 540,
+        frame: false,
+        skipTaskbar: true,
+        resizable: false,
+        minimizable: false,
+        closable: false,
+        width: 640,
+        height: 360,
         useContentSize: true,
         show: false,
         autoHideMenuBar: true,
@@ -39,70 +39,39 @@ export async function showStage(folder, bytes, licensed) {
             backgroundThrottling: false,
         },
     }));
-    const wc = win.webContents,
-        session = wc.session;
+    const wc = win.webContents;
     win.removeMenu();
     wc.setWindowOpenHandler(() => ({ action: "deny" }));
     wc.on("will-navigate", (e) => e.preventDefault());
     win.once("closed", () => {
         if (stage === win) stage = null;
-        session.setDisplayMediaRequestHandler(null);
-    });
-    session.setDisplayMediaRequestHandler(async (req, done) => {
-        let answered = false;
-        function finish(result) {
-            if (!answered) {
-                answered = true;
-                done(result);
-            }
-        }
-        const allowed = () =>
-            !win.isDestroyed() &&
-            licensed() &&
-            req.frame === wc.mainFrame &&
-            wc.getURL() === pathToFileURL(file).href;
-        try {
-            if (
-                !allowed() ||
-                !req.userGesture ||
-                !req.videoRequested ||
-                req.audioRequested
-            )
-                return finish({});
-            const sources = await desktopCapturer.getSources({
-                types: ["window"],
-                thumbnailSize: { width: 0, height: 0 },
-            });
-            if (!allowed()) return finish({});
-            const choices = sources
-                .filter(
-                    (s) =>
-                        s.id !== win.getMediaSourceId() &&
-                        !s.name.startsWith("KyveCover"),
-                )
-                .map((s) => ({
-                    label: s.name.replaceAll("&", "&&").slice(0, 100),
-                    click: () => finish(allowed() ? { video: s } : {}),
-                }));
-            Menu.buildFromTemplate([
-                { label: "اختر نافذة لعرضها للمشاهدين", enabled: false },
-                { type: "separator" },
-                ...choices,
-                { label: "إلغاء", click: () => finish({}) },
-            ]).popup({
-                window: win,
-                callback: () => setTimeout(() => finish({}), 100),
-            });
-        } catch {
-            finish({});
-        }
     });
     try {
         await win.loadFile(file);
-        wc.send("stage:photo", bytes);
-        win.show();
-    } catch (err) {
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => end(false), 8000);
+            function end(ok) {
+                clearTimeout(timeout);
+                ipcMain.removeListener("stage:ready", ready);
+                if (ok) resolve();
+                else reject(Error("Image load failed"));
+            }
+            function ready(e, ok) {
+                if (
+                    e.sender === wc &&
+                    e.senderFrame === wc.mainFrame &&
+                    wc.getURL() === pathToFileURL(file).href
+                )
+                    end(ok === true);
+            }
+            ipcMain.on("stage:ready", ready);
+            wc.send("stage:photo", bytes);
+        });
+        if (!licensed()) throw Error("Session expired");
+        win.showInactive();
+        return win.getMediaSourceId();
+    } catch (e) {
         if (!win.isDestroyed()) win.destroy();
-        throw err;
+        throw e;
     }
 }
