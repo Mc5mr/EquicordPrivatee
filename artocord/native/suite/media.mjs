@@ -123,6 +123,7 @@ export function media(on, config, notice) {
             r.output = dest.stream.getAudioTracks()[0];
             await ctx.resume();
             if (
+                !r.output ||
                 ctx.state !== "running" ||
                 live.get(r.sender) !== r ||
                 r.sender.track !== r.source
@@ -136,8 +137,10 @@ export function media(on, config, notice) {
     }
     async function restore(r) {
         if (!r.output) return;
-        if (r.sender.track === r.output) await replace.call(r.sender, r.source);
-        r.output.stop();
+        const output = r.output;
+        if (r.sender.track === output) await replace.call(r.sender, r.source);
+        if (output !== r.output) return;
+        output.stop();
         r.output = null;
         r.ctx?.close();
         r.ctx = null;

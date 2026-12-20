@@ -54,6 +54,10 @@ export function peer(mode, receive, status) {
                     }
                 };
             });
+        if (!/^a=candidate:/m.test(pc.localDescription.sdp)) {
+            stop();
+            throw Error("لا يوجد عنوان اقتران محلي متاح على هذه الشبكة");
+        }
         return btoa(JSON.stringify(pc.localDescription));
     }
     async function remote(code, type) {

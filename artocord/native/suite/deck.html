@@ -59,9 +59,13 @@
                 code.value = await p.answer(code.value);
                 code.select();
                 show("انسخ الرد");
-            } catch {
+            } catch (error) {
                 p.stop();
-                show("تحقق من الدعوة");
+                show(
+                    error.message.includes("اقتران محلي")
+                        ? error.message
+                        : "تحقق من الدعوة",
+                );
             }
         };
         document.querySelector("#end").onclick = () => p?.stop();

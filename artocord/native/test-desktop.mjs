@@ -50,6 +50,22 @@ try{
   const state=await page.evaluate('window.ArtocordNative.updateState()');assert.equal(state.currentVersion,pins.version);assert.equal(state.channel,channel);
   const legacy=await page.evaluate('VencordNative.pluginHelpers.Mc5mrUpdates.check(true)');assert.equal(legacy.version,pins.version);assert.ok(legacy.message.includes('Updater'));assert.ok(!fs.existsSync(core+'.pending'),'Legacy unsigned updater downloaded a replacement core');
   await wait(()=>page.evaluate('!!document.querySelector("input[type=password]")'),90000).catch(async error=>{console.error('NATIVE_LOGIN_PAGE',await page.evaluate('document.body.innerText.slice(0,1500)'));throw error;});
+  const suiteNames=Object.keys(descriptions);
+  const suiteOk=await page.evaluate(`(()=>{
+   const plugins=${JSON.stringify(suiteNames)}.map(name=>Vencord.Plugins.plugins[name]);
+   if(plugins.some(p=>p.started||p.enabledByDefault))return false;
+   try{
+    for(const p of plugins)p.start();
+    const ui=document.getElementById("kyve175").shadowRoot;
+    ui.querySelector(".k").click();
+    return Promise.resolve().then(()=>{
+     const count=ui.querySelectorAll("h3").length;
+     for(const p of plugins.reverse())p.stop();
+     return count===plugins.length&&!document.getElementById("kyve175");
+    });
+   }catch(e){return String(e.stack)}
+  })()`);
+  assert.equal(suiteOk,true);result.suiteLifecycle="14 start, panel and stop hooks on logged-out hosts";
   // Logged-out fixtures do not reach the authenticated WebpackReady barrier.
   // Invoke only these real registration hooks to inspect their Settings entries.
   await page.evaluate('Vencord.Plugins.plugins.Mc5mrUpdates.start();Vencord.Plugins.plugins.ProdHallowStereo.start();true');result.settingsHookInvocation='explicit in logged-out native fixture';result.authenticatedVoiceCall='not performed';

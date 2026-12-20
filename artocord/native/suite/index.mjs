@@ -24,7 +24,7 @@ export function suite(host) {
         preview,
         noticeText = "",
         echoSaved = 20;
-    const account = () => common.UserStore?.getCurrentUser()?.id || "guest";
+    const account = () => common.UserStore?.getCurrentUser?.()?.id || "guest";
     const key = (k) => "kyve175." + owner + "." + k;
     const save = () =>
         db
@@ -127,22 +127,33 @@ export function suite(host) {
             })
             .catch(() => {});
     }
-    function photo() {
+    function coverButton() {
+        const button = btn(
+            panel,
+            engine?.covered ? "استعادة البث" : "عرض الصورة",
+            () => photo(!!engine?.covered),
+        );
+        button.dataset.cover = "1";
+    }
+    function photo(restore = false) {
         if (!on("ShareCover")) throw Error("فعّل ShareCover");
         const id = owner;
         return db
             .get(key("image"))
             .then((blob) => {
                 if (id !== owner || !engine) throw Error("تغيّر الحساب");
+                if (restore !== engine.covered) throw Error("تغيرت حالة الشير");
                 return engine.toggle(blob);
             })
-            .then((visible) =>
+            .then((visible) => {
+                for (const b of panel.querySelectorAll("[data-cover]"))
+                    b.textContent = visible ? "استعادة البث" : "عرض الصورة";
                 notice(
                     visible
                         ? "تم تبديل مسار الفيديو، تحقق من المشاهد"
                         : "عاد البث",
-                ),
-            );
+                );
+            });
     }
     function links(mode) {
         const deck = mode === "KyveDeck";
@@ -252,7 +263,7 @@ export function suite(host) {
             if (name === "QuickPanel" || name === "MiniCall") {
                 btn(panel, "المايك", () => audio("mute"));
                 btn(panel, "السماعة", () => audio("deaf"));
-                if (on("ShareCover")) btn(panel, "تبديل الغلاف", photo);
+                if (on("ShareCover")) coverButton();
             }
             if (name === "PluginDoctor")
                 btn(panel, "افحص الآن", () => {
@@ -297,11 +308,7 @@ export function suite(host) {
                     "p",
                     "لا يخفي الصوت. تأكد من المشاهد. تعطيل الإضافة يعيد الصورة الحية.",
                 );
-                btn(
-                    panel,
-                    engine?.covered ? "استعادة البث" : "عرض الصورة",
-                    photo,
-                );
+                coverButton();
             }
             const controls =
                 {
