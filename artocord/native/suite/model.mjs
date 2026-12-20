@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export const descriptions = {
+    KyveThemes: "Theme editor",
+    SharePainter: "Draw over your shared screen",
+    KyveSoundLab: "Reorder microphone effects",
+    KyveStage: "Voice room in 3D",
+    KyveAchievements: "Local achievement badges",
+    FakeGroup: "Local group simulation",
+    FakeTyping: "Local typing simulation",
+    FakeVoiceRoom: "Local voice room simulation",
+
     AvatarDock: "اضغط صورة حسابك لتنفيذ أوامر الإضافات المفعلة مباشرة.",
     KeyboardFix:
-        "حوّل النص المحدد بين لوحة العربية 101 والإنجليزية باستخدام Alt+Shift+K.",
+        "حوّل التحديد أو مسودة السطر الواحد بين العربية والإنجليزية باستخدام Ctrl+Shift+F8 أو Alt+Shift+K.",
     KyveStudio:
         "تحكم بترددات المايك والضغط في مسارات WebRTC المدعومة. فعّل قبل الاتصال.",
     EchoStudio: "اضبط صدى مايكك. فعّل قبل الاتصال لمسار WebRTC.",
@@ -47,6 +56,8 @@ export const ranges = {
     feedback: [0, 70, 22],
     glass: [0, 16, 6],
     motion: [60, 280, 140],
+    vocal: [-9, 9, 0],
+    bassHz: [60, 260, 170],
 };
 export function sanitize(raw = {}) {
     return Object.fromEntries(
@@ -58,26 +69,41 @@ export function sanitize(raw = {}) {
         ]),
     );
 }
-export function report(plugins, enabled) {
+export function report(plugins, enabled, display = (id) => id) {
     const issues = [];
     for (const [name, p] of Object.entries(plugins)) {
         if (!enabled[name]?.enabled) continue;
         if (p.started === false)
-            issues.push(name + " — غير مشغّل، قد يحتاج إعادة تشغيل");
+            issues.push(display(name) + " — ما اشتغل، جرّب تعيد التشغيل");
         for (const dep of p.dependencies || [])
             if (
                 !plugins[dep] ||
                 (!enabled[dep]?.enabled && !plugins[dep]?.required)
             )
-                issues.push(name + " ← " + dep);
+                issues.push(display(name) + " ← " + display(dep));
     }
     for (const group of [
         ["ShareCover", "Mc5mrShareFreeze"],
         ["KyveStudio", "BetterMicrophone"],
         ["EchoStudio", "ProdHallowStereo"],
         ["SmoothAnimations", "NoAnimations"],
+        ["SmoothAnimations", "DisableAnimations"],
+        ["SmoothAnimations", "Mc5mrDisableAnimations"],
     ])
         if (group.every((k) => enabled[k]?.enabled))
-            issues.push("تداخل محتمل · " + group.join(" + "));
+            issues.push("تداخل محتمل · " + group.map(display).join(" + "));
     return issues;
+}
+
+export function cableInput(label, devices) {
+    const cable = label?.match(/\b(CABLE(?:-[A-Z])?) Input\b/i)?.[1];
+    if (!cable) return;
+    const pattern = new RegExp("\\b" + cable + " Output\\b", "i");
+    const matches = Object.values(devices ?? {}).filter(
+        (d) =>
+            d?.id &&
+            !["default", "communications"].includes(d.id) &&
+            pattern.test(d.name),
+    );
+    if (matches.length === 1) return matches[0];
 }

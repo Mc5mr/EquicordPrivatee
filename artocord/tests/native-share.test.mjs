@@ -87,3 +87,12 @@ test("a rejected native change leaves the control idle", async () => {
     assert.equal(api.covered, false);
     assert.equal(photos.at(-1), null);
 });
+
+test("a share can wait for a sender and then use a connection map", () => {
+    const { store, c } = fixture();
+    const connections = new Map();
+    store.getMediaEngine = () => ({ connections });
+    assert.equal(desktopStream(store, "u"), null);
+    connections.set("stream", c);
+    assert.equal(desktopStream(store, "u").conn, c.conn);
+});

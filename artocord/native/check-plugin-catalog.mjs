@@ -6,6 +6,6 @@ export function checkPluginCatalog(names) {
     assert.ok(Array.isArray(names));
     assert.deepEqual(names.filter(isRetiredPlugin),[],'Retired plugin present');
     assert.equal(new Set(names).size,names.length,'Duplicate plugin');
-    assert.equal(names.length,766,'Unexpected number of plugins for the pinned core');
+    assert.equal(names.length,774,'Unexpected number of plugins for the pinned core');
     return names.length;
 }

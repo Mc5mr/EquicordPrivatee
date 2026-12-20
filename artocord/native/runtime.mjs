@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+import {installPainter} from "./painter.mjs";
+import {screen} from "electron";
 import {showStage} from "./stage.mjs";
 import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor, dialog } from 'electron';
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
@@ -19,7 +21,7 @@ import {downloadOptionalAudio} from './optional-audio.mjs';
 import {stageVoice,voiceStatus} from './voice-install.mjs';
 import {startupUpdate,activeHost} from './startup-update.mjs';
 import {samplePlugins}from './allocation-report.mjs';
-import {memorySnapshot}from './memory.mjs';
+import {usage,memorySnapshot}from './memory.mjs';
 import { discoverService } from '../common/service-discovery.mjs';
 
 const NATIVE=globalThis.__ARTOCORD_NATIVE;if(!NATIVE?.channel||!NATIVE?.licenseDirectory)throw Error('Missing native application configuration');
@@ -134,6 +136,7 @@ export async function startArtocord(options) {
         try{event.returnValue=desktopGuard(event)?profiles().snapshot():null;}
         catch{event.returnValue={error:true};}
     });
+    installPainter({ipcMain,BrowserWindow,screen},desktopGuard);
     handler('cover-stage',desktopGuard,bytes=>showStage(STATIC,bytes,isLicensed));
     handler('profile-save',desktopGuard,(token,plugins)=>profiles().save(token,plugins));
     handler('profile-enabled',desktopGuard,()=>profiles().enabled());
@@ -156,6 +159,7 @@ export async function startArtocord(options) {
             return answer.response===0&&desktopGuard(event);
         });}catch(error){console.warn('kyvecord sampling unavailable:',error.name);return {error:true};}
     });
+    handler('usage',desktopGuard,()=>usage(()=>app.getAppMetrics()));
     handler('memory',desktopGuard,()=>memorySnapshot(app.getAppMetrics()));
     let inventory;
     handler('voice-inventory',desktopGuard,()=>{

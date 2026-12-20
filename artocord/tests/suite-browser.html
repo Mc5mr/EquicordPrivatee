@@ -1,0 +1,105 @@
+<!doctype html><meta charset="utf-8">
+<div class="vc-plugins-grid"></div>
+<div class="vc-plugins-ui-elements"><input placeholder="Search for a plugin..."></div>
+<div id="message-content-1">Settings</div>
+<div class="vc-plugins-settings"><div contenteditable="true">Settings</div></div>
+<div class="mv-top">Friends in Voice</div>
+<script type="module">
+import {suite} from "../native/suite/index.mjs";
+import {names} from "../native/suite/names.mjs";
+const assert = (x,msg)=>{if (!x) throw Error(msg)};
+const tick = ()=> new Promise(resolve=>setTimeout(resolve,10));
+const plugins = {};
+let node;
+const host={Plugins:{plugins},Webpack:{Common:{React:{
+ useRef:()=>({current:node}),useLayoutEffect:f=>f(),createElement:()=>null
+}}},Api:{DataStore:{get:async()=>null,set:async()=>{}}}};
+const items=suite(host);
+for (const p of items) plugins[p.name]=p;
+const grid=document.querySelector(".vc-plugins-grid");
+for (const name of Object.keys(names)) {
+ const plugin=plugins[name]??={name};
+ const row=document.createElement("div");
+ row.className="vc-addon-title";
+ row.textContent=name;
+ grid.append(row);
+}
+const plus=plugins.ArabicPlus;
+const input=document.querySelector("input");
+const original=["mic"];
+plugins.KyveStudio.searchTerms=original;
+const validate=active=>{
+ for (const [i,id] of Object.keys(names).entries()) {
+   assert(grid.children[i].textContent===(active?names[id]:id),id);
+   assert(plugins[id].name===id,"identifier");
+   assert(!!plugins[id].searchTerms?.includes(names[id])===active,"search "+id);
+ }
+ assert(document.querySelector("[contenteditable]").innerText==="Settings","draft");
+ assert(document.querySelector("#message-content-1").textContent==="Settings","message");
+ assert(input.placeholder===(active?"وش الإضافة اللي تدور عليها؟":"Search for a plugin..."),"placeholder");
+};
+validate(false);
+for (let i=0;i<2;i++) {
+ plus.start();await tick();validate(true);
+ const fresh=document.createElement("div");
+ fresh.className="vc-plugin-modal-header";fresh.innerHTML="<h1>KeyboardFix</h1>";
+ document.body.append(fresh);await tick();
+ assert(fresh.innerText.trim()==="تصحيح الكيبورد","new modal");
+ fresh.firstChild.textContent="MiniCall";await tick();
+ assert(fresh.innerText.trim()==="المكالمة المصغّرة","re-render");
+ plus.stop();await tick();validate(false);
+ assert(fresh.innerText.trim()==="MiniCall","restore");
+ assert(plugins.KyveStudio.searchTerms===original,"original terms");
+ fresh.remove();
+}
+for (const p of items) {
+ p.start();node=document.body.appendChild(document.createElement("div"));
+ p.settingsAboutComponent();
+ assert(node.shadowRoot.querySelector("article").textContent,p.name);
+}
+await tick();
+for (const p of [...items].reverse()) p.stop();
+await tick();
+validate(false);
+assert(!document.querySelector("#kyve178"),"cleanup");
+let resolveLoad,saved;
+host.Api.DataStore.get=()=>new Promise(r=>resolveLoad=r);
+host.Api.DataStore.set=async(k,v)=>{saved=v};
+plugins.KyveGlass.start();
+node=document.body.appendChild(document.createElement("div"));
+plugins.KyveGlass.settingsAboutComponent();
+const range=node.shadowRoot.querySelector("input");
+range.value="11";range.oninput();range.onchange();
+assert(!saved,"don't save defaults before loading");
+resolveLoad({glass:2,bass:8});await tick();
+assert(saved.glass===11 && saved.bass===8,"merge concurrent changes");
+plugins.KyveGlass.stop();
+host.Api.DataStore.get=async()=>null;
+const ctx=new AudioContext();
+const stream=ctx.createMediaStreamDestination().stream;
+const track=stream.getAudioTracks()[0];
+const gum=navigator.mediaDevices.getUserMedia;
+const list=navigator.mediaDevices.enumerateDevices;
+navigator.mediaDevices.getUserMedia=async()=>stream;
+navigator.mediaDevices.enumerateDevices=async()=>[{kind:"audiooutput",deviceId:"test",label:"CABLE-D Input"}];
+const originalSink=AudioContext.prototype.setSinkId;
+AudioContext.prototype.setSinkId=async()=>{};
+plugins.KyveStudio.start();
+plugins.EchoStudio.start();
+node=document.body.appendChild(document.createElement("div"));
+plugins.KyveStudio.settingsAboutComponent();await tick();
+const select=node.shadowRoot.querySelectorAll("select")[1];
+select.value="test";select.onchange();
+node.shadowRoot.querySelectorAll("button")[1].click();
+await new Promise(r=>setTimeout(r,250));
+assert(node.shadowRoot.textContent.includes("إيقاف الصوت المحلي"),"local route active");
+plugins.EchoStudio.stop();
+assert(track.readyState==="live","remaining effect keeps route");
+plugins.KyveStudio.stop();
+assert(track.readyState==="ended","last effect releases mic");
+navigator.mediaDevices.getUserMedia=gum;
+navigator.mediaDevices.enumerateDevices=list;
+AudioContext.prototype.setSinkId=originalSink;
+await ctx.close();
+document.title="passed";
+</script>

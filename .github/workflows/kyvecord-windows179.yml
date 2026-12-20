@@ -1,0 +1,205 @@
+name: Kyvecord Windows 179 validation
+on:
+  push:
+    branches: [release/kyvecord-179]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-distribution-179
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            artocord
+            plugins
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install build tools
+        run: npm install --prefix native-tools --no-audit --no-fund --ignore-scripts @electron/asar@4.2.0 esbuild@0.28.2 typescript@6.0.3 electron@45.6.1 electron-builder@26.18.0 puppeteer-core@24.37.2 react@19.2.3 react-dom@19.2.3
+      - name: Verify licensing, channels, signatures and archive boundaries
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Build windowless native update helper
+        shell: powershell
+        run: ./artocord/native/build-update-helper.ps1
+      - name: Verify updater helper can outlive its parent and start the installer
+        run: node artocord/native/test-update-handoff.mjs
+      - name: Prepare verified original 158 native core
+        run: node artocord/native/build-core.mjs
+      - name: Exercise Friends in Voice on a synthetic home screen
+        shell: pwsh
+        run: |
+          $env:VOICE_UI_DEPS=(Resolve-Path native-tools).Path
+          node artocord/native/test-voice-home.mjs
+      - name: Boot both official native hosts and activate with shared device proof
+        run: node artocord/native/test-desktop.mjs
+      - name: Build and verify both branded Windows installers
+        run: node artocord/native/package.mjs
+      - name: Verify packaged activation, sandbox and updater
+        run: node artocord/native/test-launchers.mjs
+      - name: Verify independent installer registration and repair
+        shell: pwsh
+        run: ./artocord/native/test-installers.ps1
+
+      - name: Collect verified packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content artocord/native/runtime-pins.json -Raw | ConvertFrom-Json).version
+          if ($version -ne '179.0.0') {throw 'Unexpected version'}
+          New-Item -ItemType Directory -Path verified | Out-Null
+          foreach ($slot in @('Main','Second')) {
+            $prefix = if ($slot -eq 'Main') {'artocord-Setup-'} else {'artocord-Second-Setup-'}
+            $report = if ($slot -eq 'Main') {'artocord-verification.json'} else {'artocord-second-verification.json'}
+            $meta = Get-Content "native-release/$report" -Raw | ConvertFrom-Json
+            $src = "native-release/$prefix$version.exe"
+            if ($meta.voiceOffer -ne 'optional' -or $meta.version -ne $version -or $meta.sha256 -ne (Get-FileHash $src).Hash) {throw 'Unverified installer'}
+            Copy-Item $src "verified/KyveCord-$slot-$version.exe"
+          }
+          Get-ChildItem verified/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content verified/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/checkout@v4
+        with:
+          repository: Mc5mr/EquicordPrivatee
+          ref: 594a54fbc93167a29615c65f2e2918365fe1eeee
+          path: original-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.exe
+            !*.asar
+            !*.wasm
+            !*.zip
+            !/release-v*-parts/
+            !/release-staging/
+            !/release-v84/
+            !/release-v88/
+          persist-credentials: false
+      - name: Package original sources, build recipes and updated application code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory native-source -Force | Out-Null
+          git -C original-source archive --format=zip --output=../native-source/original158-source.zip HEAD -- . ':!*.exe' ':!*.asar' ':!*.wasm' ':!*.zip' ':!release-v*-parts/**' ':!release-staging/**' ':!release-v84/**' ':!release-v88/**'
+          if($LASTEXITCODE -ne 0){throw 'Could not package original source snapshot'}
+          Copy-Item artocord native-source/artocord -Recurse
+          Copy-Item native-build/original-core/LICENSE native-source/LICENSE
+          Copy-Item native-build/original-core/THIRD_PARTY_PLUGINS.md native-source/THIRD_PARTY_PLUGINS.md
+          'KyveCord 179.0.0, based on 29984d6. The installed app excludes StereoHub and the PURIFY payload. See the Windows 179 validation workflow for build dependencies and tests.' | Set-Content native-source/README.txt
+          Compress-Archive -Path native-source/* -DestinationPath native-release/artocord-corresponding-source-179.zip -CompressionLevel Optimal
+          Get-ChildItem native-release/*.exe | ForEach-Object { Write-Output ("VERIFIED_FILE "+$_.Name+" "+$_.Length+" "+(Get-FileHash $_.FullName).Hash) }
+      - name: Seal verified binaries for the maintainer
+        env:
+          KYVE_DELIVERY_PUBLIC: "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAm6nfduln4Ix4ACzEIE2Y\nwLXVG+DmaFl5jwlxGSw5iJvtOHf+ANtV12tj60e6dtmfw71TrQkuzwJQzlgMXR73\nBFeikFtTFfeEK7+O8ZqiaRALw5T5r4zNVzsLR6o7jw9TNknqf7Fz2GE08IQLxkyr\nag3P+2qFeY+AaJ/pBqr9C9ZRmhQrWP/QAf9eg5X191oSIVDAy61f7wrCgV7nWCdR\njyqq9VCSynLmwRYC9UfEvJSiWYdtmzUmMP3juSear2WKAwhVZEI/eq0jFroXtTwV\nCULEvMeLEwFj4yN855q9v9VONvenMkgDVAK+VXKznE2DwY1OuRtqzJNDrxuE5JT0\ntglFDKyQMOfDcIN5d4krEvScOLD4w8sDuY5Q/eFsG3EWvweacwBnXILSOaIFnB6b\nhcVJEUn0rJhSJPsUdncfFsIw9xGar6Hs6pWpL3CmC8JCLo91aBC+6jAHPWUVWIwt\nHtf3pF6njIX7vjuUN6umzkLZGPvH+TfsRghrIkX33nQPAgMBAAE=\n-----END PUBLIC KEY-----\n"
+        run: node artocord/native/ci-seal.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-0
+          path: delivery/chunk-0.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-1
+          path: delivery/chunk-1.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-2
+          path: delivery/chunk-2.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-3
+          path: delivery/chunk-3.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-4
+          path: delivery/chunk-4.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-5
+          path: delivery/chunk-5.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-6
+          path: delivery/chunk-6.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-7
+          path: delivery/chunk-7.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-8
+          path: delivery/chunk-8.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-9
+          path: delivery/chunk-9.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-10
+          path: delivery/chunk-10.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-11
+          path: delivery/chunk-11.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-12
+          path: delivery/chunk-12.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintainer-179-13
+          path: delivery/chunk-13.bin
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1

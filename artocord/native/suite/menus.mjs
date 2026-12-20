@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export const shortcuts = {
+    SharePainter: ["ارسم على الشير", "M4 16 16 4l4 4L8 20H4zM13 7l4 4"],
+    KyveStage: [
+        "جلسة الفويس",
+        "M3 6l9-4 9 4v12l-9 4-9-4zM3 6l9 5 9-5M12 11v11",
+    ],
+    KyveSoundLab: ["استوديو الفلاتر", "M3 12h3M8 5v14M12 2v20M16 6v12M19 12h3"],
     QuickPanel: ["تحكم المكالمة", "M4 8h16M4 16h16M9 5v6M15 13v6"],
     EchoStudio: ["الصدى", "M3 10v4M7 6v12M12 3v18M17 6v12M21 10v4"],
     KyveStudio: [
@@ -12,6 +18,8 @@ export const shortcuts = {
     ],
 };
 export const units = {
+    vocal: ["وضوح الفوكال", "dB"],
+    bassHz: ["تردد البيس", "Hz"],
     bass: ["الجهير", "dB"],
     mid: ["الترددات المتوسطة", "dB"],
     treble: ["الترددات العالية", "dB"],
@@ -22,10 +30,10 @@ export const units = {
     glass: ["ضبابية الخلفية", "px"],
     motion: ["مدة الحركة", "ms"],
 };
-export function header(name, common, api, open) {
+export function header(name, common, api, open, titleFor) {
     const shortcut = shortcuts[name];
     if (!shortcut) return;
-    const [title, path] = shortcut;
+    const [original, path] = shortcut;
     const icon = ({ width = 20, height = 20, className } = {}) =>
         common.React.createElement(
             "svg",
@@ -46,6 +54,7 @@ export function header(name, common, api, open) {
     return {
         icon,
         render: () => {
+            const title = titleFor && ["SharePainter","KyveStage","KyveSoundLab"].includes(name) ? titleFor(name) : original;
             const h = common.React.createElement;
             const onClick = (e) => open(name, e?.currentTarget);
             return api.HeaderBar?.HeaderBarButton
@@ -93,7 +102,7 @@ label{margin:14px 0 3px;font-weight:500}
 bdi{font:600 13px system-ui;color:#b5bdff;font-variant-numeric:tabular-nums}
 select{direction:ltr;text-align:left;text-overflow:ellipsis;font:inherit;color:inherit;background:#24262f;border:1px solid #ffffff25;border-radius:7px;width:100%;padding:7px;margin:3px 0}
 input,textarea,img{display:block;width:100%;max-width:100%;margin:0;accent-color:var(--brand-500,#7886ff)}
-input[type=range]{cursor:pointer;height:20px}textarea{resize:vertical;background:#0003;border:1px solid #ffffff23;border-radius:8px;padding:10px}
+input[type=checkbox]{width:auto}input[type=color]{width:74px;height:32px}input:not([type]),input[type=number]{background:#10131d;border:1px solid #ffffff30;padding:8px;border-radius:8px;max-width:72%;margin:6px 0}input[type=range]{cursor:pointer;height:20px}textarea{resize:vertical;background:#0003;border:1px solid #ffffff23;border-radius:8px;padding:10px}
 img{max-height:140px;object-fit:contain;border-radius:8px}
 [data-cover]{background:#4752c4;color:white}
 .island{top:34px;left:50%;transform:translateX(-50%);padding:5px 16px;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -102,36 +102,79 @@ export function media(on, config, notice) {
                 bind(this, track);
             },
     );
+    const defaultOrder = [
+        "bass",
+        "mid",
+        "vocal",
+        "treble",
+        "compressor",
+        "echo",
+    ];
     function adjust(r) {
-        const studio = on("KyveStudio"),
-            echo = on("EchoStudio");
+        const lab = on("KyveSoundLab"),
+            studio = on("KyveStudio") || lab,
+            echo = on("EchoStudio") || (lab && config.labEcho);
+        const order = (lab && config.order) || defaultOrder;
+        // Skip neutral filters, compressor look-ahead and silent echo paths.
+        // Keep the existing connections when only the gain changes.
+        const route = order
+            .filter((k) =>
+                k === "echo"
+                    ? echo && config.echo
+                    : studio && config[k === "compressor" ? "compression" : k],
+            )
+            .join(",");
+        if (r.order !== route) {
+            for (const node of [
+                r.input,
+                r.bass,
+                r.vocal,
+                r.mid,
+                r.treble,
+                r.compressor,
+                r.mix,
+            ])
+                node.disconnect();
+            let tail = r.input;
+            for (const key of route ? route.split(",") : []) {
+                if (key === "echo") {
+                    tail.connect(r.delay);
+                    tail = tail.connect(r.mix);
+                } else tail = tail.connect(r[key]);
+            }
+            tail.connect(r.dest);
+            r.order = route;
+        }
+        r.bass.frequency.value = config.bassHz ?? 170;
+        r.vocal.gain.value = studio ? (config.vocal ?? 0) : 0;
         for (const k of ["bass", "mid", "treble"])
             r[k].gain.value = studio ? config[k] : 0;
         r.compressor.threshold.value = studio ? -config.compression : 0;
         r.compressor.ratio.value = studio && config.compression ? 3 : 1;
         r.delay.delayTime.value = config.delay / 1000;
         r.wet.gain.value = echo ? config.echo / 100 : 0;
-        r.feedback.gain.value = echo ? config.feedback / 100 : 0;
+        r.feedback.gain.value = echo && config.echo ? config.feedback / 100 : 0;
     }
     function graph(r, ctx, dest) {
-        let node = ctx.createMediaStreamSource(new MediaStream([r.source]));
+        r.dest = dest;
+        r.input = ctx.createMediaStreamSource(new MediaStream([r.source]));
         for (const [k, type, hz] of [
             ["bass", "lowshelf", 170],
             ["mid", "peaking", 1300],
+            ["vocal", "peaking", 3100],
             ["treble", "highshelf", 5500],
         ]) {
             const f = (r[k] = ctx.createBiquadFilter());
             f.type = type;
             f.frequency.value = hz;
-            node = node.connect(f);
         }
         r.compressor = ctx.createDynamicsCompressor();
-        node.connect(r.compressor).connect(dest);
+        r.mix = ctx.createGain();
         r.delay = ctx.createDelay();
         r.feedback = ctx.createGain();
         r.wet = ctx.createGain();
-        r.compressor.connect(r.delay).connect(r.feedback).connect(r.delay);
-        r.delay.connect(r.wet).connect(dest);
+        r.delay.connect(r.feedback).connect(r.delay);
+        r.delay.connect(r.wet).connect(r.mix);
         adjust(r);
     }
     let local,
@@ -189,7 +232,9 @@ export function media(on, config, notice) {
             const level = ctx.createGain();
             level.gain.value = output ? 1 : 0.18;
             graph(r, ctx, level);
-            level.connect(ctx.destination);
+            r.meter = ctx.createAnalyser();
+            r.samples = new Float32Array(r.meter.fftSize);
+            level.connect(r.meter).connect(ctx.destination);
             await ctx.resume();
             if (local !== r) return;
             if (!output)
@@ -221,7 +266,11 @@ export function media(on, config, notice) {
         );
     }
     async function processMic(r) {
-        if (r.ctx || (!on("KyveStudio") && !on("EchoStudio"))) return;
+        if (
+            r.ctx ||
+            (!on("KyveStudio") && !on("EchoStudio") && !on("KyveSoundLab"))
+        )
+            return;
         try {
             const ctx = (r.ctx = new AudioContext()),
                 dest = ctx.createMediaStreamDestination();
@@ -259,6 +308,7 @@ export function media(on, config, notice) {
         r.output = null;
         r.ctx?.close();
         r.ctx = null;
+        r.order = null;
         if (cover === r) cover = null;
     }
     async function toggle(blob) {
@@ -319,7 +369,8 @@ export function media(on, config, notice) {
     }
     function update() {
         if (local) {
-            if (!on("KyveStudio") && !on("EchoStudio")) stopLocal();
+            if (!on("KyveStudio") && !on("EchoStudio") && !on("KyveSoundLab"))
+                stopLocal();
             else if (local.wet) adjust(local);
         }
         for (const r of live.values()) {
@@ -330,7 +381,9 @@ export function media(on, config, notice) {
             if (
                 r.kind === "share"
                     ? !on("ShareCover")
-                    : !on("KyveStudio") && !on("EchoStudio")
+                    : !on("KyveStudio") &&
+                      !on("EchoStudio") &&
+                      !on("KyveSoundLab")
             ) {
                 if (r.output)
                     void restore(r).catch(() =>
@@ -348,6 +401,17 @@ export function media(on, config, notice) {
         virtual,
         get local() {
             return local?.source.label || (local ? "المايك الأساسي" : "");
+        },
+        get sink() {
+            return local?.output;
+        },
+        get peak() {
+            if (!local?.meter) return 0;
+            local.meter.getFloatTimeDomainData(local.samples);
+            let peak = 0;
+            for (const sample of local.samples)
+                peak = Math.max(peak, Math.abs(sample));
+            return peak;
         },
         get routed() {
             return !!local?.output;

@@ -1,32 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { convert } from "./model.mjs";
 export function keyboard(e) {
-    if (
-        !e.altKey ||
-        !e.shiftKey ||
-        e.code !== "KeyK" ||
-        e.isComposing ||
-        e.repeat
-    )
-        return;
+    if (!e.shiftKey || e.metaKey || e.isComposing || e.repeat ||
+        !(e.altKey && !e.ctrlKey && e.code === "KeyK" ||
+          e.ctrlKey && !e.altKey && e.code === "F8")) return;
     const t = e.target;
     if (!(t instanceof HTMLElement)) return;
-    const input = t.matches("textarea,input[type=text]");
-    if (!input && !t.closest("[contenteditable=true]")) return;
+    const input = t.matches("textarea,input[type=text],input:not([type])");
+    const editor = t.closest("[contenteditable=true]");
     const sel = getSelection();
-    if (
-        !input &&
-        (!sel?.anchorNode ||
-            !t.closest("[contenteditable=true]").contains(sel.anchorNode) ||
-            !t.closest("[contenteditable=true]").contains(sel.focusNode))
-    )
-        return;
-    const value = input
-        ? t.value.slice(t.selectionStart, t.selectionEnd)
-        : sel.toString();
-    if (!value || value.includes("\n") || /https?:\/\//i.test(value)) return;
+    let value, range;
+    if (input) {
+        if (t.readOnly || t.disabled) return;
+        value = t.selectionStart === t.selectionEnd
+            ? t.value : t.value.slice(t.selectionStart, t.selectionEnd);
+    } else {
+        if (!editor || !sel?.rangeCount || !editor.contains(sel.anchorNode) ||
+            !editor.contains(sel.focusNode)) return;
+        if (sel.isCollapsed) {
+            if (editor.querySelector('[contenteditable=false],img,[data-slate-void]') ||
+                editor.innerText.includes("\n")) return;
+            range = document.createRange();
+            range.selectNodeContents(editor);
+            const leaves = editor.querySelectorAll("[data-slate-string]");
+            if (leaves.length) {
+                const first = leaves[0].firstChild, last = leaves[leaves.length - 1].lastChild;
+                if (first?.nodeType !== 3 || last?.nodeType !== 3) return;
+                range.setStart(first, 0);
+                range.setEnd(last, last.length);
+            }
+        } else range = sel.getRangeAt(0);
+        if (range.cloneContents().querySelector('[contenteditable=false],img,[data-slate-void]')) return;
+        value = sel.isCollapsed ? range.toString() : sel.toString();
+    }
+    if (!value || /[\r\n]|https?:\/\//i.test(value)) return;
+    const result = convert(value);
+    if (result === value) return;
     e.preventDefault();
-    document.execCommand("insertText", false, convert(value));
+    e.stopPropagation();
+    if (input && t.selectionStart === t.selectionEnd) t.select();
+    if (!input && sel.isCollapsed) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+    }
+    document.execCommand("insertText", false, result);
 }
 export function zoom(signal) {
     let video,
@@ -83,7 +100,7 @@ export function zoom(signal) {
         "pointerdown",
         (e) => {
             if (
-                video &&
+                video && e.button === 0 &&
                 (e.target === video ||
                     document
                         .elementsFromPoint(e.clientX, e.clientY)
@@ -98,7 +115,7 @@ export function zoom(signal) {
     window.addEventListener(
         "pointermove",
         (e) => {
-            if (point && e.buttons) {
+            if (point && e.pointerId === point.pointerId && (e.buttons & 1)) {
                 x += e.clientX - point.clientX;
                 y += e.clientY - point.clientY;
                 point = e;
@@ -107,12 +124,19 @@ export function zoom(signal) {
         },
         { signal },
     );
-    window.addEventListener("pointerup", () => (point = null), { signal });
+    for (const event of ["pointerup", "pointercancel"])
+        window.addEventListener(event, e => {
+            if (point?.pointerId === e.pointerId) point = null;
+        }, { signal });
+    window.addEventListener("blur", () => (point = null), { signal });
+    window.addEventListener("keydown", e => {
+        if (video && e.key === "Escape") reset();
+    }, { signal });
     window.addEventListener(
         "dblclick",
         (e) => {
             if (
-                video &&
+                video && e.button === 0 &&
                 (e.target === video ||
                     document
                         .elementsFromPoint(e.clientX, e.clientY)

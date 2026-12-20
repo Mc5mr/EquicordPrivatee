@@ -1,0 +1,177 @@
+<!doctype html><meta charset="utf-8" />
+<div id="app-mount"></div>
+<script type="module">
+    import { suite } from "../native/suite/index.mjs";
+    import { media } from "../native/suite/media.mjs";
+    import { sanitize } from "../native/suite/model.mjs";
+    import { painterHTML } from "../native/painter.mjs";
+    const assert = (x, msg) => {
+        if (!x) throw Error(msg);
+    };
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const target = document.querySelector("#app-mount");
+    let box;
+    const listeners = new Set();
+    const host = {
+        Api: { DataStore: { get: async () => null, set: async () => {} } },
+        Plugins: { plugins: {} },
+        Webpack: {
+            Common: {
+                React: {
+                    useRef: () => ({ current: box }),
+                    useLayoutEffect: (f) => f(),
+                    createElement: () => null,
+                },
+                UserStore: {
+                    getUser: (id) => ({ username: "Player " + id }),
+                    getCurrentUser: () => ({ id: "test" }),
+                },
+                SelectedChannelStore: { getVoiceChannelId: () => "1" },
+                VoiceStateStore: {
+                    getVoiceStatesForChannel: () =>
+                        Array.from({ length: 10 }, (_, i) => ({
+                            userId: String(i),
+                        })),
+                    addChangeListener: (f) => listeners.add(f),
+                    removeChangeListener: (f) => listeners.delete(f),
+                },
+            },
+        },
+    };
+    const plugins = host.Plugins.plugins;
+    for (const p of suite(host)) plugins[p.name] = p;
+    const selected = [
+        "KyveThemes",
+        "FakeGroup",
+        "FakeVoiceRoom",
+        "FakeTyping",
+        "KyveAchievements",
+        "KyveStage",
+        "KyveSoundLab",
+        "ArabicPlus",
+    ];
+    for (const id of selected) plugins[id].start();
+    await wait(20);
+    function view(id) {
+        box = target.appendChild(document.createElement("div"));
+        plugins[id].settingsAboutComponent();
+        return box.shadowRoot.querySelector("article");
+    }
+    const get = (root, text) =>
+        [...root.querySelectorAll("button")].find(
+            (e) => e.textContent === text,
+        );
+    const theme = view("KyveThemes"),
+        bg = theme.querySelector("input");
+    const before = getComputedStyle(target).getPropertyValue(
+        "--background-primary",
+    );
+    bg.value = "#314159";
+    bg.oninput();
+    get(theme, "احفظ الثيم").click();
+    await wait(10);
+    assert(
+        getComputedStyle(target).getPropertyValue("--background-primary") ===
+            "#314159" && before !== "#314159",
+        "theme",
+    );
+    const group = view("FakeGroup");
+    const msg = group.querySelector("[placeholder]");
+    msg.value = "<b>test</b>";
+    get(group, "اعرض").click();
+    await wait(10);
+    assert(
+        group.textContent.includes("<b>test</b>") && !group.querySelector("b"),
+        "safe local text",
+    );
+    const fake = view("FakeVoiceRoom");
+    get(fake, "🎙️").click();
+    await wait(10);
+    assert(get(fake, "🔇"), "fake voice");
+    const typing = view("FakeTyping");
+    typing.querySelector("input[type=number]").value = 1;
+    get(typing, "جرّب الكتابة").click();
+    await wait(20);
+    assert(typing.textContent.includes("يكتب الحين"), "typing");
+    const stage = view("KyveStage");
+    assert(
+        stage.textContent.includes("Player 0") &&
+            !stage.textContent.includes("Player 9"),
+        "stage pages",
+    );
+    get(stage, "باقي الجلسة").click();
+    await wait(10);
+    assert(stage.textContent.includes("Player 9"), "page 2");
+    stage.querySelector("input").oninput();
+    const lab = view("KyveSoundLab");
+    get(lab, "↓").click();
+    await wait(10);
+    assert(
+        lab.querySelector("[draggable]").textContent.includes("الميد"),
+        "order",
+    );
+    assert(view("KyveAchievements").textContent.includes("4 / 6"), "badges");
+    await wait(1050);
+    assert(!typing.textContent.includes("يكتب الحين"), "typing stop");
+    for (const id of selected.reverse()) plugins[id].stop();
+    assert(
+        !listeners.size &&
+            !getComputedStyle(target).getPropertyValue("--background-primary"),
+        "cleanup",
+    );
+    const iframe = document.createElement("iframe");
+    iframe.srcdoc = painterHTML(true);
+    document.body.append(iframe);
+    await new Promise((r) => (iframe.onload = r));
+    const canvas = iframe.contentDocument.querySelector("canvas");
+    const sample = () =>
+        canvas.getContext("2d").getImageData(55, 60, 1, 1).data[3];
+    canvas.setPointerCapture = () => {};
+    canvas.onpointerdown({ button: 0, pointerId: 1, clientX: 10, clientY: 60 });
+    canvas.onpointermove({ pointerId: 1, clientX: 100, clientY: 60 });
+    assert(sample() > 0, "draw");
+    iframe.contentDocument.querySelector("button").click();
+    assert(sample() === 0, "undo");
+    iframe.contentDocument.querySelector("input[type=text]").value="تجربة";
+    canvas.onpointerdown({button:0,pointerId:2,clientX:100,clientY:100});
+    const drawn = canvas.getContext("2d").getImageData(0,0,200,130).data;
+    assert(drawn.some(v=>v),"text");
+    const source = new AudioContext(),
+        osc = source.createOscillator(),
+        low = source.createGain(),
+        dest = source.createMediaStreamDestination();
+    low.gain.value = 0.05;
+    osc.frequency.value = 3100;
+    osc.connect(low).connect(dest);
+    osc.start();
+    await source.resume();
+    const gum = navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia = async () => dest.stream;
+    const config = sanitize();
+    const processor = media((id) => id === "KyveSoundLab", config, console.log);
+    await processor.route("default", "");
+    await wait(300);
+    const flat = processor.peak;
+    config.vocal = 9;
+    processor.update();
+    await wait(200);
+    const high = processor.peak;
+    assert(flat > 0 && high > flat * 1.8, "vocal boost " + flat + " " + high);
+    config.order = ["echo", "vocal", "treble", "mid", "bass", "compressor"];
+    config.vocal = 0;
+    osc.frequency.value = 75;
+    processor.update();
+    await wait(200);
+    const bass = processor.peak;
+    config.bass = 9;
+    processor.update();
+    await wait(200);
+    const deep = processor.peak;
+    assert(bass > 0 && deep > bass * 1.6, "bass boost");
+    window.results = { flat, high, bass, deep };
+    processor.stop();
+    osc.stop();
+    await source.close();
+    navigator.mediaDevices.getUserMedia = gum;
+    document.title = "passed";
+</script>

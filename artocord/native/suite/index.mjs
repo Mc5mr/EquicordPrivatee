@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { extras } from "./extras.mjs";
 import { nativeCover, desktopStream } from "./share.mjs";
+import { arabic, help, wording, label as arabicName } from "./arabic.mjs";
 import { dock } from "./dock.mjs";
-import { descriptions, ranges, sanitize, report } from "./model.mjs";
+import {
+    cableInput,
+    descriptions,
+    ranges,
+    sanitize,
+    report,
+} from "./model.mjs";
 import { keyboard, zoom, drag } from "./ui.mjs";
 import { media } from "./media.mjs";
 import { header, theme, units } from "./menus.mjs";
@@ -11,6 +19,10 @@ export function suite(host) {
         on = (k) => active.has(k),
         common = host.Webpack.Common,
         db = host.Api.DataStore;
+    const say = (text) => (on("ArabicPlus") ? wording(text) : text);
+    const titleFor = (id) => (on("ArabicPlus") ? arabicName(id) : id);
+    const textFor = (id) =>
+        on("ArabicPlus") ? (help[id] ?? descriptions[id]) : descriptions[id];
     const config = sanitize(),
         sessions = new Map();
     let root,
@@ -28,13 +40,21 @@ export function suite(host) {
         echoSaved = 20;
     const account = () => common.UserStore?.getCurrentUser?.()?.id || "guest";
     const key = (k) => "kyve175." + owner + "." + k;
-    const save = () =>
-        db
-            .set(key("controls"), { ...config })
+    const dirty = new Set();
+    let loading = false,
+        deferredSave = false;
+    const save = () => {
+        if (loading) {
+            deferredSave = true;
+            return;
+        }
+        return db
+            .set(key("controls"), sanitize(config))
             .catch(() => notice("تعذر الحفظ"));
+    };
     function add(parent, tag, label = "", fn) {
         const n = document.createElement(tag);
-        n.textContent = label;
+        n.textContent = say(label);
         parent.append(n);
         if (fn)
             n.onclick = () =>
@@ -53,6 +73,17 @@ export function suite(host) {
             toast.hidden = true;
         }, 4200);
     }
+    const tools = extras({
+        on,
+        key,
+        common,
+        add,
+        btn,
+        notice,
+        config,
+        titleFor,
+        update: () => engine?.update(),
+    });
     function css() {
         style.textContent =
             (on("ArabicPlus")
@@ -109,10 +140,12 @@ export function suite(host) {
         if (view?.preview) URL.revokeObjectURL(view.preview);
         clearInterval(view?.poll);
         view?.cleanup?.();
+        view?.release?.();
         views.delete(box);
         box.replaceChildren();
     }
     function clearPanel() {
+        if (!panel) return;
         popupEvents?.abort();
         dispose(panel);
         panel.hidden = true;
@@ -183,11 +216,15 @@ export function suite(host) {
     }
     function reset() {
         const token = ++serial;
+        dirty.clear();
         if (owner && owner !== account()) {
+            noticeText = "";
+            status();
             engine?.stopLocal();
             if (on("ShareCover")) desktop.stop();
         }
         owner = account();
+        tools.reset();
         for (const k of sessions.keys()) disconnect(k);
         Object.assign(config, sanitize());
         echoSaved = 20;
@@ -195,18 +232,32 @@ export function suite(host) {
         updateViews();
         css();
         engine?.update();
+        loading = true;
+        deferredSave = false;
         void db
             .get(key("controls"))
             .then((raw) => {
                 if (token === serial && root) {
-                    Object.assign(config, sanitize(raw));
+                    for (const [k, v] of Object.entries(sanitize(raw)))
+                        if (!dirty.has(k)) config[k] = v;
                     updateViews();
                     engine?.update();
                     css();
                 }
             })
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => {
+                if (token !== serial) return;
+                loading = false;
+                if (deferredSave) save();
+            });
     }
+    const mediaStore = () =>
+        common.MediaEngineStore ?? host.Webpack.findStore?.("MediaEngineStore");
+    const pendingShare = () =>
+        !!mediaStore()?.getGoLiveSource?.()?.desktopSource?.id &&
+        !desktop.available &&
+        !engine?.sharing;
     const desktop = nativeCover(
         () =>
             desktopStream(
@@ -250,15 +301,26 @@ export function suite(host) {
     }
     function coverButton(panel) {
         const paint = () => {
-            button.textContent = covered()
-                ? "استعادة البث"
-                : "عرض الصورة داخل الشير";
+            if (document.hidden) return;
+            const waiting = !covered() && pendingShare();
+            const caption = say(
+                covered()
+                    ? "استعادة البث"
+                    : waiting
+                      ? "الشير قائم • بانتظار اتصال إرسال مدعوم"
+                      : "عرض الصورة داخل الشير",
+            );
+            if (button.textContent !== caption) button.textContent = caption;
+            button.disabled = switching || waiting;
         };
         const button = btn(panel, "", () => photo(covered()));
         button.dataset.cover = "1";
         paint();
         const view = views.get(panel);
-        if (view) view.poll = setInterval(paint, 500);
+        if (view)
+            view.poll = setInterval(() => {
+                if (!document.hidden) paint();
+            }, 500);
     }
     let switching = false;
     async function photo(restore = false) {
@@ -279,7 +341,11 @@ export function suite(host) {
                 if (id !== owner || !on("ShareCover") || !engine?.sharing)
                     return;
                 visible = await engine.toggle(blob);
-            } else
+            } else if (pendingShare())
+                throw Error(
+                    "الشير قائم لكن اتصال الإرسال غير جاهز. جرّب بعد دخول مشاهد.",
+                );
+            else
                 throw Error(
                     "لم أجد شيرًا صادرًا مدعومًا. ابدأ مشاركة شاشة أو نافذة ثم جرّب.",
                 );
@@ -345,6 +411,7 @@ export function suite(host) {
                             on("EchoStudio") &&
                             ["wet", "dry"].includes(msg.action)
                         ) {
+                            dirty.add("echo");
                             if (config.echo) echoSaved = config.echo;
                             config.echo = msg.action === "wet" ? echoSaved : 0;
                             engine?.update();
@@ -356,8 +423,12 @@ export function suite(host) {
                         confirm("تطبيق إعدادات الصوت من الطرف المقترن؟")
                     ) {
                         const values = sanitize(msg.values);
-                        for (const k of Object.keys(values).slice(0, 7))
+                        for (const k of Object.keys(values).filter(
+                            (k) => !["glass", "motion"].includes(k),
+                        )) {
+                            dirty.add(k);
                             config[k] = values[k];
+                        }
                         engine?.update();
                         save();
                         notice("تم تطبيق الصوت");
@@ -372,7 +443,7 @@ export function suite(host) {
                         );
                         if (text) text.textContent = s;
                     }
-                    notice(mode + " · " + s);
+                    notice(titleFor(mode) + " · " + s);
                     if (s === "مغلق" && sessions.get(mode) === p)
                         sessions.delete(mode);
                 },
@@ -382,14 +453,25 @@ export function suite(host) {
             sessions.set(mode, p);
             return p;
         };
+        async function pair(task) {
+            const session = create();
+            try {
+                const result = await task(session);
+                if (sessions.get(mode) !== session || !code.isConnected) return;
+                code.value = result;
+                code.select();
+            } catch (err) {
+                if (sessions.get(mode) !== session) return;
+                disconnect(mode);
+                throw err;
+            }
+        }
         btn(panel, "دعوة جديدة", async () => {
-            code.value = await create().offer();
-            code.select();
+            await pair((p) => p.offer());
         });
         if (!deck)
             btn(panel, "قبول وإنشاء رد", async () => {
-                code.value = await create().answer(code.value);
-                code.select();
+                await pair((p) => p.answer(code.value));
             });
         btn(panel, "نسخ", () => navigator.clipboard.writeText(code.value));
         btn(panel, "إكمال بالرد", () => {
@@ -400,7 +482,7 @@ export function suite(host) {
         if (!deck) {
             btn(panel, "👋", () => send({ action: "wave" }));
             btn(panel, "إرسال إعدادات الصوت", () =>
-                send({ action: "preset", values: config }),
+                send({ action: "preset", values: sanitize(config) }),
             );
         }
     }
@@ -417,12 +499,13 @@ export function suite(host) {
         {
             const panel = panelBox;
             if (popup) {
-                panel.setAttribute("aria-label", name);
+                panel.setAttribute("aria-label", titleFor(name));
                 const head = add(panel, "header");
-                add(head, "strong", name);
+                add(head, "strong", titleFor(name));
                 btn(head, "×", clearPanel).setAttribute("aria-label", "إغلاق");
             }
-            add(panel, "p", descriptions[name]);
+            add(panel, "p", textFor(name));
+            tools.populate(name, panel, view);
             if (name === "QuickPanel" || name === "MiniCall") {
                 const mic = btn(panel, "", () => audio("mute")),
                     deaf = btn(panel, "", () => audio("deaf"));
@@ -440,17 +523,66 @@ export function suite(host) {
                 view.cleanup = () => store?.removeChangeListener?.(paint);
                 if (on("ShareCover")) coverButton(panel);
             }
+            if (name === "PluginDoctor" && window.ArtocordNative?.usage) {
+                const out = add(panel, "p");
+                const measure = btn(
+                    panel,
+                    on("ArabicPlus")
+                        ? "قِس استهلاك البرنامج"
+                        : "Measure app usage",
+                    async () => {
+                        measure.disabled = true;
+                        try {
+                            const { rows, corePercent } =
+                                await window.ArtocordNative.usage();
+                            const ar = on("ArabicPlus");
+                            out.textContent =
+                                (ar
+                                    ? "المعالج بالنسبة لنواة وحدة "
+                                    : "CPU relative to one core ") +
+                                (corePercent == null
+                                    ? "—"
+                                    : corePercent + "%") +
+                                "\n" +
+                                rows
+                                    .map(
+                                        (r) =>
+                                            ((ar &&
+                                                {
+                                                    Browser: "البرنامج",
+                                                    GPU: "الرسم",
+                                                    Tab: "الواجهة",
+                                                    Utility: "الخدمات",
+                                                }[r.name]) ||
+                                                r.name) +
+                                            " · " +
+                                            (r.resident / 1024).toFixed(1) +
+                                            " MiB",
+                                    )
+                                    .join("\n") +
+                                (ar
+                                    ? "\nبعض الذاكرة مشتركة بين العمليات."
+                                    : "\nMemory may be shared between processes.");
+                        } finally {
+                            measure.disabled = false;
+                        }
+                    },
+                );
+            }
             if (name === "PluginDoctor")
-                btn(panel, "افحص الآن", () => {
+                btn(panel, "شيّك الحين", () => {
                     const issues = report(
                         host.Plugins.plugins,
-                        host.Api.Settings.SettingsStore.plain.plugins,
+                        host.Api.Settings?.SettingsStore?.plain?.plugins ??
+                            host.Api.Settings?.Settings?.plugins ??
+                            {},
+                        titleFor,
                     );
                     panel.querySelector("[data-report]")?.remove();
                     add(
                         panel,
                         "p",
-                        issues.join("\n") || "لم يظهر تعارض معروف",
+                        issues.join("\n") || "ما لقينا تعارض معروف",
                     ).dataset.report = "1";
                 });
             if (["KyveDeck", "KyveLink"].includes(name)) links(name, panel);
@@ -492,12 +624,30 @@ export function suite(host) {
             }
             const controls =
                 {
-                    KyveStudio: ["bass", "mid", "treble", "compression"],
+                    KyveStudio: [
+                        "bass",
+                        "bassHz",
+                        "mid",
+                        "vocal",
+                        "treble",
+                        "compression",
+                    ],
+                    KyveSoundLab: [
+                        "bass",
+                        "bassHz",
+                        "mid",
+                        "vocal",
+                        "treble",
+                        "compression",
+                        "delay",
+                        "feedback",
+                        "echo",
+                    ],
                     EchoStudio: ["delay", "feedback", "echo"],
                     KyveGlass: ["glass"],
                     SmoothAnimations: ["motion"],
                 }[name] || [];
-            if (["KyveStudio", "EchoStudio"].includes(name)) {
+            if (["KyveSoundLab", "KyveStudio", "EchoStudio"].includes(name)) {
                 const status = add(panel, "p");
                 const input = add(panel, "select");
                 input.setAttribute("aria-label", "مصدر المايك");
@@ -519,6 +669,7 @@ export function suite(host) {
                     } catch {}
                 }
                 const selected = add(panel, "p");
+                selected.dir = "auto";
                 async function devices() {
                     const seq = ++generation;
                     const list =
@@ -593,31 +744,84 @@ export function suite(host) {
                         paint();
                     }
                 });
+                const meter = add(panel, "meter");
+                meter.max = 1;
+                meter.setAttribute(
+                    "aria-label",
+                    "مستوى الصوت المحلي بعد التأثيرات",
+                );
+                const connect = btn(
+                    panel,
+                    "اختيار الكيبل في ديسكورد",
+                    async () => {
+                        const store = mediaStore();
+                        const actions = common.MediaEngineActions
+                            ?.setInputDevice
+                            ? common.MediaEngineActions
+                            : host.Webpack.findByProps?.("setInputDevice");
+                        const device = cableInput(
+                            sink.selectedOptions[0]?.textContent,
+                            store?.getInputDevices?.(),
+                        );
+                        if (
+                            !engine?.routed ||
+                            engine.sink !== sink.value ||
+                            !device ||
+                            !actions?.setInputDevice
+                        )
+                            return notice(
+                                "تعذر تحديد مدخل واحد مطابق. اختر المدخل يدويًا في ديسكورد.",
+                            );
+                        await actions.setInputDevice(device.id);
+                        notice(
+                            store.getInputDeviceId?.() === device.id
+                                ? "تم اختيار " + device.name
+                                : "تحقق من المدخل في ديسكورد: " + device.name,
+                        );
+                    },
+                );
+                add(
+                    panel,
+                    "p",
+                    "المؤشر يقيس الصوت محليًا. عند تغيير مدخل ديسكورد يبقى مختارًا حتى تعيده يدويًا.",
+                );
                 function paint() {
                     if (!engine) return;
-                    selected.textContent =
+                    const level = engine.peak;
+                    if (meter.value !== level) meter.value = level;
+                    connect.hidden =
+                        !engine.routed || engine.sink !== sink.value;
+                    const activeInput =
                         input.selectedOptions[0]?.textContent || "";
-                    selected.dir = "auto";
-                    status.textContent = engine.local
+                    if (selected.textContent !== activeInput)
+                        selected.textContent = activeInput;
+                    const message = engine.local
                         ? (engine.routed
                               ? "إرسال للكيبل من "
                               : "معاينة محلية من ") + engine.local
                         : engine.mic
                           ? "التأثير على مايك WebRTC"
                           : "لا يوجد إرسال WebRTC نشط";
+                    if (status.textContent !== message)
+                        status.textContent = message;
                     input.disabled = sink.disabled = !!engine.local;
-                    run.textContent = engine.local
-                        ? "إيقاف الصوت المحلي"
-                        : sink.value
-                          ? "إرسال إلى الكيبل"
-                          : "تجربة المايك";
+                    const caption = say(
+                        engine.local
+                            ? "إيقاف الصوت المحلي"
+                            : sink.value
+                              ? "إرسال إلى الكيبل"
+                              : "تجربة المايك",
+                    );
+                    if (run.textContent !== caption) run.textContent = caption;
                 }
                 sink.onchange = () => {
                     remember();
                     paint();
                 };
                 paint();
-                view.poll = setInterval(paint, 500);
+                view.poll = setInterval(() => {
+                    if (!document.hidden) paint();
+                }, 500);
                 add(
                     panel,
                     "p",
@@ -630,19 +834,23 @@ export function suite(host) {
                     value = add(label, "bdi", config[k] + " " + unit),
                     slider = add(panel, "input");
                 value.dir = "ltr";
-                slider.setAttribute("aria-label", title);
+                slider.setAttribute("aria-label", say(title));
                 slider.type = "range";
                 slider.min = ranges[k][0];
                 slider.max = ranges[k][1];
                 slider.value = config[k];
                 slider.dir = "ltr";
                 slider.oninput = () => {
+                    dirty.add(k);
                     config[k] = Number(slider.value);
                     value.textContent = slider.value + " " + unit;
                     css();
                     engine?.update();
                 };
-                slider.onchange = save;
+                slider.onchange = () => {
+                    if (!["glass", "motion"].includes(k)) tools.earn("mix");
+                    save();
+                };
             }
         }
     }
@@ -665,7 +873,12 @@ export function suite(host) {
     function refresh() {
         clearPanel();
         css();
-        const need = ["KyveStudio", "EchoStudio", "ShareCover"].some(on);
+        const need = [
+            "KyveSoundLab",
+            "KyveStudio",
+            "EchoStudio",
+            "ShareCover",
+        ].some(on);
         if (!need) {
             engine?.stop();
             engine = null;
@@ -680,7 +893,7 @@ export function suite(host) {
             common.UserStore?.removeChangeListener?.(changed);
             root.remove();
             style.remove();
-            root = null;
+            root = panel = toast = style = popupEvents = null;
         }
     }
     const avatar = dock(host, account, on, add, theme);
@@ -690,6 +903,8 @@ export function suite(host) {
         const controller = new AbortController(),
             { signal } = controller;
         active.set(k, controller);
+        tools.start(k, signal);
+        if (k === "ArabicPlus") arabic(host, signal);
         if (k === "AvatarDock") avatar.start(signal);
         if (k === "KeyboardFix")
             window.addEventListener("keydown", keyboard, {
@@ -755,7 +970,7 @@ export function suite(host) {
         if (!on(k)) return;
         disconnect(k);
         if (k === "ShareCover") desktop.stop();
-        if (k === "KyveStudio" || k === "EchoStudio") engine?.stopLocal();
+        // media.update keeps the shared route alive while either effect is active.
         active.get(k).abort();
         active.delete(k);
         refresh();
@@ -766,7 +981,7 @@ export function suite(host) {
         authors: [{ name: "Mc5mr", id: 523157034141745153n }],
         enabledByDefault: false,
         settingsAboutComponent: () => settings(name),
-        headerBarButton: header(name, common, host.Api, open),
+        headerBarButton: header(name, common, host.Api, open, titleFor),
         userAreaButton: name === "AvatarDock" ? avatar.button : undefined,
         start: () => start(name),
         stop: () => stop(name),

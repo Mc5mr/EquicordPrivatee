@@ -150,7 +150,7 @@ export function dock(host, account, on, add, theme) {
         const rows = [];
         function entry(id, title, gear = false) {
             const row = add(list, "button");
-            row.title = gear ? "Voice Replay settings" : id;
+            row.title = on("ArabicPlus") ? title : gear ? "Voice Replay settings" : id;
             const symbol = add(row, "span"),
                 label = add(row, "span", title),
                 hint = add(row, "small");
@@ -223,9 +223,9 @@ export function dock(host, account, on, add, theme) {
                 };
         }
         for (const [id, title] of Object.entries(names)) {
-            entry(id, title);
+            entry(id, on("ArabicPlus") && id === "VoiceReplayBuffer" ? "إعادة الصوت" : title);
             if (id === "VoiceReplayBuffer")
-                entry(id, "إعدادات Replay Buffer", true);
+                entry(id, on("ArabicPlus") ? "ضبط إعادة الصوت" : "إعدادات Replay Buffer", true);
         }
         function refresh() {
             if (signal.aborted) return;

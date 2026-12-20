@@ -5,7 +5,7 @@ export function desktopStream(store, user) {
     const original = store?.getGoLiveSource?.()?.desktopSource?.id;
     if (!user || user === "guest" || !parseSource(original)) return null;
     const connections = store?.getMediaEngine?.()?.connections;
-    const own = [...(connections || [])].filter(
+    const own = [...(connections?.values?.() ?? connections ?? [])].filter(
         (c) =>
             c.context === "stream" &&
             c.userId === user &&
