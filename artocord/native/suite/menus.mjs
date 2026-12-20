@@ -54,7 +54,11 @@ export function header(name, common, api, open, titleFor) {
     return {
         icon,
         render: () => {
-            const title = titleFor && ["SharePainter","KyveStage","KyveSoundLab"].includes(name) ? titleFor(name) : original;
+            const title =
+                titleFor &&
+                ["SharePainter", "KyveStage", "KyveSoundLab"].includes(name)
+                    ? titleFor(name)
+                    : original;
             const h = common.React.createElement;
             const onClick = (e) => open(name, e?.currentTarget);
             return api.HeaderBar?.HeaderBarButton
@@ -106,4 +110,30 @@ input[type=checkbox]{width:auto}input[type=color]{width:74px;height:32px}input:n
 img{max-height:140px;object-fit:contain;border-radius:8px}
 [data-cover]{background:#4752c4;color:white}
 .island{top:34px;left:50%;transform:translateX(-50%);padding:5px 16px;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+section{inset:50% auto auto 50%!important;transform:translate(-50%,-50%);width:min(540px,94vw,90dvh);height:min(540px,94vw,90dvh);max-height:90dvh;box-shadow:0 28px 90px #0009,0 0 0 100vmax #05071070;border-radius:22px;padding:21px;background:#121622;color:#eef2ff}
+section header{padding-bottom:12px}section header strong{font:700 19px system-ui}section header button{background:#ffffff0c;border-radius:50%}
+[data-plugin]:is([data-plugin=KyveSoundLab],[data-plugin=KyveStudio],[data-plugin=EchoStudio]){container-type:inline-size}
+nav{display:flex;background:#090e18;border-radius:13px;padding:4px;gap:3px;margin:14px 0}
+nav button{flex:1;background:transparent;color:#9faec6;margin:0;line-height:1.5;font-size:13px}
+nav button[aria-pressed=true]{background:#334368;color:white;box-shadow:0 2px 6px #0004}
+.page{font:14px/1.45 system-ui;text-align:start;color:#e1e9fd;padding:11px;border-radius:16px;background:#1b2233}
+.page p{font-size:13px;line-height:1.45;margin:5px 0 9px;color:#bfcce3}
+.page .signal{color:#61dfc0;font-weight:600;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.page meter{width:100%;height:10px;display:block}
+.page label{display:block;margin:10px 0 4px}
+.page select{background:#101727;color:#eef4ff;height:37px;margin-top:5px}
+.page button{font-size:13px;padding:8px 12px;border-radius:10px;background:#35415a}
+.page button:hover{background:#515e85}.page button.primary{background:#5559d9;color:white}
+.page button:disabled{opacity:.42}
+.page .hint{margin-top:10px;font-size:12px}
+.rack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rack label{background:#111928;padding:10px;border-radius:12px;font-size:13px;margin:0}
+.rack bdi{float:left;font-size:12px;color:#6bdfc8}
+.rack input{margin-top:6px;accent-color:#65d9c4}
+.chainBox [draggable]{padding:5px 9px;border-radius:9px;background:#111928;margin:4px 0}
+.chainBox [draggable] button{margin:0;padding:5px 10px}
+.chainBox label{display:flex}
+@container (max-width:390px){.rack{grid-template-columns:1fr}.page{padding:9px}nav button{padding:6px 3px;font-size:12px}}
+@media(max-width:550px){section{height:min(640px,90dvh);width:94vw;padding:12px}}
 `;

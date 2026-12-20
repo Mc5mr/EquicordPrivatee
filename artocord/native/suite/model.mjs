@@ -6,7 +6,7 @@ export const descriptions = {
     KyveStage: "Voice room in 3D",
     KyveAchievements: "Local achievement badges",
     FakeGroup: "Local group simulation",
-    FakeTyping: "Local typing simulation",
+    FakeTyping: "DM typing indicator for 60 seconds and local preview",
     FakeVoiceRoom: "Local voice room simulation",
 
     AvatarDock: "اضغط صورة حسابك لتنفيذ أوامر الإضافات المفعلة مباشرة.",

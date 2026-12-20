@@ -184,6 +184,11 @@ export function media(on, config, notice) {
         const r = local;
         local = null;
         clearTimeout(r?.timeout);
+        if (r?.player) {
+            r.player.pause();
+            r.player.srcObject = null;
+        }
+        r?.bridge?.stream.getTracks().forEach((t) => t.stop());
         r?.source.stop();
         r?.ctx?.close();
     }
@@ -221,12 +226,21 @@ export function media(on, config, notice) {
                     throw Error(
                         "اختر مخرجًا افتراضيًا مختلفًا عن مصدر الإدخال لمنع رجوع الصوت",
                     );
-                if (!ctx.setSinkId) throw Error("تحويل المخرج غير مدعوم");
-                await ctx.setSinkId(output);
-                if (local !== r) return;
-                ctx.onsinkchange = () => {
-                    if (local === r && ctx.sinkId !== output) stopLocal();
-                };
+                if (!ctx.setSinkId) {
+                    r.player = new Audio();
+                    if (!r.player.setSinkId)
+                        throw Error("تحويل المخرج غير مدعوم");
+                    await r.player.setSinkId(output);
+                    if (local !== r) return;
+                    r.bridge = ctx.createMediaStreamDestination();
+                    r.player.srcObject = r.bridge.stream;
+                } else {
+                    await ctx.setSinkId(output);
+                    if (local !== r) return;
+                    ctx.onsinkchange = () => {
+                        if (local === r && ctx.sinkId !== output) stopLocal();
+                    };
+                }
             }
             if (local !== r) return;
             const level = ctx.createGain();
@@ -234,8 +248,9 @@ export function media(on, config, notice) {
             graph(r, ctx, level);
             r.meter = ctx.createAnalyser();
             r.samples = new Float32Array(r.meter.fftSize);
-            level.connect(r.meter).connect(ctx.destination);
+            level.connect(r.meter).connect(r.bridge ?? ctx.destination);
             await ctx.resume();
+            if (local === r && r.player) await r.player.play();
             if (local !== r) return;
             if (!output)
                 r.timeout = setTimeout(() => {

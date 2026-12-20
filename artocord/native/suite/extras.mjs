@@ -193,7 +193,9 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
             btn(panel, t("Close overlay", "سكّر الرسم"), stopPaint);
         }
         if (name === "KyveSoundLab") {
-            const box = add(panel, "div");
+            const chainBox = add(panel, "div");
+            chainBox.className = "chainBox";
+            const box = add(chainBox, "div");
             function move(i, j) {
                 if (i === j || j < 0 || j >= config.order.length) return;
                 const chain = [...config.order];
@@ -242,7 +244,7 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
             draw();
             const toggle = add(
                 add(
-                    panel,
+                    chainBox,
                     "label",
                     t("Enable echo in this chain", "شغّل الصدى بالخلطة"),
                 ),
@@ -257,7 +259,7 @@ export function extras({ on, key, common, add, btn, notice, config, update }) {
             };
             if (on("EchoStudio"))
                 add(
-                    panel,
+                    chainBox,
                     "p",
                     t(
                         "EchoStudio also enables echo.",

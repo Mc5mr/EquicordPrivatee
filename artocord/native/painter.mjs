@@ -50,7 +50,10 @@ exit.onclick=()=>window.close();
 window.onkeydown=e=>{if(e.key==="Escape")window.close();if(e.target!==text&&e.ctrlKey&&e.code==="KeyZ")undo.click()};
 </script></html>`;
 }
-export function installPainter({ ipcMain, BrowserWindow, screen }, guard) {
+export function installPainter(
+    { ipcMain, BrowserWindow, screen, launch },
+    guard,
+) {
     let current;
     ipcMain.handle("artocord:paint-screen", async (e, open, ar) => {
         if (!guard(e) || typeof open !== "boolean")
@@ -60,6 +63,46 @@ export function installPainter({ ipcMain, BrowserWindow, screen }, guard) {
             throw Error("Another screen is being annotated");
         current?.win.destroy();
         if (!open) return;
+        if (launch) {
+            const handle = {
+                owner,
+                win: {
+                    destroy() {
+                        handle.closed = true;
+                        handle.child?.kill();
+                        if (current === handle) current = null;
+                    },
+                },
+            };
+            current = handle;
+            const close = () => handle.win.destroy();
+            try {
+                const child = (handle.child = await launch(ar === true));
+                if (handle.closed || owner.isDestroyed()) {
+                    child.kill();
+                    return;
+                }
+                for (const k of [
+                    "destroyed",
+                    "render-process-gone",
+                    "did-navigate",
+                ])
+                    owner.once(k, close);
+                child.once("exit", () => {
+                    if (current === handle) current = null;
+                    for (const k of [
+                        "destroyed",
+                        "render-process-gone",
+                        "did-navigate",
+                    ])
+                        owner.removeListener(k, close);
+                });
+            } catch (error) {
+                close();
+                throw error;
+            }
+            return;
+        }
         const bounds = screen.getDisplayNearestPoint(
             screen.getCursorScreenPoint(),
         ).bounds;
@@ -67,6 +110,7 @@ export function installPainter({ ipcMain, BrowserWindow, screen }, guard) {
             ...bounds,
             frame: false,
             transparent: true,
+            backgroundColor: "#00000000",
             show: false,
             alwaysOnTop: true,
             resizable: false,

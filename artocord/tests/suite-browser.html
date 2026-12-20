@@ -90,7 +90,7 @@ node=document.body.appendChild(document.createElement("div"));
 plugins.KyveStudio.settingsAboutComponent();await tick();
 const select=node.shadowRoot.querySelectorAll("select")[1];
 select.value="test";select.onchange();
-node.shadowRoot.querySelectorAll("button")[1].click();
+node.shadowRoot.querySelectorAll(".route button")[1].click();
 await new Promise(r=>setTimeout(r,250));
 assert(node.shadowRoot.textContent.includes("إيقاف الصوت المحلي"),"local route active");
 plugins.EchoStudio.stop();

@@ -3,7 +3,7 @@ import {installPainter} from "./painter.mjs";
 import {screen} from "electron";
 import {showStage} from "./stage.mjs";
 import { app, BrowserWindow, ipcMain, safeStorage, net, powerMonitor, dialog } from 'electron';
-import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {accountPlugins} from './account-plugins.mjs';
 import {inspectVoiceFiles} from './voice-inventory.mjs';
@@ -136,7 +136,18 @@ export async function startArtocord(options) {
         try{event.returnValue=desktopGuard(event)?profiles().snapshot():null;}
         catch{event.returnValue={error:true};}
     });
-    installPainter({ipcMain,BrowserWindow,screen},desktopGuard);
+    installPainter({ipcMain,BrowserWindow,screen,launch:process.platform==="win32"?async(ar)=>{
+        const dir=mkdtempSync(join(app.getPath("temp"),"kyve-draw-"));
+        const file=join(dir,"kyve-painter.exe");
+        const cleanup=()=>{try{rmSync(dir,{recursive:true,force:true,maxRetries:2});}catch{}};
+        try{
+            writeFileSync(file,readFileSync(join(STATIC,"kyve-painter.exe")),{flag:"wx"});
+            const child=spawn(file,[String(process.pid),ar?"ar":"en"],{stdio:"ignore"});
+            child.once("exit",cleanup);
+            await new Promise((ok,fail)=>{child.once("spawn",ok);child.once("error",fail);});
+            return child;
+        }catch(err){cleanup();throw err;}
+    }:null},desktopGuard);
     handler('cover-stage',desktopGuard,bytes=>showStage(STATIC,bytes,isLicensed));
     handler('profile-save',desktopGuard,(token,plugins)=>profiles().save(token,plugins));
     handler('profile-enabled',desktopGuard,()=>profiles().enabled());

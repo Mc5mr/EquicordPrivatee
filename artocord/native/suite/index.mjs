@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { dmControls } from "./dm.mjs";
+import { matchInput, selectInput } from "./mic.mjs";
 import { extras } from "./extras.mjs";
 import { nativeCover, desktopStream } from "./share.mjs";
 import { arabic, help, wording, label as arabicName } from "./arabic.mjs";
 import { dock } from "./dock.mjs";
-import {
-    cableInput,
-    descriptions,
-    ranges,
-    sanitize,
-    report,
-} from "./model.mjs";
+import { descriptions, ranges, sanitize, report } from "./model.mjs";
 import { keyboard, zoom, drag } from "./ui.mjs";
 import { media } from "./media.mjs";
 import { header, theme, units } from "./menus.mjs";
@@ -39,6 +35,7 @@ export function suite(host) {
         noticeText = "",
         echoSaved = 20;
     const account = () => common.UserStore?.getCurrentUser?.()?.id || "guest";
+    const dm = dmControls(host, open, notice, on, account);
     const key = (k) => "kyve175." + owner + "." + k;
     const dirty = new Set();
     let loading = false,
@@ -217,7 +214,10 @@ export function suite(host) {
     function reset() {
         const token = ++serial;
         dirty.clear();
+        dm.stop();
+        cancelPending();
         if (owner && owner !== account()) {
+            void restoreInput().catch((e) => notice(e.message));
             noticeText = "";
             status();
             engine?.stopLocal();
@@ -250,6 +250,19 @@ export function suite(host) {
                 if (token !== serial) return;
                 loading = false;
                 if (deferredSave) save();
+            });
+    }
+    let linkedInput;
+    async function restoreInput() {
+        const prior = linkedInput;
+        linkedInput = null;
+        if (
+            prior?.original &&
+            mediaStore()?.getInputDeviceId?.() === prior.current
+        )
+            await selectInput(host, mediaStore(), {
+                id: prior.original,
+                name: "المايك السابق",
             });
     }
     const mediaStore = () =>
@@ -299,21 +312,63 @@ export function suite(host) {
             throw Error("تحتاج نسخة سطح المكتب");
         return bytes;
     }
+    let queued = null;
+    function cancelPending() {
+        clearInterval(queued?.timer);
+        queued = null;
+    }
+    async function queuePhoto() {
+        if (queued) {
+            cancelPending();
+            notice("ألغيت انتظار الصورة");
+            return;
+        }
+        if (!pendingShare() || covered()) return photo(covered());
+        const source = mediaStore()?.getGoLiveSource?.()?.desktopSource?.id;
+        const uid = owner;
+        if (!(await db.get(key("image")))) throw Error("اختر صورة أول");
+        if (queued || uid !== owner || !on("ShareCover")) return;
+        const deadline = Date.now() + 60000;
+        const timer = setInterval(() => {
+            if (
+                !on("ShareCover") ||
+                owner !== uid ||
+                mediaStore()?.getGoLiveSource?.()?.desktopSource?.id !==
+                    source ||
+                Date.now() >= deadline
+            ) {
+                cancelPending();
+                notice("انتهى الانتظار بدون تبديل الصورة");
+                return;
+            }
+            if (!switching && (desktop.available || engine?.sharing)) {
+                cancelPending();
+                void photo(false).catch((e) => notice(e.message));
+            }
+        }, 350);
+        queued = { timer };
+        notice("الصورة بانتظار اتصال البث. شاشتك للحين ظاهرة.");
+    }
     function coverButton(panel) {
         const paint = () => {
             if (document.hidden) return;
             const waiting = !covered() && pendingShare();
             const caption = say(
-                covered()
-                    ? "استعادة البث"
-                    : waiting
-                      ? "الشير قائم • بانتظار اتصال إرسال مدعوم"
-                      : "عرض الصورة داخل الشير",
+                queued
+                    ? "إلغاء انتظار الصورة · الشاشة ما زالت ظاهرة"
+                    : covered()
+                      ? "استعادة البث"
+                      : waiting
+                        ? "عرض الصورة أول ما يتصل البث"
+                        : "عرض الصورة داخل الشير",
             );
             if (button.textContent !== caption) button.textContent = caption;
-            button.disabled = switching || waiting;
+            button.disabled = switching;
         };
-        const button = btn(panel, "", () => photo(covered()));
+        const button = btn(panel, "", async () => {
+            await queuePhoto();
+            paint();
+        });
         button.dataset.cover = "1";
         paint();
         const view = views.get(panel);
@@ -649,6 +704,7 @@ export function suite(host) {
                 }[name] || [];
             if (["KyveSoundLab", "KyveStudio", "EchoStudio"].includes(name)) {
                 const status = add(panel, "p");
+                status.className = "signal";
                 const input = add(panel, "select");
                 input.setAttribute("aria-label", "مصدر المايك");
                 add(input, "option", "مايك ويندوز الأساسي").value = "default";
@@ -725,17 +781,33 @@ export function suite(host) {
                         refreshDevices,
                     );
                 void refreshDevices();
-                btn(panel, "تحديث الأجهزة", refreshDevices);
+                btn(panel, "تحديث الأجهزة", async () => {
+                    const probe = await navigator.mediaDevices.getUserMedia({
+                        audio: true,
+                        video: false,
+                    });
+                    probe.getTracks().forEach((t) => t.stop());
+                    await refreshDevices();
+                });
                 const run = btn(panel, "تجربة المايك", async () => {
                     if (engine?.local) {
                         engine.stopLocal();
+                        await restoreInput();
                         paint();
                         return;
                     }
                     const current = engine;
                     run.disabled = true;
                     try {
-                        await current.route(input.value, sink.value);
+                        const output = sink.value;
+                        await current.route(input.value, output);
+                        if (
+                            output &&
+                            current.routed &&
+                            engine === current &&
+                            current.sink === output
+                        )
+                            await selectCable();
                         if (!run.isConnected && !current.routed)
                             current.stopLocal();
                         await devices();
@@ -750,47 +822,60 @@ export function suite(host) {
                     "aria-label",
                     "مستوى الصوت المحلي بعد التأثيرات",
                 );
+                async function selectCable() {
+                    const store = mediaStore();
+                    const label = sink.selectedOptions[0]?.textContent || "";
+                    const device = matchInput(store, sink.value, label, true);
+                    if (!device) {
+                        notice(
+                            "الكيبل شغّال محليًا. اختَر " +
+                                label.replace(/ Input/i, " Output") +
+                                " أو مدخل الميكسر المناسب في ديسكورد",
+                        );
+                        return;
+                    }
+                    const original = store?.getInputDeviceId?.();
+                    await selectInput(host, store, device);
+                    if (original && original !== device.id)
+                        linkedInput = { original, current: device.id };
+                    if (!engine?.routed) {
+                        await restoreInput();
+                        return;
+                    }
+                    notice("ربطنا ديسكورد بـ " + device.name);
+                }
                 const connect = btn(
                     panel,
-                    "اختيار الكيبل في ديسكورد",
+                    "طبّق المايك على ديسكورد",
                     async () => {
-                        const store = mediaStore();
-                        const actions = common.MediaEngineActions
-                            ?.setInputDevice
-                            ? common.MediaEngineActions
-                            : host.Webpack.findByProps?.("setInputDevice");
-                        const device = cableInput(
-                            sink.selectedOptions[0]?.textContent,
-                            store?.getInputDevices?.(),
+                        if (engine?.routed) return selectCable();
+                        if (sink.value) {
+                            run.click();
+                            return;
+                        }
+                        const device = matchInput(
+                            mediaStore(),
+                            input.value,
+                            input.selectedOptions[0]?.textContent,
+                            false,
                         );
-                        if (
-                            !engine?.routed ||
-                            engine.sink !== sink.value ||
-                            !device ||
-                            !actions?.setInputDevice
-                        )
-                            return notice(
-                                "تعذر تحديد مدخل واحد مطابق. اختر المدخل يدويًا في ديسكورد.",
-                            );
-                        await actions.setInputDevice(device.id);
-                        notice(
-                            store.getInputDeviceId?.() === device.id
-                                ? "تم اختيار " + device.name
-                                : "تحقق من المدخل في ديسكورد: " + device.name,
-                        );
+                        await selectInput(host, mediaStore(), device);
+                        notice("تم اختيار " + device.name);
                     },
                 );
+                connect.className = "primary";
                 add(
                     panel,
                     "p",
-                    "المؤشر يقيس الصوت محليًا. عند تغيير مدخل ديسكورد يبقى مختارًا حتى تعيده يدويًا.",
-                );
+                    "للفلاتر في فويس ديسكورد اختَر مايكك ثم مخرج الكيبل. للاستخدام المباشر بدون كيبل اضغط تطبيق المايك.",
+                ).className = "hint";
                 function paint() {
                     if (!engine) return;
                     const level = engine.peak;
                     if (meter.value !== level) meter.value = level;
-                    connect.hidden =
-                        !engine.routed || engine.sink !== sink.value;
+                    connect.hidden = !!sink.value;
+                    connect.disabled = !!engine.local || run.disabled;
+                    if (engine.routed) connect.hidden = true;
                     const activeInput =
                         input.selectedOptions[0]?.textContent || "";
                     if (selected.textContent !== activeInput)
@@ -801,7 +886,7 @@ export function suite(host) {
                               : "معاينة محلية من ") + engine.local
                         : engine.mic
                           ? "التأثير على مايك WebRTC"
-                          : "لا يوجد إرسال WebRTC نشط";
+                          : "جاهز · اختَر المايك والمخرج";
                     if (status.textContent !== message)
                         status.textContent = message;
                     input.disabled = sink.disabled = !!engine.local;
@@ -809,7 +894,7 @@ export function suite(host) {
                         engine.local
                             ? "إيقاف الصوت المحلي"
                             : sink.value
-                              ? "إرسال إلى الكيبل"
+                              ? "تشغيل الكيبل وربطه بديسكورد"
                               : "تجربة المايك",
                     );
                     if (run.textContent !== caption) run.textContent = caption;
@@ -822,17 +907,17 @@ export function suite(host) {
                 view.poll = setInterval(() => {
                     if (!document.hidden) paint();
                 }, 500);
-                add(
-                    panel,
-                    "p",
-                    "استخدم سماعة رأس للمعاينة. لويندوز اختر مخرج الكيبل الافتراضي هنا ومدخله في ديسكورد. الإرسال للكيبل مستمر حتى توقفه.",
-                );
             }
+            const audio = ["KyveStudio", "EchoStudio", "KyveSoundLab"].includes(
+                name,
+            );
+            const rack = audio ? add(panel, "div") : panel;
+            if (audio) rack.className = "rack";
             for (const k of controls) {
                 const [title, unit] = units[k];
-                const label = add(panel, "label", title),
+                const label = add(rack, "label", title),
                     value = add(label, "bdi", config[k] + " " + unit),
-                    slider = add(panel, "input");
+                    slider = add(label, "input");
                 value.dir = "ltr";
                 slider.setAttribute("aria-label", say(title));
                 slider.type = "range";
@@ -844,13 +929,66 @@ export function suite(host) {
                     dirty.add(k);
                     config[k] = Number(slider.value);
                     value.textContent = slider.value + " " + unit;
-                    css();
-                    engine?.update();
+                    if (audio) engine?.update();
+                    else css();
                 };
                 slider.onchange = () => {
                     if (!["glass", "motion"].includes(k)) tools.earn("mix");
                     save();
                 };
+            }
+            if (audio) {
+                const ar = on("ArabicPlus");
+                const sections = [
+                    ["route", ar ? "المايك والمخرج" : "Devices"],
+                    ["mix", ar ? "الفلاتر" : "Filters"],
+                ];
+                if (name === "KyveSoundLab")
+                    sections.push([
+                        "chain",
+                        ar ? "ترتيب الصوت" : "Signal chain",
+                    ]);
+                const tabs = add(panel, "nav");
+                const cards = {};
+                for (const [id, title] of sections) {
+                    const card = (cards[id] = add(panel, "div"));
+                    card.className = "page " + id;
+                    const tab = btn(tabs, title, () => show(id));
+                    tab.dataset.tab = id;
+                }
+                for (const child of [...panel.children]) {
+                    if (child === tabs || child.matches("header,.page"))
+                        continue;
+                    if (child === rack) cards.mix.append(child);
+                    else if (child.classList.contains("chainBox"))
+                        cards.chain.append(child);
+                    else cards.route.append(child);
+                }
+                const devices = cards.route;
+                const [mic, sink] = devices.querySelectorAll("select");
+                for (const [field, text] of [
+                    [mic, ar ? "مصدر المايك" : "Microphone"],
+                    [sink, ar ? "مسار الصوت" : "Output"],
+                ]) {
+                    const l = add(devices, "label", text);
+                    field.before(l);
+                    l.append(field);
+                }
+                const signal = devices.querySelector(".signal");
+                devices.insertBefore(
+                    devices.querySelector("meter"),
+                    signal.nextSibling,
+                );
+                function show(id) {
+                    for (const [key, card] of Object.entries(cards))
+                        card.hidden = key !== id;
+                    for (const tab of tabs.children)
+                        tab.setAttribute(
+                            "aria-pressed",
+                            String(tab.dataset.tab === id),
+                        );
+                }
+                show("route");
             }
         }
     }
@@ -969,10 +1107,14 @@ export function suite(host) {
     function stop(k) {
         if (!on(k)) return;
         disconnect(k);
+        if (k === "FakeTyping") dm.stop();
+        if (k === "ShareCover") cancelPending();
         if (k === "ShareCover") desktop.stop();
         // media.update keeps the shared route alive while either effect is active.
         active.get(k).abort();
         active.delete(k);
+        if (!["KyveStudio", "EchoStudio", "KyveSoundLab"].some(on))
+            void restoreInput().catch((e) => notice(e.message));
         refresh();
     }
     return Object.entries(descriptions).map(([name, description]) => ({
@@ -980,6 +1122,10 @@ export function suite(host) {
         description,
         authors: [{ name: "Mc5mr", id: 523157034141745153n }],
         enabledByDefault: false,
+        chatBarButton: dm.button(name),
+        ...(["FakeTyping", "FakeGroup"].includes(name)
+            ? { dependencies: ["ChatInputButtonAPI"] }
+            : {}),
         settingsAboutComponent: () => settings(name),
         headerBarButton: header(name, common, host.Api, open, titleFor),
         userAreaButton: name === "AvatarDock" ? avatar.button : undefined,

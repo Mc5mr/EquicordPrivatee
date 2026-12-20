@@ -2,24 +2,30 @@
 // The same outgoing-stream ownership checks as ShareFreeze. Never target
 // a camera, remote stream, or the default voice connection.
 export function desktopStream(store, user) {
-    const original = store?.getGoLiveSource?.()?.desktopSource?.id;
-    if (!user || user === "guest" || !parseSource(original)) return null;
-    const connections = store?.getMediaEngine?.()?.connections;
-    const own = [...(connections?.values?.() ?? connections ?? [])].filter(
+    if (!user || user === "guest") return null;
+    const source = store?.getGoLiveSource?.()?.desktopSource;
+    const engine = store?.getMediaEngine?.(),
+        rows = new Set();
+    const all = engine?.connections;
+    for (const c of all?.values?.() ?? Object.values(all ?? {})) rows.add(c);
+    if (!rows.size) engine?.eachConnection?.((c) => rows.add(c));
+    const own = [...rows].filter(
         (c) =>
-            c.context === "stream" &&
-            c.userId === user &&
-            c.streamUserId === user &&
+            c?.context === "stream" &&
             !c.destroyed &&
-            c.selfVideo === true,
+            c.streamUserId === user &&
+            (!c.userId || c.userId === user) &&
+            (c.selfVideo !== false || parseSource(c.goLiveSourceIdentifier)),
     );
+    if (own.length !== 1) return null;
+    const connection = own[0],
+        conn = connection.conn ?? connection;
+    const original = source?.id ?? connection.goLiveSourceIdentifier;
     if (
-        own.length !== 1 ||
-        typeof own[0].conn?.setDesktopSourceWithOptions !== "function"
+        !parseSource(original) ||
+        typeof conn.setDesktopSourceWithOptions !== "function"
     )
         return null;
-    const connection = own[0],
-        conn = connection.conn;
     return { original, connection, conn };
 }
 function parseSource(id) {
