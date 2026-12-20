@@ -56,16 +56,18 @@ try{
    if(plugins.some(p=>p.started||p.enabledByDefault))return false;
    try{
     for(const p of plugins)p.start();
-    const ui=document.getElementById("kyve175").shadowRoot;
-    ui.querySelector(".k").click();
-    return Promise.resolve().then(()=>{
-     const count=ui.querySelectorAll("h3").length;
-     for(const p of plugins.reverse())p.stop();
-     return count===plugins.length&&!document.getElementById("kyve175");
-    });
+    const ui=document.getElementById("kyve176").shadowRoot;
+    const buttons=plugins.filter(p=>p.headerBarButton);
+    const valid=!!Vencord.Api.HeaderBar?.HeaderBarButton&&!!Vencord.Api.UserArea&&!ui.querySelector(".k")&&plugins.every(p=>typeof p.settingsAboutComponent==="function")&&buttons.length===4&&plugins.find(p=>p.name==="AvatarDock").userAreaButton;
+    for(const p of buttons){
+     p.headerBarButton.render().props.onClick();
+     if(ui.querySelector("section").dataset.plugin!==p.name)return false;
+    }
+    for(const p of plugins.reverse())p.stop();
+    return !!valid&&!document.getElementById("kyve176");
    }catch(e){return String(e.stack)}
   })()`);
-  assert.equal(suiteOk,true);result.suiteLifecycle="14 start, panel and stop hooks on logged-out hosts";
+  assert.equal(suiteOk,true);result.suiteLifecycle="15 start, individual menus and stop hooks on logged-out hosts";
   // Logged-out fixtures do not reach the authenticated WebpackReady barrier.
   // Invoke only these real registration hooks to inspect their Settings entries.
   await page.evaluate('Vencord.Plugins.plugins.Mc5mrUpdates.start();Vencord.Plugins.plugins.ProdHallowStereo.start();true');result.settingsHookInvocation='explicit in logged-out native fixture';result.authenticatedVoiceCall='not performed';

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { dock } from "./dock.mjs";
 import { descriptions, ranges, sanitize, report } from "./model.mjs";
 import { keyboard, zoom, drag } from "./ui.mjs";
 import { media } from "./media.mjs";
+import { header, theme, units } from "./menus.mjs";
 import { peer } from "./peer.mjs";
 export function suite(host) {
     const active = new Map(),
@@ -11,7 +13,7 @@ export function suite(host) {
     const config = sanitize(),
         sessions = new Map();
     let root,
-        button,
+        popupEvents,
         panel,
         island,
         mini,
@@ -21,7 +23,6 @@ export function suite(host) {
         engine,
         owner,
         serial = 0,
-        preview,
         noticeText = "",
         echoSaved = 20;
     const account = () => common.UserStore?.getCurrentUser?.()?.id || "guest";
@@ -97,11 +98,77 @@ export function suite(host) {
                     .join("  ♫  ");
         }
     }
+    const views = new Map();
+    function dispose(box) {
+        const view = views.get(box);
+        if (view?.preview) URL.revokeObjectURL(view.preview);
+        views.delete(box);
+        box.replaceChildren();
+    }
     function clearPanel() {
-        if (preview) URL.revokeObjectURL(preview);
-        preview = null;
-        panel.replaceChildren();
+        popupEvents?.abort();
+        dispose(panel);
         panel.hidden = true;
+    }
+    function updateViews() {
+        for (const [box, view] of [...views]) {
+            if (box !== panel) populate(view.name, box);
+        }
+    }
+    function settings(name) {
+        const React = common.React;
+        const ref = React.useRef(null);
+        React.useLayoutEffect(() => {
+            const el = ref.current;
+            const shadow = el.shadowRoot || el.attachShadow({ mode: "open" });
+            shadow.replaceChildren();
+            add(shadow, "style", theme);
+            const box = add(shadow, "article");
+            populate(name, box);
+            return () => dispose(box);
+        }, [name]);
+        return React.createElement("div", { ref, "data-kyve-settings": name });
+    }
+    function open(name, anchor) {
+        if (!root || !on(name)) return;
+        const same = views.get(panel)?.name === name;
+        clearPanel();
+        if (same) return;
+        panel.hidden = false;
+        populate(name, panel);
+        const rect = anchor?.getBoundingClientRect();
+        panel.style.right =
+            Math.max(
+                10,
+                Math.min(
+                    innerWidth - panel.offsetWidth - 10,
+                    innerWidth - (rect?.right ?? innerWidth - 14),
+                ),
+            ) + "px";
+        popupEvents = new AbortController();
+        const opts = { capture: true, signal: popupEvents.signal };
+        document.addEventListener(
+            "pointerdown",
+            (e) => {
+                const path = e.composedPath();
+                if (!path.includes(panel) && !path.includes(anchor))
+                    clearPanel();
+            },
+            opts,
+        );
+        document.addEventListener(
+            "keydown",
+            (e) => {
+                if (e.key === "Escape") {
+                    e.stopPropagation();
+                    clearPanel();
+                    anchor?.focus();
+                }
+            },
+            opts,
+        );
+        window.addEventListener("resize", clearPanel, opts);
+        panel.querySelector("button")?.focus();
     }
     function disconnect(k) {
         sessions.get(k)?.stop();
@@ -114,6 +181,7 @@ export function suite(host) {
         Object.assign(config, sanitize());
         echoSaved = 20;
         clearPanel();
+        updateViews();
         css();
         engine?.update();
         void db
@@ -121,13 +189,14 @@ export function suite(host) {
             .then((raw) => {
                 if (token === serial && root) {
                     Object.assign(config, sanitize(raw));
+                    updateViews();
                     engine?.update();
                     css();
                 }
             })
             .catch(() => {});
     }
-    function coverButton() {
+    function coverButton(panel) {
         const button = btn(
             panel,
             engine?.covered ? "استعادة البث" : "عرض الصورة",
@@ -146,8 +215,9 @@ export function suite(host) {
                 return engine.toggle(blob);
             })
             .then((visible) => {
-                for (const b of panel.querySelectorAll("[data-cover]"))
-                    b.textContent = visible ? "استعادة البث" : "عرض الصورة";
+                for (const box of views.keys())
+                    for (const b of box.querySelectorAll("[data-cover]"))
+                        b.textContent = visible ? "استعادة البث" : "عرض الصورة";
                 notice(
                     visible
                         ? "تم تبديل مسار الفيديو، تحقق من المشاهد"
@@ -155,7 +225,7 @@ export function suite(host) {
                 );
             });
     }
-    function links(mode) {
+    function links(mode, panel) {
         const deck = mode === "KyveDeck";
         add(
             panel,
@@ -243,27 +313,29 @@ export function suite(host) {
             );
         }
     }
-    function render() {
-        clearPanel();
-        panel.hidden = false;
-        btn(panel, "✕", clearPanel);
-        add(panel, "strong", "  KyveCord · 175");
-        for (const name of active.keys()) {
-            add(panel, "h3", name);
-            if (
-                [
-                    "KyveStudio",
-                    "EchoStudio",
-                    "ShareCover",
-                    "ShareZoom",
-                    "KeyboardFix",
-                ].includes(name)
-            )
-                add(panel, "p", descriptions[name]);
+    function populate(name, panelBox) {
+        const popup = panelBox === panel;
+        dispose(panelBox);
+        const view = { name };
+        views.set(panelBox, view);
+        panelBox.dataset.plugin = name;
+        if (!on(name)) {
+            add(panelBox, "p", "فعّل الإضافة من قائمة الإضافات لاستخدامها.");
+            return;
+        }
+        {
+            const panel = panelBox;
+            if (popup) {
+                panel.setAttribute("aria-label", name);
+                const head = add(panel, "header");
+                add(head, "strong", name);
+                btn(head, "×", clearPanel).setAttribute("aria-label", "إغلاق");
+            }
+            add(panel, "p", descriptions[name]);
             if (name === "QuickPanel" || name === "MiniCall") {
                 btn(panel, "المايك", () => audio("mute"));
                 btn(panel, "السماعة", () => audio("deaf"));
-                if (on("ShareCover")) coverButton();
+                if (on("ShareCover")) coverButton(panel);
             }
             if (name === "PluginDoctor")
                 btn(panel, "افحص الآن", () => {
@@ -273,13 +345,13 @@ export function suite(host) {
                     );
                     add(panel, "p", issues.join("\n") || "لم يظهر تعارض معروف");
                 });
-            if (["KyveDeck", "KyveLink"].includes(name)) links(name);
+            if (["KyveDeck", "KyveLink"].includes(name)) links(name, panel);
             if (name === "ShareCover") {
                 const image = add(panel, "img");
                 function show(blob) {
                     if (!image.isConnected || !blob) return;
-                    if (preview) URL.revokeObjectURL(preview);
-                    image.src = preview = URL.createObjectURL(blob);
+                    if (view.preview) URL.revokeObjectURL(view.preview);
+                    image.src = view.preview = URL.createObjectURL(blob);
                 }
                 void db.get(key("image")).then(show);
                 const picker = add(panel, "input");
@@ -308,7 +380,7 @@ export function suite(host) {
                     "p",
                     "لا يخفي الصوت. تأكد من المشاهد. تعطيل الإضافة يعيد الصورة الحية.",
                 );
-                coverButton();
+                coverButton(panel);
             }
             const controls =
                 {
@@ -326,8 +398,12 @@ export function suite(host) {
                         : "لا يوجد مسار مدعوم نشط",
                 );
             for (const k of controls) {
-                const label = add(panel, "label", k + " · " + config[k]),
+                const [title, unit] = units[k];
+                const label = add(panel, "label", title),
+                    value = add(label, "bdi", config[k] + " " + unit),
                     slider = add(panel, "input");
+                value.dir = "ltr";
+                slider.setAttribute("aria-label", title);
                 slider.type = "range";
                 slider.min = ranges[k][0];
                 slider.max = ranges[k][1];
@@ -335,7 +411,7 @@ export function suite(host) {
                 slider.dir = "ltr";
                 slider.oninput = () => {
                     config[k] = Number(slider.value);
-                    label.textContent = k + " · " + slider.value;
+                    value.textContent = slider.value + " " + unit;
                     css();
                     engine?.update();
                 };
@@ -345,21 +421,14 @@ export function suite(host) {
     }
     function init() {
         root = add(document.body, "div");
-        root.id = "kyve175";
+        root.id = "kyve176";
         const shadow = root.attachShadow({ mode: "open" });
-        add(
-            shadow,
-            "style",
-            `:host{font:14px system-ui;color:#f5f5ff;direction:rtl}button,textarea{color:inherit;border:0;background:#363751;border-radius:10px;cursor:pointer;margin:3px;padding:8px;font:inherit}button:hover{background:#6956ca}section,aside,nav,output,.k,.island{position:fixed;z-index:2147483000;border:1px solid #ffffff26;background:#181925;box-shadow:0 6px 25px #0005;border-radius:17px;padding:12px}section{bottom:76px;right:16px;width:min(310px,80vw);max-height:68vh;overflow:auto}aside{left:12px;bottom:105px}output{top:85px;left:15px;max-width:70vw}.k{right:16px;bottom:24px;background:#7055dc;font-weight:800}.island{top:34px;left:50%;transform:translateX(-50%);padding:6px 20px;max-width:45vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}input,textarea,img{display:block;width:95%;accent-color:#ac95ff}h3{color:#c1afff;margin-bottom:6px}p{white-space:pre-line;color:#c6c7d6}label{display:block;margin-top:10px}`,
-        );
+        add(shadow, "style", theme);
         style = add(document.head, "style");
         panel = add(shadow, "section");
+        panel.setAttribute("role", "dialog");
         toast = add(shadow, "output");
         toast.hidden = true;
-        button = btn(shadow, "K", () =>
-            panel.hidden ? render() : clearPanel(),
-        );
-        button.className = "k";
         common.UserStore?.addChangeListener?.(changed);
         reset();
     }
@@ -377,6 +446,7 @@ export function suite(host) {
             engine ??= media(on, config, notice);
             engine.update();
         }
+        updateViews();
         if (!active.size) {
             ++serial;
             clearTimeout(timer);
@@ -386,12 +456,14 @@ export function suite(host) {
             root = null;
         }
     }
+    const avatar = dock(host, account, on, add, theme);
     function start(k) {
         if (on(k)) return;
         if (!root) init();
         const controller = new AbortController(),
             { signal } = controller;
         active.set(k, controller);
+        if (k === "AvatarDock") avatar.start(signal);
         if (k === "KeyboardFix")
             window.addEventListener("keydown", keyboard, {
                 capture: true,
@@ -400,7 +472,7 @@ export function suite(host) {
         if (k === "ShareZoom") zoom(signal);
         if (k === "KyveIsland" || k === "MiniCall") {
             if (k === "KyveIsland") {
-                island = btn(root.shadowRoot, "Kyve", render);
+                island = add(root.shadowRoot, "div", "Kyve");
                 island.className = "island";
                 const notify = () => {
                     noticeText = "رسالة موجهة لك";
@@ -464,6 +536,9 @@ export function suite(host) {
         description,
         authors: [{ name: "Mc5mr", id: 523157034141745153n }],
         enabledByDefault: false,
+        settingsAboutComponent: () => settings(name),
+        headerBarButton: header(name, common, host.Api, open),
+        userAreaButton: name === "AvatarDock" ? avatar.button : undefined,
         start: () => start(name),
         stop: () => stop(name),
     }));

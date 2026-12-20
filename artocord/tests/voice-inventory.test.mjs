@@ -38,10 +38,10 @@ test('no lookup outside managed host and no result for an ambiguous file',async 
  mkdirSync(join(folder,'a'));assert.deepEqual(await check(),{state:'unavailable'});
 });
 test('reject retired plugins, duplicate names and stale packaged count',()=>{
- const names=Array.from({length:765},(_,i)=>'fixture'+i);
- assert.equal(checkPluginCatalog(names),765);
+ const names=Array.from({length:766},(_,i)=>'fixture'+i);
+ assert.equal(checkPluginCatalog(names),766);
  assert.throws(()=>checkPluginCatalog([...names,'extra']));
- assert.equal(checkPluginCatalog(['PlatformSpoofer',...names.slice(1)]),765);
+ assert.equal(checkPluginCatalog(['PlatformSpoofer',...names.slice(1)]),766);
  assert.throws(()=>checkPluginCatalog(['VoiceCards',...names.slice(1)]));
  assert.throws(()=>checkPluginCatalog([names[1],...names.slice(1)]));
 });
