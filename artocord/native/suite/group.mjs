@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Keep simulated channels separate from Discord's channel cache and network actions.
-export function groups(panel, host, key, ar, notice, add, btn, earn) {
+export function groups(
+    panel,
+    host,
+    key,
+    ar,
+    notice,
+    add,
+    btn,
+    earn,
+    route = {},
+) {
     const t = (en, sa) => (ar ? sa : en);
     const { UserStore: users, RelationshipStore } = host.Webpack.Common;
     const self = users?.getCurrentUser?.()?.id;
@@ -22,6 +32,7 @@ export function groups(panel, host, key, ar, notice, add, btn, earn) {
         if (users.getCurrentUser()?.id !== self) return;
         try {
             localStorage.setItem(key, JSON.stringify(rooms));
+            route.save?.();
         } catch {
             notice(
                 t(
@@ -117,7 +128,7 @@ export function groups(panel, host, key, ar, notice, add, btn, earn) {
                 });
                 if (!room) rooms.unshift(result);
                 save();
-                chat(result);
+                if (!route.created?.(rooms.indexOf(result))) chat(result);
                 earn("demo");
             },
         );
@@ -174,6 +185,7 @@ export function groups(panel, host, key, ar, notice, add, btn, earn) {
         draw();
     }
     function chat(room) {
+        route.select?.(rooms.indexOf(room));
         root.replaceChildren();
         const top = row(root);
         avatar(top, null, room.photo);
@@ -195,7 +207,8 @@ export function groups(panel, host, key, ar, notice, add, btn, earn) {
             btn(top, t("Confirm delete", "تأكيد الحذف"), () => {
                 rooms = rooms.filter((r) => r !== room);
                 save();
-                rooms.length ? chat(rooms[0]) : edit();
+                const initial = rooms[route.index ?? 0];
+                initial ? chat(initial) : edit();
             });
         });
         const log = add(root, "div");
@@ -280,5 +293,6 @@ export function groups(panel, host, key, ar, notice, add, btn, earn) {
         };
         paint();
     }
-    rooms.length ? chat(rooms[0]) : edit();
+    const initial = rooms[route.index ?? 0];
+    initial ? chat(initial) : edit();
 }

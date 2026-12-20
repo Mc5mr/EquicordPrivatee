@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { localDMs } from "./local-dms.mjs";
 import { groups } from "./group.mjs";
 import { dmControls } from "./dm.mjs";
 import { matchInput, selectInput } from "./mic.mjs";
@@ -82,6 +83,16 @@ export function suite(host) {
         titleFor,
         update: () => engine?.update(),
     });
+    const local = localDMs(
+        host,
+        () => key("rooms"),
+        on,
+        notice,
+        add,
+        btn,
+        tools.earn,
+        clearPanel,
+    );
     function css() {
         style.textContent =
             (on("ArabicPlus")
@@ -169,6 +180,7 @@ export function suite(host) {
     }
     function open(name, anchor) {
         if (!root || !on(name)) return;
+        if (name === "FakeGroup" && local.open(-1)) return;
         const same = views.get(panel)?.name === name;
         clearPanel();
         if (same) return;
@@ -226,6 +238,7 @@ export function suite(host) {
             if (on("ShareCover")) desktop.stop();
         }
         owner = account();
+        local.reset();
         tools.reset();
         for (const k of sessions.keys()) disconnect(k);
         Object.assign(config, sanitize());
@@ -623,6 +636,10 @@ export function suite(host) {
                     add,
                     btn,
                     tools.earn,
+                    {
+                        save: local.refresh,
+                        created: popup ? local.open : undefined,
+                    },
                 );
             tools.populate(name, panel, view);
             if (name === "QuickPanel" || name === "MiniCall") {
@@ -1086,6 +1103,8 @@ export function suite(host) {
             { signal } = controller;
         active.set(k, controller);
         tools.start(k, signal);
+        if (k === "FakeGroup") local.start(signal);
+        if (k === "ArabicPlus" && on("FakeGroup")) local.reset();
         if (k === "ArabicPlus") arabic(host, signal);
         if (k === "AvatarDock") avatar.start(signal);
         if (k === "KeyboardFix")
@@ -1160,6 +1179,7 @@ export function suite(host) {
         // media.update keeps the shared route alive while either effect is active.
         active.get(k).abort();
         active.delete(k);
+        if (k === "ArabicPlus" && on("FakeGroup")) local.reset();
         if (!["KyveStudio"].some(on))
             void restoreInput().catch((e) => notice(e.message));
         refresh();
