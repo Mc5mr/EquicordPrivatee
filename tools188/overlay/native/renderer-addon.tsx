@@ -26,7 +26,7 @@ for(const plugin of Object.values(__acPlugins) as any[]){
 }
 declare const mc:any,me:any,Ie:any;
 installCredits(e1n,mc,(render:any)=>me(render),(props:any)=>__acCommon.React.createElement(Ie,props));
-Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,incoming:Object.freeze(__registered188),original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze([...new Set([...__acOriginalPlugins,...__registered188,...__extras.map(p=>p.name)])].map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acRetiredPlugins)}),writable:false,configurable:false});
+Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,incoming:Object.freeze(__registered188),original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze(Object.keys(__acPlugins).map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acRetiredPlugins.filter(k=>!__acPlugins[k]))}),writable:false,configurable:false});
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});
 const __acApi=()=> (window as any).ArtocordNative;
