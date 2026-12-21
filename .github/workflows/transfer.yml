@@ -1,0 +1,24 @@
+name: Transfer encrypted 186 build
+on:
+  push:
+    branches: [transport-186]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify ciphertext and transfer in chunks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Mc5mr/EquicordPrivatee/actions/artifacts/17465071582/zip > "$RUNNER_TEMP/kit.zip"
+          echo "17ac64d40b0696e83ba78a83d2552c3a0a7b491ea0b833072b42f3c8ab192683  $RUNNER_TEMP/kit.zip" | sha256sum -c -
+          git switch --orphan sealed-186
+          split -b 40M "$RUNNER_TEMP/kit.zip" ciphertext-
+          git add ciphertext-*
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Encrypted Windows artifacts for 186'
+          git push origin HEAD:sealed-186
