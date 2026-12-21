@@ -1,0 +1,688 @@
+/*
+ * Follow Users — Glassmorphism & UI Styles
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+.vc-follow-users-glass {
+    --vc-follow-users-glass: color-mix(
+        in oklab,
+        var(--background-surface-high) calc(var(--vc-follow-users-opacity, 48) * 1%),
+        transparent
+    );
+    --vc-follow-users-backdrop: blur(14px) saturate(1.5) brightness(0.6);
+    --vc-follow-users-secondary: color-mix(in oklab, var(--text-muted), var(--text-default) 75%);
+    --vc-follow-users-accent: var(--control-primary-background-default, var(--brand-500));
+    --vc-follow-users-sheen: rgb(255 255 255 / 12%);
+    --vc-follow-users-edge: rgb(255 255 255 / 34%);
+
+    position: relative;
+    isolation: isolate;
+    background: var(--vc-follow-users-glass);
+    -webkit-backdrop-filter: var(--vc-follow-users-backdrop);
+    backdrop-filter: var(--vc-follow-users-backdrop);
+    box-shadow:
+        inset 0 1px 0 var(--vc-follow-users-sheen),
+        0 16px 40px rgb(0 0 0 / 36%),
+        0 3px 10px rgb(0 0 0 / 20%);
+    color: var(--text-default);
+}
+
+.vc-follow-users-glass::before {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+        170deg,
+        var(--vc-follow-users-edge),
+        rgb(255 255 255 / 6%) 30%,
+        rgb(255 255 255 / 3%) 70%,
+        rgb(255 255 255 / 12%)
+    );
+    content: "";
+    pointer-events: none;
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+}
+
+.theme-light .vc-follow-users-glass {
+    --vc-follow-users-backdrop: blur(14px) saturate(1.4) brightness(1.15);
+    --vc-follow-users-secondary: color-mix(in oklab, var(--text-muted), var(--text-default) 70%);
+    --vc-follow-users-sheen: rgb(255 255 255 / 90%);
+    --vc-follow-users-edge: rgb(255 255 255 / 95%);
+
+    box-shadow:
+        inset 0 1px 0 var(--vc-follow-users-sheen),
+        0 0 0 1px rgb(0 0 0 / 7%),
+        0 16px 40px rgb(0 0 0 / 16%),
+        0 3px 10px rgb(0 0 0 / 9%);
+}
+
+.vc-follow-users-solid {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.vc-follow-users-container {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 4px 0;
+}
+
+.vc-follow-users-indicator {
+    position: relative;
+    width: var(--guildbar-avatar-size, 40px);
+    height: var(--guildbar-avatar-size, 40px);
+    border-radius: 50%;
+    outline: none;
+    cursor: pointer;
+    transition: transform 0.12s ease-out;
+}
+
+.vc-follow-users-indicator:active {
+    transform: scale(0.94);
+}
+
+.vc-follow-users-indicator::before {
+    position: absolute;
+    inset: -4px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+    transition: border-color 0.15s ease-out;
+}
+
+.vc-follow-users-open::before {
+    border-color: var(--interactive-text-active, var(--white, #fff));
+}
+
+.vc-follow-users-indicator:focus-visible::before {
+    border-color: var(--focus-primary, var(--brand-500));
+}
+
+.vc-follow-users-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    color: var(--text-default);
+    background-color: var(--background-mod-subtle);
+    transition: filter 0.15s ease-out, opacity 0.15s ease-out;
+}
+
+.vc-follow-users-indicator:hover .vc-follow-users-avatar {
+    filter: brightness(1.15);
+}
+
+.vc-follow-users-paused .vc-follow-users-avatar,
+.vc-follow-users-paused:hover .vc-follow-users-avatar {
+    filter: grayscale(1);
+    opacity: 0.5;
+}
+
+.vc-follow-users-badge {
+    --vc-follow-users-bead: rgb(0 0 0 / 55%);
+
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--background-base-lowest);
+    border-radius: 50%;
+    background-color: var(--vc-follow-users-bead);
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 30%), rgb(255 255 255 / 0%) 60%);
+    background-clip: padding-box;
+    box-shadow: inset 0 -1px 1px rgb(0 0 0 / 18%);
+    color: var(--white, #fff);
+    transition: background-color 0.2s ease-out;
+}
+
+.vc-follow-users-badge-active {
+    --vc-follow-users-bead: color-mix(in oklab, var(--status-positive, #23a55a) 85%, transparent);
+}
+
+.vc-follow-users-badge-count {
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.vc-follow-users-panel {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    padding: 6px;
+    border-radius: 22px;
+    font-size: 14px;
+    line-height: 18px;
+    transform-origin: left center;
+    animation: vc-follow-users-panel-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vc-follow-users-panel:focus {
+    outline: none;
+}
+
+.vc-follow-users-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 6px 10px 8px;
+}
+
+.vc-follow-users-panel-avatar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--background-mod-subtle);
+    color: var(--text-default);
+    object-fit: cover;
+}
+
+.vc-follow-users-panel-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-follow-users-panel-name {
+    overflow: hidden;
+    color: var(--text-strong);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-follow-users-panel-status {
+    display: -webkit-box;
+    margin-top: 1px;
+    overflow: hidden;
+    color: var(--vc-follow-users-secondary);
+    font-size: 12px;
+    line-height: 16px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.vc-follow-users-icon-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--background-mod-subtle);
+    color: var(--interactive-icon-default, var(--vc-follow-users-secondary));
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.vc-follow-users-icon-button:hover {
+    background: var(--background-mod-normal);
+    color: var(--interactive-icon-hover, var(--icon-strong));
+}
+
+.vc-follow-users-icon-button:active {
+    transform: scale(0.92);
+}
+
+.vc-follow-users-icon-button[aria-expanded="true"] {
+    background: var(--background-mod-normal);
+    color: var(--vc-follow-users-accent);
+}
+
+.vc-follow-users-transparency {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 2px 6px;
+    padding: 10px 12px 12px;
+    border-radius: 14px;
+    background: var(--background-mod-subtle);
+    animation: vc-follow-users-reveal 0.18s ease-out;
+}
+
+.vc-follow-users-transparency-head,
+.vc-follow-users-transparency-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.vc-follow-users-transparency-label {
+    color: var(--vc-follow-users-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vc-follow-users-transparency-value {
+    flex-shrink: 0;
+    min-width: 34px;
+    color: var(--text-strong);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.vc-follow-users-reset {
+    margin: -4px -8px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-link);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    cursor: pointer;
+}
+
+.vc-follow-users-reset:hover {
+    text-decoration: underline;
+}
+
+.vc-follow-users-reset-hidden {
+    visibility: hidden;
+}
+
+.vc-follow-users-range {
+    flex: 1;
+    min-width: 0;
+    height: 5px;
+    margin: 0;
+    border-radius: 3px;
+    appearance: none;
+    background: linear-gradient(
+        to right,
+        var(--vc-follow-users-accent) var(--vc-follow-users-fill),
+        var(--background-mod-strong) var(--vc-follow-users-fill)
+    );
+    cursor: pointer;
+}
+
+.vc-follow-users-range::-webkit-slider-thumb {
+    width: 22px;
+    height: 14px;
+    border: none;
+    border-radius: 999px;
+    appearance: none;
+    background: var(--white, #fff);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 35%), 0 0 0 0.5px rgb(0 0 0 / 10%);
+    transition: transform 0.25s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.vc-follow-users-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 280px;
+    margin: 0 0 4px;
+    padding: 0 2px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.vc-follow-users-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 6px 6px 8px;
+    border-radius: 16px;
+    transition: background-color 0.12s ease;
+}
+
+.vc-follow-users-row:hover {
+    background: var(--background-mod-subtle);
+}
+
+.vc-follow-users-row-primary {
+    background: color-mix(in oklab, var(--vc-follow-users-accent) 14%, transparent);
+}
+
+.vc-follow-users-row-avatar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--background-mod-subtle);
+    color: var(--text-default);
+    object-fit: cover;
+}
+
+.vc-follow-users-row-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-follow-users-row-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    color: var(--text-strong);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.vc-follow-users-row-tag {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--vc-follow-users-accent) 30%, transparent);
+    color: var(--text-strong);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    text-transform: uppercase;
+}
+
+.vc-follow-users-row-status {
+    overflow: hidden;
+    color: var(--vc-follow-users-secondary);
+    font-size: 12px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-follow-users-row-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--interactive-icon-default, var(--vc-follow-users-secondary));
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+}
+
+.vc-follow-users-row-button:hover:not(:disabled) {
+    background: var(--background-mod-normal);
+    color: var(--interactive-icon-hover, var(--icon-strong));
+}
+
+.vc-follow-users-row-button:disabled {
+    cursor: default;
+    opacity: 0.35;
+}
+
+.vc-follow-users-row-button-on {
+    color: var(--status-warning, #f0b232);
+}
+
+.vc-follow-users-row-button-danger:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--status-danger) 18%, transparent);
+    color: var(--text-feedback-critical, var(--status-danger));
+}
+
+.vc-follow-users-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.vc-follow-users-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 36px;
+    padding: 0 12px 0 10px;
+    border: none;
+    border-radius: 16px;
+    background: none;
+    color: var(--text-default);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.vc-follow-users-action:hover {
+    background: var(--background-mod-normal);
+    color: var(--text-strong);
+}
+
+.vc-follow-users-action-danger,
+.vc-follow-users-action-danger:hover {
+    color: var(--text-feedback-critical, var(--status-danger));
+}
+
+.vc-follow-users-action-danger:hover {
+    background: color-mix(in oklab, var(--status-danger) 18%, transparent);
+}
+
+.vc-follow-users-separator {
+    height: 1px;
+    margin: 6px 12px;
+    background: var(--background-mod-normal);
+}
+
+.vc-follow-users-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px 2px;
+}
+
+.vc-follow-users-footer-button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 12px 0 8px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--vc-follow-users-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.vc-follow-users-footer-button:hover {
+    background: var(--background-mod-normal);
+    color: var(--text-strong);
+}
+
+.vc-follow-users-credit {
+    padding: 0 10px 0 6px;
+    background: var(--background-mod-subtle);
+    color: var(--text-default);
+}
+
+.vc-follow-users-credit-avatar {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--background-mod-strong);
+    object-fit: cover;
+}
+
+.vc-follow-users-credit-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-follow-users-diagnostics {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 2px 6px;
+    padding: 10px 12px 12px;
+    border-radius: 14px;
+    background: var(--background-mod-subtle);
+    animation: vc-follow-users-reveal 0.18s ease-out;
+}
+
+.vc-follow-users-diagnostics-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.vc-follow-users-diagnostics-empty {
+    color: var(--vc-follow-users-secondary);
+    font-size: 12px;
+}
+
+.vc-follow-users-diagnostics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 170px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.vc-follow-users-diagnostic {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.vc-follow-users-diagnostic time {
+    grid-row: span 2;
+    color: var(--vc-follow-users-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-follow-users-diagnostic-stage {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
+.vc-follow-users-diagnostic-reason {
+    color: var(--vc-follow-users-secondary);
+}
+
+.vc-follow-users-task {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 10px;
+    background: var(--background-mod-normal);
+    font-size: 12px;
+}
+
+.vc-follow-users-task-kind {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
+.vc-follow-users-task-state {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--background-mod-strong);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.vc-follow-users-task-completed .vc-follow-users-task-state {
+    background: color-mix(in oklab, var(--status-positive, #23a55a) 35%, transparent);
+}
+
+.vc-follow-users-task-failed .vc-follow-users-task-state {
+    background: color-mix(in oklab, var(--status-danger) 35%, transparent);
+}
+
+.vc-follow-users-task-reason {
+    flex-basis: 100%;
+    color: var(--vc-follow-users-secondary);
+}
+
+.vc-follow-users-tooltip {
+    max-width: none !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.vc-follow-users-tooltip > [class*="tooltipPointer"] {
+    display: none !important;
+}
+
+.vc-follow-users-tooltip-content {
+    padding: 0 !important;
+}
+
+.vc-follow-users-tooltip-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 260px;
+    padding: 9px 13px 10px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 18px;
+    text-align: start;
+}
+
+.vc-follow-users-tooltip-title {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
+.vc-follow-users-tooltip-detail {
+    color: var(--vc-follow-users-secondary);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+@keyframes vc-follow-users-panel-in {
+    from { opacity: 0; transform: translateX(-6px) scale(0.97); }
+}
+
+@keyframes vc-follow-users-reveal {
+    from { opacity: 0; transform: translateY(-4px); }
+}

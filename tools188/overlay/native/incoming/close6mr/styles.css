@@ -1,0 +1,512 @@
+/* ═══════════════════════════════════════════════════════════════
+   DiscordLock — styles.css (النسخة النهائية المدمجة)
+   ثيمات: أنّيق (vcl) / لوحة أرقام (keypad) / دمج (merged) / نيون (neon)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── الحاوية العامة ───────────────────────────────────────────── */
+
+#vc-passcode-lock {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    color: white;
+    font-family: var(--font-primary);
+}
+
+.vc-pcl-screen {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    background:
+        radial-gradient(circle at 50% 25%, rgb(88 101 242 / 22%), transparent 34rem),
+        rgb(8 9 12 / 94%);
+    backdrop-filter: blur(32px);
+    animation: vc-pcl-fade-in 160ms ease-out;
+}
+
+.vc-pcl-card {
+    display: flex;
+    width: min(360px, calc(100vw - 40px));
+    min-height: 560px;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    border: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 28px;
+    background: rgb(22 24 29 / 78%);
+    box-shadow: 0 30px 90px rgb(0 0 0 / 55%);
+}
+
+.vc-pcl-icon {
+    width: 58px;
+    height: 58px;
+    margin-bottom: 18px;
+    fill: var(--brand-500);
+    filter: drop-shadow(0 8px 20px rgb(88 101 242 / 35%));
+}
+
+.vc-pcl-card h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.vc-pcl-card > p {
+    margin: 8px 0 22px;
+    color: var(--text-muted);
+}
+
+.vc-pcl-hidden-input {
+    position: fixed;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.vc-pcl-dots {
+    display: flex;
+    min-height: 12px;
+    max-width: 290px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.vc-pcl-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 12px rgb(255 255 255 / 35%);
+    animation: vc-pcl-dot 120ms ease-out;
+}
+
+.vc-pcl-status {
+    height: 36px;
+    padding-top: 10px;
+    color: var(--text-danger);
+    font-size: 13px;
+}
+
+.vc-pcl-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    gap: 14px 20px;
+}
+
+.vc-pcl-keypad button {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 50%;
+    color: white;
+    background: rgb(255 255 255 / 6%);
+    font: 500 25px/1 var(--font-primary);
+    cursor: pointer;
+    transition: background 100ms ease, border-color 100ms ease, transform 100ms ease;
+}
+
+.vc-pcl-keypad button:hover {
+    border-color: rgb(255 255 255 / 20%);
+    background: rgb(255 255 255 / 12%);
+}
+
+.vc-pcl-keypad button:active {
+    transform: scale(0.94);
+}
+
+.vc-pcl-unlock {
+    width: 232px;
+    margin-top: 22px;
+}
+
+.vc-pcl-settings-inputs {
+    display: grid;
+    max-width: 520px;
+    gap: 10px;
+    margin: 14px 0;
+}
+
+.vc-pcl-settings-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+@keyframes vc-pcl-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes vc-pcl-dot {
+    from {
+        opacity: 0;
+        transform: scale(0.5);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (height <= 650px) {
+    .vc-pcl-card {
+        min-height: 0;
+        margin: 20px;
+    }
+
+    .vc-pcl-keypad {
+        gap: 8px 16px;
+    }
+
+    .vc-pcl-keypad button {
+        width: 52px;
+        height: 52px;
+    }
+}
+
+/* ── تخطيط شاشة القفل (pcl) ──────────────────────────────────── */
+
+.pcl-layout {
+    --main-color: #dcddde;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    z-index: 2147483647 !important;
+    overflow: hidden;
+    color: var(--main-color);
+    pointer-events: auto !important;
+}
+
+.pcl-layout-bg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: 0;
+    width: 0;
+    transform: translate(-50%, -50%) scale(0);
+    background-color: rgb(0 0 0 / 50%);
+    backdrop-filter: blur(30px) brightness(0.38) saturate(0.25);
+    transition: 0.35s transform linear;
+    border-radius: 50%;
+}
+
+.pcl-controls {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: stretch;
+    transition: .3s opacity;
+    z-index: 2147483647 !important;
+    pointer-events: auto !important;
+}
+
+.pcl-animate {
+    transition: .3s transform, .3s opacity;
+    transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+    transform: scale(.7);
+    opacity: 0;
+}
+
+.pcl-animated {
+    transform: scale(1);
+    opacity: 1;
+}
+
+/* ── عناصر شاشة القفل (vcl) ──────────────────────────────────── */
+
+#vcl-avatar {
+    width:               72px;
+    height:              72px;
+    border-radius:       50%;
+    background-size:     cover;
+    background-position: center;
+    background-color:    rgb(255 255 255 / 5%);
+    border:              1.5px solid rgb(255 255 255 / 15%);
+    margin-bottom:       18px;
+    box-shadow:          0 8px 32px rgb(0 0 0 / 45%);
+}
+
+#vcl-username {
+    font-family:    'gg sans','Noto Sans',system-ui,sans-serif;
+    font-size:      18px;
+    font-weight:    600;
+    letter-spacing: -0.3px;
+    color:          rgb(255 255 255 / 92%);
+    margin:         0 0 6px;
+}
+
+#vcl-sub {
+    font-family: 'gg sans','Noto Sans',system-ui,sans-serif;
+    font-size:   13px;
+    color:       rgb(255 255 255 / 32%);
+    margin:      0 0 30px;
+}
+
+#vcl-input-wrap {
+    position:  relative;
+    width:     280px;
+}
+
+#vcl-input-wrap > svg.vcl-icon-lock {
+    position:       absolute;
+    left:           15px;
+    top:            50%;
+    transform:      translateY(-50%);
+    color:          rgb(255 255 255 / 22%);
+    pointer-events: none;
+    transition:     color 0.2s;
+}
+
+#vcl-input-wrap:focus-within > svg.vcl-icon-lock {
+    color: rgb(255 255 255 / 48%);
+}
+
+#vcl-input {
+    width:          100%;
+    padding:        13px 44px 13px 40px;
+    background:     rgb(255 255 255 / 7%);
+    border:         1px solid rgb(255 255 255 / 10%);
+    border-radius:  14px;
+    color:          rgb(255 255 255 / 90%);
+    font-size:      14px;
+    font-family:    'gg sans','Noto Sans',system-ui,sans-serif;
+    letter-spacing: 1px;
+    outline:        none;
+    box-sizing:     border-box;
+    caret-color:    rgb(255 255 255 / 70%);
+    transition:     border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    user-select:    auto;
+    pointer-events: auto;
+}
+
+#vcl-input::placeholder {
+    color: rgb(255 255 255 / 20%);
+    letter-spacing: 0;
+}
+
+#vcl-input:focus {
+    background:   rgb(255 255 255 / 10%);
+    border-color: rgb(255 255 255 / 26%);
+    box-shadow:   0 0 0 3px rgb(255 255 255 / 5%), 0 8px 28px rgb(0 0 0 / 30%);
+}
+
+#vcl-input.vcl-err {
+    border-color: rgb(255 100 100 / 50%);
+    box-shadow:   0 0 0 3px rgb(255 80 80 / 8%);
+    animation:    vcl-shake 0.34s ease;
+}
+
+#vcl-submit {
+    position:      absolute;
+    right:         10px;
+    top:           50%;
+    transform:     translateY(-50%);
+    background:    none;
+    border:        none;
+    color:         rgb(255 255 255 / 25%);
+    font-size:     12px;
+    cursor:        pointer;
+    padding:       6px 8px;
+    border-radius: 8px;
+    transition:    color 0.18s, background 0.18s;
+    line-height:   1;
+    display:       flex;
+    align-items:   center;
+    justify-content: center;
+}
+
+#vcl-submit:hover {
+    color: rgb(255 255 255 / 70%);
+    background: rgb(255 255 255 / 7%);
+}
+
+.pcl-delay {
+    display: none;
+    width:       280px;
+    margin-top:  10px;
+    font-family: 'gg sans','Noto Sans',system-ui,sans-serif;
+    font-size:   12.5px;
+    color:       rgb(255 120 120 / 90%);
+    align-items: center;
+    justify-content: center;
+    gap:         6px;
+    text-align:  center;
+    white-space: pre-wrap;
+    line-height: 1.2;
+}
+
+.pcl-delay-visible {
+    display: flex;
+}
+
+@keyframes vcl-shake {
+    0%,100% { transform: translateX(0);   }
+    20%,60% { transform: translateX(-6px); }
+    40%,80% { transform: translateX(6px);  }
+}
+
+/* ── أيقونة القفل المتحركة ────────────────────────────────────── */
+
+.pcl-lockicon {
+    width:  64px;
+    height: 64px;
+    filter: drop-shadow(0 2px 8px rgb(0 0 0 / 45%));
+    transform-origin: center;
+}
+
+.pcl-lockicon-intro {
+    animation: pcl-icon-intro 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pcl-lockicon-shake {
+    animation: pcl-icon-shake 0.45s ease;
+}
+
+.pcl-lockicon-rotate {
+    animation: pcl-icon-rotate 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes pcl-icon-intro {
+    from {
+        transform: scale(0.55) translateY(10px);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes pcl-icon-shake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    20%      { transform: translateX(-7px) rotate(-6deg); }
+    40%      { transform: translateX(7px)  rotate(6deg); }
+    60%      { transform: translateX(-5px) rotate(-4deg); }
+    80%      { transform: translateX(5px)  rotate(4deg); }
+}
+
+@keyframes pcl-icon-rotate {
+    0% { transform: rotate(0)      scale(1);    }
+    50%  { transform: rotate(180deg) scale(0.85); }
+    100%   { transform: rotate(360deg) scale(1);    }
+}
+
+/* ── لوحة أرقام داخل شاشة القفل (لثيم keypad و merged) ───────── */
+
+.vc-pcl-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    gap: 12px 18px;
+    margin-top: 18px;
+}
+
+.vc-pcl-keypad .pcl-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 6%);
+    border: 1px solid rgb(255 255 255 / 10%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 100ms ease, transform 100ms ease;
+}
+
+.vc-pcl-keypad .pcl-btn:hover {
+    background: rgb(255 255 255 / 12%);
+}
+
+.vc-pcl-keypad .pcl-btn:active {
+    transform: scale(0.94);
+}
+
+.vc-pcl-keypad .pcl-btn-number {
+    font: 500 22px/1 var(--font-primary);
+    color: white;
+}
+
+.vc-pcl-keypad .pcl-btn-dec {
+    font-size: 9px;
+    color: rgb(255 255 255 / 40%);
+}
+
+/* ── ثيم نيون (تصميم من عندي) ────────────────────────────────── */
+
+.vc-pcl-theme-neon .pcl-layout-bg {
+    background-color: rgb(0 20 25 / 60%);
+    backdrop-filter: blur(30px) brightness(0.3) saturate(0.4);
+}
+
+.vc-pcl-theme-neon .pcl-controls {
+    background: rgb(5 15 20 / 80%);
+    border: 1px solid rgb(0 255 200 / 30%);
+    box-shadow: 0 0 40px rgb(0 255 200 / 20%);
+    border-radius: 24px;
+    padding: 32px;
+}
+
+.vc-pcl-theme-neon #vcl-username {
+    color: rgb(0 255 200 / 95%);
+}
+
+.vc-pcl-theme-neon #vcl-input:focus {
+    border-color: rgb(0 255 200 / 70%);
+    box-shadow: 0 0 0 3px rgb(0 255 200 / 15%);
+}
+
+.vc-pcl-theme-neon #vcl-submit {
+    background: rgb(0 255 200 / 80%);
+    color: rgb(5 10 15);
+    border-radius: 8px;
+}
+
+.vc-pcl-theme-neon .vc-pcl-keypad .pcl-btn {
+    border-color: rgb(0 255 200 / 30%);
+    background: rgb(0 255 200 / 6%);
+}
+
+.vc-pcl-theme-neon .vc-pcl-keypad .pcl-btn:hover {
+    background: rgb(0 255 200 / 14%);
+    border-color: rgb(0 255 200 / 55%);
+}
+
+/* ── إخفاء العناصر حسب الثيم ─────────────────────────────────── */
+
+/* ثيم لوحة الأرقام: أخفِ الصورة والاسم والحقل */
+.vc-pcl-theme-keypad #vcl-avatar,
+.vc-pcl-theme-keypad #vcl-username,
+.vc-pcl-theme-keypad #vcl-input-wrap {
+    display: none;
+}
+
+/* ثيم أنّيق: أخفِ لوحة الأرقام */
+.vc-pcl-theme-vcl .vc-pcl-keypad {
+    display: none;
+}
+
+/* ── وسم @username الصغير (اختياري) ───────────────────────────── */
+
+#vcl-tag {
+    font-family: 'gg sans','Noto Sans',system-ui,sans-serif;
+    font-size: 12px;
+    color: rgb(255 255 255 / 40%);
+    margin: -2px 0 14px;
+}
