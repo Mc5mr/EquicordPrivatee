@@ -226,7 +226,7 @@ export async function startArtocord(options) {
     handler('optional-audio',desktopGuard,optionalAudio);
     handler('stereo-open-hub',stereoGuard,optionalAudio);
     handler('stereo-action',stereoGuard,async(id,action)=>{
-        if(id!=='artocord'||choosing||!['patch','revert'].includes(action))return {success:false,message:'العملية غير متاحة.'};
+        if(id!=='artocord'||choosing||action!=='patch')return {success:false,message:'العملية غير متاحة.'};
         choosing=true;
         try{
             const own=stereoState().clients.find(c=>c.id==='artocord');
@@ -245,18 +245,6 @@ export async function startArtocord(options) {
                 setTimeout(()=>desktop().restart(),350);
                 return {success:true,message:'سيتم تطبيق الحزمة عند إعادة التشغيل.'};
             }
-            if(!status.backup)return {success:false,message:'لا توجد نسخة احتياطية لهذا الإصدار.'};
-            const answer=await dialog.showMessageBox({type:'question',title:CHANNEL.name,
-                message:'استعادة ملفات الصوت الأصلية وإعادة تشغيل التطبيق؟ ستنقطع المكالمة الحالية.',
-                buttons:['إلغاء','استعادة وإعادة تشغيل'],defaultId:0,cancelId:0});
-            if(answer.response!==1||!isLicensed())return {success:false,message:'أُلغيت العملية.'};
-            const current=stereoState().clients.find(c=>c.id==='artocord');
-            if(!current?.installed||current.root!==NATIVE.runtimeRoot||current.voice!==own.voice)
-                throw Error('تغيّر مسار الصوت. أعد المحاولة.');
-            stageVoice(NATIVE.runtimeRoot,own.voice,'revert');
-            setVoicePreference(NATIVE.profileDirectory,'stock');
-            setTimeout(()=>desktop().restart(),350);
-            return {success:true,message:'سيُعاد تشغيل التطبيق لاستعادة الصوت.'};
         }catch(error){return {success:false,message:error.message};}
         finally{choosing=false;}
     });

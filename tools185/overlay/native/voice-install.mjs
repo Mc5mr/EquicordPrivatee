@@ -110,7 +110,7 @@ async function move(from,to){
 export async function applyVoice(root,host,files=manifest,rename=move,{restoreOnly=false,offlineOnly=false}={}) {
  const job=load(ticket(root));if(!job)return;
  const {version,module,action,before}=job;
- if((restoreOnly||(offlineOnly&&(!job.raw||job.offlineEdition!==185)))&&action!=='revert'){
+ if((restoreOnly&&action!=='revert')||(offlineOnly&&(action==='revert'||!job.raw||job.offlineEdition!==185))){
   // Archive an unfinished legacy request, never install it silently.
   fs.renameSync(ticket(root),ticket(root)+'.cancelled-'+randomUUID());
   return;

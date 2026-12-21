@@ -22,6 +22,7 @@ test('consumer settings omit message switches and the memory diagnostics panel',
  for(const hidden of ['تحميل الرسائل من Discord مباشرة','استهلاك الرام','قياس البلوقنات','MemoryPanel','PURIFY'])assert.ok(!ui.includes(hidden),hidden);
  for(const kept of ['ستيريو المايك','المايك','بدء التشغيل والأداء','واجهة النافذة','الإشعارات','التحديثات والتطبيق الثاني'])assert.ok(ui.includes(kept),kept);
  const installer=JSON.stringify(StereoInstaller({React,api:{}}));
- for(const item of ['تفعيل PURIFY','Stereo Installer','استعادة الصوت الأصلي','حفظ PURIFY.zip'])assert.ok(installer.includes(item),item);
+ for(const item of ['تفعيل PURIFY','Stereo Installer','حفظ PURIFY.zip'])assert.ok(installer.includes(item),item);
+ assert.ok(!installer.includes('استعادة الصوت الأصلي'));
  assert.ok(!source.includes('MemoryPanel'));
 });

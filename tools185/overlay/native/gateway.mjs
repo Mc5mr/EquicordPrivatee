@@ -5,8 +5,9 @@ import {activeHost}from './startup-update.mjs';
 import {visibleMarker,watchStart,rebuildEngine}from './launch-recovery.mjs';
 import {repairBootFiles} from './recover-engine.mjs';
 import {prepareProfile} from './session-lifecycle.mjs';
-import {setVoicePreference}from './first-voice.mjs';
-import {applyVoice,requestRecovery}from './voice-install.mjs';
+import {unpack} from './purify-pack.mjs';
+import {firstVoice}from './first-voice.mjs';
+import {applyVoice}from './voice-install.mjs';
 import {channelInfo,channelPaths}from './channels.mjs';import {installHost,injectHost,desktopLaunchArguments}from './host-manager.mjs';
 const resources=process.resourcesPath,config=JSON.parse(fs.readFileSync(path.join(resources,'channel.json'),'utf8')),pins=JSON.parse(fs.readFileSync(path.join(resources,'runtime-pins.json'),'utf8')),selected=channelInfo(config.channel);
 const appData=app.getPath('appData'),paths=channelPaths({appData,localAppData:process.env.LOCALAPPDATA??path.join(appData,'..','Local'),channel:selected.id}),core=path.join(resources,'artocord.asar'),staticRoot=path.resolve(core,'artocord/static');
@@ -43,11 +44,10 @@ if(!app.requestSingleInstanceLock()){
   if(!already){
   repairBootFiles(paths.runtime,host);
   try{
-   if(process.argv.includes('--restore-voice')&&!fs.existsSync(path.join(paths.runtime,'artocord-voice-pending.json'))){
-    const answer=await dialog.showMessageBox({type:'question',message:'استعادة ملفات الصوت الاحتياطية الخاصة بـ '+selected.name+'؟',buttons:['إلغاء','استعادة'],cancelId:0,defaultId:0});
-    if(answer.response===1){setVoicePreference(paths.profile,'stock');requestRecovery(paths.runtime,host.directory);}
-   }
-   // Only process a verified offline selection or a rollback. Ignore legacy patch tickets.
+   await firstVoice({root:paths.runtime,host:host.directory,profile:paths.profile,source:()=>{
+    const read=name=>fs.readFileSync(path.join(core,'artocord',name));
+    return unpack(read('PURIFY.zip'),JSON.parse(read('PURIFY.json').toString('utf8')));
+   }});
    await applyVoice(paths.runtime,host.directory,undefined,undefined,{offlineOnly:true});
   }catch(error){
    dialog.showErrorBox(selected.name+' · StereoInstaller',error.message);
@@ -86,7 +86,7 @@ if(!app.requestSingleInstanceLock()){
   protocol.handle('artocord',request=>{const u=new URL(request.url);if(u.hostname!=='static')return new Response(null,{status:404});let file;try{file=path.resolve(staticRoot,'.'+decodeURIComponent(u.pathname));}catch{return new Response(null,{status:400});}if(!file.startsWith(staticRoot+path.sep)||!fs.existsSync(file))return new Response(null,{status:404});return net.fetch(pathToFileURL(file).href);});
   if(!minimized)await render({step:'verify',percent:8});
   runtime=require(path.join(core,'artocord/runtime.cjs'));
-  await runtime.startArtocord({startupRender:config.startupUpdates===true&&!process.argv.includes('--restore-voice')?value=>void render(value).catch(()=>{}):undefined,onReady:async()=>{if(launching)return;launching=true;void startSafely().catch(error=>{dialog.showErrorBox(selected.name,error.message);app.quit();});}});
+  await runtime.startArtocord({startupRender:config.startupUpdates===true?value=>void render(value).catch(()=>{}):undefined,onReady:async()=>{if(launching)return;launching=true;void startSafely().catch(error=>{dialog.showErrorBox(selected.name,error.message);app.quit();});}});
   if(!launching&&!runtime.isLicensed()&&window&&!window.isDestroyed()){window.destroy();window=undefined;loading=undefined;lastProgress='';}
  }).catch(error=>{dialog.showErrorBox(selected.name,'تعذر تجهيز التطبيق: '+error.message);app.exit(1);});
 }

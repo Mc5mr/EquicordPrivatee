@@ -99,7 +99,7 @@ try{
   assert.equal(await page.evaluate('Vencord.Plugins.plugins.Settings.customEntries.find(x=>x.key==="mc5mr_stereo_installer")?.title'),"Stereo Installer");
   assert.equal(await page.evaluate('typeof window.ArtocordNative.stereoAction'),"function");
   await verifyOfflineVoice(stage,channel);
-  result.offlinePurify="eight resources verified, sandbox install and rollback passed";
+  result.offlinePurify="eight resources verified, sandbox install and reapply passed";
   result.voiceOffer='optional';
   if(channel==='stable'){
    const count=JSON.parse(fs.readFileSync(path.join(stage,'artocord/plugin-offsets.json'))).ranges.length;
@@ -127,6 +127,7 @@ try{
  await service.close();
 }
 
+import {firstVoice,setVoicePreference} from './first-voice.mjs';
 import {unpack} from './purify-pack.mjs';
 import {applyVoice,stageVoice,voiceMatches,verifyPurify} from './voice-install.mjs';
 async function verifyOfflineVoice(stage,channel){
@@ -142,10 +143,17 @@ async function verifyOfflineVoice(stage,channel){
   assert.equal(fs.readFileSync(path.join(slot,'index.js'),'utf8'),'original');
   await applyVoice(sandbox,host,undefined,undefined,{offlineOnly:true});
   assert.ok(voiceMatches(slot));
+  const profile=path.join(sandbox,'profile');
+  setVoicePreference(profile,'purify');
   stageVoice(sandbox,slot,'revert');
   await applyVoice(sandbox,host,undefined,undefined,{offlineOnly:true});
-  assert.equal(fs.readFileSync(path.join(slot,'index.js'),'utf8'),'original');
-  assert.equal(fs.readFileSync(path.join(slot,'discord_voice.node'),'utf8'),'original');
+  assert.ok(voiceMatches(slot));
+  const newer=path.join(host,'modules','discord_voice-2','discord_voice');
+  fs.mkdirSync(newer,{recursive:true});
+  for(const name of ['index.js','discord_voice.node'])fs.writeFileSync(path.join(newer,name),'new');
+  await firstVoice({root:sandbox,host,profile,source:()=>source});
+  await applyVoice(sandbox,host,undefined,undefined,{offlineOnly:true});
+  assert.ok(voiceMatches(newer));
   bytes[10]^=1;assert.throws(()=>unpack(bytes,meta));
  }finally{fs.rmSync(sandbox,{recursive:true,force:true});}
 }
