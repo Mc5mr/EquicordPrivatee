@@ -83,7 +83,9 @@ try{
     const valid=!!Vencord.Api.HeaderBar?.HeaderBarButton&&!!Vencord.Api.UserArea&&!ui.querySelector(".k")&&plugins.every(p=>typeof p.settingsAboutComponent==="function")&&buttons.length===4&&plugins.find(p=>p.name==="AvatarDock").userAreaButton;
     for(const p of buttons){
      p.headerBarButton.render().props.onClick();
-     if(ui.querySelector("section").dataset.plugin!==p.name)return false;
+     if(p.name==="SharePainter"){
+      if(!ui.querySelector("section").hidden)return false;
+     }else if(ui.querySelector("section").dataset.plugin!==p.name)return false;
     }
     for(const p of plugins.reverse())p.stop();
     return !!valid&&!document.getElementById("kyve178");

@@ -26,7 +26,8 @@ for(const plugin of __extras){if(__acPlugins[plugin.name])throw Error("Duplicate
 creditShared(__acPlugins);
 import {installShortcuts} from "./community/shortcuts";
 installShortcuts(e1n,__acPlugins);
-installCredits(e1n,shared.map(row=>row[1]));
+declare const mc:any,me:any,Ie:any;
+installCredits(e1n,shared.map(row=>row[1]),mc,(render:any)=>me(render),(props:any)=>__acCommon.React.createElement(Ie,props));
 Object.defineProperty(window,'__ARTOCORD_PLUGIN_RESTORATION',{value:Object.freeze({baseVersion:158,original:Object.freeze(__acOriginalPlugins),metadata:Object.freeze([...__acOriginalPlugins,"FriendsInVoice",...__extras.map(p=>p.name)].map(name=>({name,folder:typeof ei==='object'?ei[name]?.folderName??'':'',userPlugin:typeof ei==='object'?!!ei[name]?.userPlugin:false}))),removed:Object.freeze(__acRetiredPlugins)}),writable:false,configurable:false});
 let __acReact:any,__acReady=false;
 m0.then(()=>{__acReact=__acCommon.React;__acReady=!!__acReact;});

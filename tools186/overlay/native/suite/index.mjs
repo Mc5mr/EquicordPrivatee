@@ -195,6 +195,10 @@ export function suite(host) {
     }
     function open(name, anchor) {
         if (!root || !on(name)) return;
+        if (name === "SharePainter") {
+            clearPanel();
+            return tools.draw().catch(e => notice(e.message));
+        }
         const same = views.get(panel)?.name === name;
         clearPanel();
         if (same) return;

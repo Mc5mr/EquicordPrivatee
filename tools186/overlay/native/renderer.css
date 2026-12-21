@@ -79,3 +79,9 @@ html[data-kyve-lite] #app-mount :is(.wiggle-inner-x,.wiggle-inner-y,.wiggle-inne
 .kv-shortcuts small{color:var(--text-muted)}
 .kv-shortcuts button,.kv-shortcuts input{background:var(--background-modifier-hover,#30323e);padding:9px 12px;border-radius:9px;color:inherit;margin:3px;max-width:100%}
 .kv-shortcuts button{cursor:pointer}.kv-shortcuts button:hover{background:#6553bd;color:white}.kv-shortcuts button:disabled{opacity:.55;cursor:default}
+.kv-byline{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:650}.kv-byline img{border-radius:50%}
+.kv-directory{display:grid;gap:10px;padding:0 14px 12px;color:var(--text-normal)}
+.kv-directory .kv-count{color:var(--text-muted);font-size:14px}
+.kv-directory input,.kv-plugin-list>button{padding:10px 14px;color:inherit;background:var(--background-secondary,#1b1b20);border:1px solid #80808a40;border-radius:8px}
+.kv-plugin-list{display:flex;flex-direction:column;gap:10px;max-height:min(59vh,640px);overflow:auto;overscroll-behavior:contain;padding-inline-end:6px}
+.kv-plugin-list>*{flex-shrink:0}.kv-plugin-list>button{cursor:pointer}
