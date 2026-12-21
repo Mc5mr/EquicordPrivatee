@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Mc5mr/EquicordPrivatee
-          ref: 594a54fbc93167a29615c65f2e2918465fe1eeee
+          ref: 594a54fbc93167a29615c65f2e2918365fe1eeee
           path: original-source
           sparse-checkout-cone-mode: false
           sparse-checkout: |
