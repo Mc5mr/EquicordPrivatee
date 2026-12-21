@@ -6,7 +6,6 @@ __acBridge.exposeInMainWorld('ArtocordNative',{
  coverStage:function(bytes,target){return __acIpc.invoke('artocord:cover-stage',bytes,target);},
  profileEnabled:function(){return __acIpc.invoke('artocord:profile-enabled');},
  selectProfile:function(id,mode,plugins){return __acIpc.invoke('artocord:profile-select',id,mode,plugins);},
- downloadOptionalAudio:function(){return __acIpc.invoke('artocord:optional-audio');},
  stereoAction:function(action){return __acIpc.invoke('artocord:stereo-action','artocord',action);},
  stereoState:function(){return __acIpc.invoke('artocord:stereo-state');},
  voiceInventory:function(){return __acIpc.invoke('artocord:voice-inventory');},

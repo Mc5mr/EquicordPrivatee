@@ -212,19 +212,7 @@ export async function startArtocord(options) {
         const source=unpack(archive,JSON.parse(readFileSync(join(__dirname,'PURIFY.json'),'utf8')));
         return {archive,source};
     }
-    const optionalAudio=async()=>{
-        if(choosing)return {success:false,message:'انتظر انتهاء العملية الحالية.'};
-        choosing=true;
-        try{
-            const answer=await dialog.showSaveDialog({title:'حفظ نسخة من PURIFY المدمج',defaultPath:'PURIFY-186.zip',filters:[{name:'ZIP',extensions:['zip']}]});
-            if(answer.canceled||!answer.filePath||!isLicensed())return {success:false,message:'أُلغي الحفظ.'};
-            writeFileSync(answer.filePath,offlineAudio().archive,{flag:'wx'});
-            return {success:true,message:'تم حفظ الحزمة على الجهاز.'};
-        }catch{return {success:false,message:'تعذّر الحفظ. اختر اسم ملف جديدًا.'};}
-        finally{choosing=false;}
-    };
-    handler('optional-audio',desktopGuard,optionalAudio);
-    handler('stereo-open-hub',stereoGuard,optionalAudio);
+    handler('stereo-open-hub',stereoGuard,()=>({success:false,message:'افتح Stereo Installer من الإعدادات.'}));
     handler('stereo-action',stereoGuard,async(id,action)=>{
         if(id!=='artocord'||choosing||action!=='patch')return {success:false,message:'العملية غير متاحة.'};
         choosing=true;

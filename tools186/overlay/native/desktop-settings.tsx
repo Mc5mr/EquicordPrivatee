@@ -80,7 +80,7 @@ export function StereoInstaller({React,api}:any){
     set({installed:!!own?.installed,backup:!!own?.backup,version:own?.version,...inventory});
     if(state.operation?.status==='failed')say('تعذر تطبيق آخر تغيير. راجع حالة الملفات قبل المحاولة مرة أخرى.');
    }else{
-    const result=await(action==='save'?api.downloadOptionalAudio():api.stereoAction(action));
+    const result=await api.stereoAction(action);
     say(result.message);
    }
   }catch{say('تعذّر إتمام العملية. أعد فحص ملفات الصوت.');}
@@ -93,12 +93,9 @@ export function StereoInstaller({React,api}:any){
   hero(h,'Stereo Installer','KYVECORD AUDIO','مدمج'),
   h('section',{className:'ac-native-settings-section kv-audio'},
    h('div',{className:'kv-package'},h('div',null,h('h3',{dir:'ltr'},'PURIFY'),h('small',null,'Discord Audio Collective')),
-    h('span',{className:'kv-pill'},busy==='check'?'جارٍ الفحص':active?'الملفات مطابقة':ready?'جاهز للتفعيل':'غير متاح')),
-   h('p',{className:'ac-native-muted'},'الحزمة موجودة على جهازك. فعّل PURIFY مرة واحدة لهذه النسخة. يُعاد تطبيقه عند تشغيلها إذا تغيّرت ملفات الصوت.'),
+    h('span',{className:'kv-pill'},busy==='check'?'جارٍ الفحص':active?'✓ مفعّل':ready?'جاهز للتفعيل':'غير متاح')),
+   !active&&h('p',{className:'ac-native-muted'},'التفعيل يعيد تشغيل هذه النسخة ويحفظ اختيارك تلقائيًا.'),
    h('div',{className:'kv-hint',role:'status'},active?'ملفات PURIFY الثمانية مطابقة. جرّب المايك داخل مكالمة للتأكد من الصوت.':ready?'ما زلت تستخدم ملفات صوت مختلفة عن الحزمة المدمجة.':busy==='check'?'نتحقق من مجلد الصوت…':'ادخل رومًا صوتيًا مرة واحدة ثم أعد الفحص.'),
-   h('div',{className:'ac-native-actions'},act('patch',report?.backup?'إعادة تطبيق PURIFY':'تفعيل PURIFY',!ready||active),act('check','إعادة الفحص')),
-   note?h('p',{className:'kv-hint',role:'status'},note):null),
-  h('section',{className:'ac-native-settings-section'},h('h3',null,'نسخة للحفظ'),
-   h('p',{className:'ac-native-muted'},'احفظ الحزمة المجانية بصيغة ZIP من النسخة المدمجة، بدون اتصال إضافي أو تشغيل ملف خارجي.'),
-   act('save','حفظ PURIFY.zip')));
+   h('div',{className:'ac-native-actions'},ready&&!active&&act('patch',report?.backup?'إعادة تطبيق PURIFY':'تفعيل PURIFY',!ready||active),act('check','إعادة الفحص')),
+   note?h('p',{className:'kv-hint',role:'status'},note):null));
 }
