@@ -1,0 +1,22 @@
+{
+  "version": "186.0.0",
+  "nativeCore": {
+    "url": "https://github.com/Mc5mr/EquicordPrivatee/releases/download/equicord-v25-158/desktop.asar",
+    "sha256": "8aef876285e341ce4f504513cb932a09249d4b46ec1d53eb4d6c2a69ec52e78b",
+    "size": 53623308
+  },
+  "hosts": {
+    "stable": {
+      "sha256": "03e2179416784ed9b181bec6dbc15ef8e451f2dfa69b2c81ebbb97dae7b892de",
+      "version": "1.0.9275",
+      "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9275/DiscordSetup.exe",
+      "size": 164678072
+    },
+    "second": {
+      "sha256": "03e2179416784ed9b181bec6dbc15ef8e451f2dfa69b2c81ebbb97dae7b892de",
+      "version": "1.0.9275",
+      "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9275/DiscordSetup.exe",
+      "size": 164678072
+    }
+  }
+}
