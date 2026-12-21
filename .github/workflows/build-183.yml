@@ -1,0 +1,110 @@
+name: Prepare 183 Windows kit
+on:
+  push:
+    branches: [build-183]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools183
+          sparse-checkout-cone-mode: false
+      - name: Verify performance kit
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://raw.githubusercontent.com/Mc5mr/EquicordPrivatee/a58a17793126504d9598f9462ed19f38dee5a5ee/KyveCord-182-Performance-v2.zip' -OutFile input.zip
+          if ((Get-FileHash input.zip).Hash -ne '793063930b8c5bcef02dcccaecbf244a221fb54b7bd2dd90ecfe8a83ffce6ebe') { throw 'Unexpected kit' }
+          Expand-Archive input.zip -DestinationPath . -Force
+          Copy-Item tools183/overlay/* artocord/ -Recurse -Force
+          Remove-Item artocord/native/suite/group.mjs,artocord/native/suite/local-dms.mjs -Force
+          Remove-Item artocord/tests/perf.cjs -ErrorAction SilentlyContinue
+          if ((Get-Content tools183/trust.json -Raw | ConvertFrom-Json).updatePublicKey -ne (Get-Content artocord/assets/trust.json -Raw | ConvertFrom-Json).updatePublicKey) { throw 'Check public trust keys' }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install build tools
+        run: npm install --prefix native-tools --no-audit --no-fund --ignore-scripts @electron/asar@4.2.0 esbuild@0.28.2 typescript@6.0.3 electron@45.6.1 electron-builder@26.18.0 puppeteer-core@24.37.2 react@19.2.3 react-dom@19.2.3
+      - name: Verify licensing, channels, signatures and archive boundaries
+        working-directory: artocord
+        run: node --test tests/*.test.mjs
+      - name: Build windowless native update helper
+        shell: powershell
+        run: ./artocord/native/build-update-helper.ps1
+      - name: Verify updater helper can outlive its parent and start the installer
+        run: node artocord/native/test-update-handoff.mjs
+      - name: Prepare verified original 158 native core
+        run: node artocord/native/build-core.mjs
+      - name: Exercise Friends in Voice on a synthetic home screen
+        shell: pwsh
+        run: |
+          $env:VOICE_UI_DEPS=(Resolve-Path native-tools).Path
+          node artocord/native/test-voice-home.mjs
+      - name: Boot both official native hosts and activate with shared device proof
+        run: node artocord/native/test-desktop.mjs
+      - name: Build and verify both branded Windows installers
+        run: node artocord/native/package.mjs
+      - name: Verify packaged activation, sandbox and updater
+        run: node artocord/native/test-launchers.mjs
+      - name: Verify independent installer registration and repair
+        shell: pwsh
+        run: ./artocord/native/test-installers.ps1
+
+      - name: Collect verified packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content artocord/native/runtime-pins.json -Raw | ConvertFrom-Json).version
+          if ($version -ne '183.0.0') {throw 'Unexpected version'}
+          New-Item -ItemType Directory -Path verified | Out-Null
+          foreach ($slot in @('Main','Second')) {
+            $prefix = if ($slot -eq 'Main') {'artocord-Setup-'} else {'artocord-Second-Setup-'}
+            $report = if ($slot -eq 'Main') {'artocord-verification.json'} else {'artocord-second-verification.json'}
+            $meta = Get-Content "native-release/$report" -Raw | ConvertFrom-Json
+            $src = "native-release/$prefix$version.exe"
+            if ($meta.voiceOffer -ne 'optional' -or $meta.version -ne $version -or $meta.sha256 -ne (Get-FileHash $src).Hash) {throw 'Unverified installer'}
+            Copy-Item $src "verified/KyveCord-$slot-$version.exe"
+          }
+          Get-ChildItem verified/*.exe | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content verified/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/checkout@v4
+        with:
+          repository: Mc5mr/EquicordPrivatee
+          ref: 594a54fbc93167a29615c65f2e2918365fe1eeee
+          path: original-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.exe
+            !*.asar
+            !*.wasm
+            !*.zip
+            !/release-v*-parts/
+            !/release-staging/
+            !/release-v84/
+            !/release-v88/
+          persist-credentials: false
+      - name: Package original sources, build recipes and updated application code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory native-source -Force | Out-Null
+          git -C original-source archive --format=zip --output=../native-source/original158-source.zip HEAD -- . ':!*.exe' ':!*.asar' ':!*.wasm' ':!*.zip' ':!release-v*-parts/**' ':!release-staging/**' ':!release-v84/**' ':!release-v88/**'
+          if($LASTEXITCODE -ne 0){throw 'Could not package original source snapshot'}
+          Copy-Item artocord native-source/artocord -Recurse
+          Copy-Item native-build/original-core/LICENSE native-source/LICENSE
+          Copy-Item native-build/original-core/THIRD_PARTY_PLUGINS.md native-source/THIRD_PARTY_PLUGINS.md
+          'KyveCord 183.0.0, Performance V2. The installed app excludes StereoHub and the PURIFY payload. See the Windows 183 validation workflow for build dependencies and tests.' | Set-Content native-source/README.txt
+          Compress-Archive -Path native-source/* -DestinationPath native-release/artocord-corresponding-source-183.zip -CompressionLevel Optimal
+          Get-ChildItem native-release/*.exe | ForEach-Object { Write-Output ("VERIFIED_FILE "+$_.Name+" "+$_.Length+" "+(Get-FileHash $_.FullName).Hash) }
+      - name: Seal Windows outputs for the private packaging step
+        run: node tools183/seal.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EquicordPrivate-publish-183
+          path: delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
